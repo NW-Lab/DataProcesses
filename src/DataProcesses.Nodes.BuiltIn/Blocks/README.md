@@ -103,7 +103,7 @@ Block-specific settings use this JSON shape:
 | `StreamOutputTS/` | `dataprocesses.output.stream` | Debug-oriented Fast Stream output adapter with bounded downsampling. |
 | `StreamOutputFS/` | `dataprocesses.output.stream-fs` | Fast Stream diagnostic sink that shows sample frequency and Dashboard-rate values. |
 | `StreamOutputVector/` | `dataprocesses.output.numeric-vector` | Debug-oriented Fast Stream vector sink for `NumericVectorFrame` snapshots. |
-| `StreamChartVector/` | `dataprocesses.output.vector-chart` | Debug-oriented Fast Stream vector sink that renders a color-mapped intensity chart over a millisecond time axis. |
+| `HeatmapOutput/` | `dataprocesses.output.vector-chart` | Fast Stream vector heatmap with a Dashboard display and RGB24 image output. |
 | `StreamChartTS/` | `dataprocesses.output.stream-chart-st` | `StreamChartTS`: interactive multi-channel Fast Stream time-series chart sink (up to 4 channels) with configurable time alignment and channel names. |
 | `StreamChartFS/` | `dataprocesses.output.stream-chart-fs` | Dashboard chart for up to four channels in one Fast Stream frame, using exact sample-rate timing when available. |
 | `ImageOutput/` | `dataprocesses.output.image` | OpenCV `imshow` image sink with window settings, optional JSON Message controls, and a Dashboard preview. |

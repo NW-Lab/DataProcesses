@@ -23,6 +23,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeatmapOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalImg;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalTS;
@@ -1923,7 +1924,8 @@ public sealed class FlowEditorViewModel : ViewModelBase
             var content = FormatImageFrameSummary(image);
             var imageDisplayData = BuildImageDisplayData(image);
 
-            if (sourceNode.ShowOnDashboard && !sourceNode.IsDashboardActionNode)
+            if (sourceNode.ShowOnDashboard && !sourceNode.IsDashboardActionNode
+                && !string.Equals(sourceNode.TypeId, HeatmapOutputBlock.TypeId, StringComparison.Ordinal))
             {
                 SynchronizeDashboardWidgetForNode(sourceNode, content, ImageContentKind, imageDisplayData);
             }

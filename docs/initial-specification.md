@@ -104,6 +104,7 @@ Node-REDは、パレットへノードを追加することを主要な拡張方
 | FFT_FS | `Basic Process` | `FastStreamFrame` | `SpectrumFrame` | Fast StreamのSampleRateHertzを使い、チャンネルごとの片側振幅スペクトルと正確な周波数分解能を出力する。 | FFTサイズ、窓関数、オーバーラップの設定。 |
 | Stream Output | `OUTPUT` | `FastStreamFrame` | なし | 最新フレームからチャンネルごとに最大512点へ間引いたデバッグ用スナップショットを保持する。 | Payload Outputとの役割分離、ダッシュボード描画、表示時間幅、Y軸、色、更新頻度。 |
 | Numeric Vector Output | `Debug` | `NumericVectorFrame` | なし | 1次元ベクトルを受信し、表示用に保持する。上限内はゼロコピーで保持する。 | ベクトル可視化、統計表示、ピーク注釈。 |
+| HeatmapOutput | `Output` | `NumericVectorFrame` | `ImageFrame` | ベクトルの時間変化をDashboardにヒートマップ表示し、入力ごとにRGB24画像を出力する。 | 画像出力の履歴は1回のFlowRunner実行に限定される。長時間・高レート実行時は出力画像の蓄積に注意。 |
 | Image Output | `OUTPUT` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | 2次元画像をOpenCV `imshow`ウィンドウに表示し、Dashboard用プレビューを保持する。ウィンドウ名、モード、Normalモード時のサイズはInspectorまたはPayloadで設定できる。 | 画像プレビュー、ヒートマップ、ROI表示。 |
 | Image File Output | `Output` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | OpenCV `imwrite`で画像を連番保存するか、明示設定により単一ファイルへ上書き保存する。パスと書き込みモードはInspectorまたはPayloadで設定する。 | 対応画像形式はOpenCVビルドに依存する。 |
 | Movie File Output | `Output` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | OpenCV `VideoWriter`で動画を記録する。InspectorでFlow開始時の自動開始を選択でき、PayloadのStart/Stopでも制御できる。 | コーデック／コンテナ対応はOpenCVビルドに依存し、録画中のフレーム寸法変更は不可。 |

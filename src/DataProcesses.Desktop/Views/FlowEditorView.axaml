@@ -975,7 +975,7 @@
                                    Foreground="#526071"
                                    FontSize="10" />
                     </StackPanel>
-                    <TextBlock Grid.Row="12" Text="StreamChartVector settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsStreamChartVectorNode}" />
+                    <TextBlock Grid.Row="12" Text="{x:Static resources:HeatmapOutputStrings.SettingsHeading}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsStreamChartVectorNode}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsStreamChartVectorNode}">
                         <TextBlock Text="Color map" FontWeight="SemiBold" />
                         <ComboBox ItemsSource="{Binding SelectedNode.StreamChartVectorColorMaps}"

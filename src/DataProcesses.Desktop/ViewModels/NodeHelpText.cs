@@ -5,6 +5,7 @@ using System.Text;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeatmapOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
 using DataProcesses.Plugin.Abstractions;
 
@@ -25,6 +26,7 @@ internal static class NodeHelpText
         {
             CameraInputImageBlock.TypeId => Get("CameraDescription"),
             ImageOutputBlock.TypeId => Get("ImageOutputDescription"),
+            HeatmapOutputBlock.TypeId => Get("HeatmapOutputDescription"),
             ImageFileOutputBlock.TypeId => Get("ImageFileOutputDescription"),
             MovieFileOutputBlock.TypeId => Get("MovieFileOutputDescription"),
             _ => string.IsNullOrWhiteSpace(definition.Description)
@@ -80,6 +82,20 @@ internal static class NodeHelpText
 
     private static string GetPortDescription(NodeDefinition definition, PortDefinition port)
     {
+        if (definition.TypeId == HeatmapOutputBlock.TypeId)
+        {
+            var heatmapKey = port.Id switch
+            {
+                HeatmapOutputBlock.InputPortId => "HeatmapOutputVectorPort",
+                HeatmapOutputBlock.ImageOutputPortId => "HeatmapOutputImagePort",
+                _ => null,
+            };
+            if (heatmapKey is not null)
+            {
+                return Get(heatmapKey);
+            }
+        }
+
         if (definition.TypeId == CameraInputImageBlock.TypeId)
         {
             var cameraKey = port.Id switch

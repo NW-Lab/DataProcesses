@@ -69,6 +69,8 @@ public sealed class FlowEditorViewTests
                 Assert.Contains("dataprocesses.input.camera-image.status", helpText, StringComparison.Ordinal);
                 Assert.Contains("AutoExposure", helpText, StringComparison.Ordinal);
                 Assert.Contains("Off", helpText, StringComparison.Ordinal);
+                Assert.Contains("HeatmapOutput", helpText, StringComparison.Ordinal);
+                Assert.Contains("Image", helpText, StringComparison.Ordinal);
             }
             finally
             {

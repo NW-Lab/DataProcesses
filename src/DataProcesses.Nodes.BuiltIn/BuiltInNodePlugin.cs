@@ -11,6 +11,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.FilterFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeatmapOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovingAverage;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
@@ -80,7 +81,7 @@ public sealed class BuiltInNodePlugin : INodePlugin
         new StreamOutputTSNodeFactory(),
         new StreamOutputFSNodeFactory(),
         new StreamOutputVectorNodeFactory(),
-        new StreamChartVectorNodeFactory(),
+        new HeatmapOutputNodeFactory(),
         new StreamChartTSNodeFactory(),
         new StreamChartFSNodeFactory(),
         new ImageOutputNodeFactory(),

@@ -25,6 +25,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeatmapOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.PayloadOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputTS;
@@ -43,6 +44,39 @@ namespace DataProcesses.Desktop.Tests;
 
 public sealed class FlowEditorViewModelTests
 {
+    [Fact]
+    public async Task HeatmapOutput_ConnectsVectorSourceToImageFileOutput()
+    {
+        var savedImages = new List<ImageFrame>();
+        INodeFactory[] factories =
+        [
+            new TestSignalVecNodeFactory(),
+            new HeatmapOutputNodeFactory(),
+            new ImageFileOutputNodeFactory((_, image) => savedImages.Add(image)),
+        ];
+        var path = Path.Combine(Path.GetTempPath(), "heatmap-test.png");
+        var settings = JsonSerializer.Serialize(new { filePath = path, writeMode = "Overwrite" });
+        var document = new FlowDocument(
+            Guid.NewGuid(),
+            "Synthetic heatmap",
+            [
+                new NodeInstance("source", TestSignalVecBlock.TypeId, 0, 0, "{}"),
+                new NodeInstance("heatmap", HeatmapOutputBlock.TypeId, 0, 0, "{}"),
+                new NodeInstance("output", ImageFileOutputBlock.TypeId, 0, 0, settings),
+            ],
+            [
+                new Connection("source", TestSignalVecBlock.StreamOutputPortId, "heatmap", HeatmapOutputBlock.InputPortId,
+                    PortDataKind.FastStream, DataSchema: PortDataSchema.NumericVector1D),
+                new Connection("heatmap", HeatmapOutputBlock.ImageOutputPortId, "output", ImageFileOutputBlock.ImageInputPortId,
+                    PortDataKind.FastStream, DataSchema: PortDataSchema.Image2D),
+            ]);
+
+        var result = await new FlowRunner(factories).RunAsync(document, CancellationToken.None);
+
+        Assert.Equal(FlowExecutionState.Stopped, result.State);
+        Assert.Equal(ImagePixelFormat.Rgb24, Assert.Single(savedImages).PixelFormat);
+    }
+
     [Fact]
     public void PlacePaletteNode_FilterTSUsesInspectableDefaultSettings()
     {

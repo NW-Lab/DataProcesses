@@ -21,6 +21,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.FilterFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeatmapOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartVector;
@@ -86,7 +87,7 @@ public sealed class BuiltInNodePluginTests
                 StreamOutputTSBlock.TypeId,
                 StreamOutputFSBlock.TypeId,
                 StreamOutputVectorBlock.TypeId,
-                StreamChartVectorBlock.TypeId,
+                HeatmapOutputBlock.TypeId,
                 StreamChartTSBlock.TypeId,
                 StreamChartFSBlock.TypeId,
                 ImageOutputBlock.TypeId,
@@ -152,6 +153,7 @@ public sealed class BuiltInNodePluginTests
         Assert.Equal(NodeType.Debug, nodeTypesByTypeId[StreamOutputTSBlock.TypeId]);
         Assert.Equal(NodeType.Debug, nodeTypesByTypeId[StreamOutputFSBlock.TypeId]);
         Assert.Equal(NodeType.Debug, nodeTypesByTypeId[StreamOutputVectorBlock.TypeId]);
+        Assert.Equal(NodeType.Output, nodeTypesByTypeId[HeatmapOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[StreamChartTSBlock.TypeId]);
             Assert.Equal(NodeType.Output, nodeTypesByTypeId[StreamChartFSBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[ImageOutputBlock.TypeId]);

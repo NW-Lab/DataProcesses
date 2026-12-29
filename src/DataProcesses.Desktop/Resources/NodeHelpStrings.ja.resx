@@ -26,6 +26,9 @@
   <data name="CameraStatusPort" xml:space="preserve"><value>現在のpayload.isMode（Camera|Movie）、payload.isPlay（boolean）、payload.cameraNo、設定されたpayload.width/heightとpayload.fps、要求中のpayload.autoGain、payload.WB、payload.whiteBalanceTemperatureを出力します。制御状態の変更時とgetCameraInfoで出力します。</value></data>
   <data name="CameraImagePort" xml:space="preserve"><value>選択されたカメラまたは動画からのRGB24 ImageFrameです。寸法はソースから実際に返された値です。</value></data>
   <data name="ImageOutputDescription" xml:space="preserve"><value>ImageFrameをOpenCV HighGUIウィンドウに表示し、Dashboardにもプレビューを表示します。</value></data>
+  <data name="HeatmapOutputDescription" xml:space="preserve"><value>数値ベクトルを時間に沿ったヒートマップとして表示し、描画画像を出力します。</value></data>
+  <data name="HeatmapOutputVectorPort" xml:space="preserve"><value>数値ベクトルを入力します。横軸は時間、縦軸はベクトルの要素番号、色は値を表します。</value></data>
+  <data name="HeatmapOutputImagePort" xml:space="preserve"><value>各ベクトルの入力時に現在のヒートマップをRGB24 ImageFrameとして出力します。Image Outputやファイル出力に接続できます。</value></data>
   <data name="ImageOutputImagePort" xml:space="preserve"><value>必須入力です。インターリーブ形式のGray8、RGB24、RGBA32画像を受け取り、OpenCV imshowで表示します。RGB系のチャンネル順は表示用に変換します。</value></data>
   <data name="ImageOutputPayloadPort" xml:space="preserve"><value>任意のJSON Messageオブジェクトです。windowName、windowMode（AutoSizeまたはNormal）、windowWidth、windowHeightを更新します。設定は次の画像から反映され、幅と高さはNormalモードで使用します。</value></data>
   <data name="ImageFileOutputDescription" xml:space="preserve"><value>OpenCV imwriteで画像フレームをファイルに保存します。連番保存または1ファイルへの繰り返し上書きを選択できます。</value></data>
