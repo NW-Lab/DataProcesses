@@ -51,6 +51,8 @@ internal static class NodeHelpText
                 ? definition.Subtitle
                 : definition.Description,
         };
+        var title = string.IsNullOrWhiteSpace(definition.Title) ? definition.DisplayName : definition.Title;
+        text.Append(Get("NodeName")).Append(": ").AppendLine(title);
         text.Append(Get("Description")).Append(": ")
             .AppendLine(string.IsNullOrWhiteSpace(description)
                 ? $"{definition.DisplayName} ({definition.Category})."

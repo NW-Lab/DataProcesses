@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -7,6 +9,7 @@ using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Themes.Fluent;
 
 using DataProcesses.Core;
@@ -17,6 +20,7 @@ using DataProcesses.Desktop.Views;
 using DataProcesses.Engine;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.CdTimeResolvedMethodTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
@@ -41,6 +45,82 @@ public static class TestApplication
 
 public sealed class FlowEditorViewTests
 {
+    [Fact]
+    public async Task Wavelet_UsesItsOwnIconInLibraryAndCanvas()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            var factory = new WaveletNodeFactory();
+            var palette = new PaletteNodeViewModel(factory);
+            var placed = new CanvasNodeViewModel(
+                new NodeInstance("wavelet", factory.Definition.TypeId, 0, 0, "{}"), factory.Definition);
+            var fft = new PaletteNodeViewModel(new FftTSNodeFactory());
+
+            Assert.NotEmpty(palette.IconPath);
+            Assert.NotEmpty(fft.IconPath);
+            Assert.Equal(palette.IconPath, placed.IconPath);
+            Assert.NotEqual(fft.IconPath, palette.IconPath);
+            Assert.NotNull(palette.IconImage);
+            Assert.NotNull(placed.IconImage);
+            var bytes = File.ReadAllBytes(palette.IconPath);
+            Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, bytes[..8]);
+            Assert.Equal(64, BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(16, 4)));
+            Assert.Equal(64, BinaryPrimitives.ReadInt32BigEndian(bytes.AsSpan(20, 4)));
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task NodeLibrary_CompactLayoutShowsFullNameAbovePortSummary()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            Application.Current!.Styles.Add(new FluentTheme());
+            var factory = new CdTimeResolvedMethodTSNodeFactory();
+            var editor = new FlowEditorViewModel([factory], new FlowRunner([factory]), new ProjectFileService());
+            var window = new Window { Width = 1000, Height = 700, Content = new FlowEditorView { DataContext = editor } };
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var title = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+                    item => item.Text == factory.Definition.Title
+                        && item.DataContext is PaletteNodeViewModel
+                        && item.IsEffectivelyVisible);
+                var row = Assert.IsType<Grid>(title.Parent);
+                var ports = Assert.Single(row.Children.OfType<ContentControl>(), item => Grid.GetRow(item) == 1);
+                var info = Assert.Single(row.Children.OfType<Button>());
+
+                Assert.Equal(TextWrapping.Wrap, title.TextWrapping);
+                Assert.Equal(TextTrimming.None, title.TextTrimming);
+                Assert.True(title.Bounds.Height > 16);
+                Assert.True(ports.Bounds.Y >= title.Bounds.Bottom);
+                Assert.Equal(1, Grid.GetRow(ports));
+                Assert.Equal(editor.Palette.FilteredNodes[0].InfoText, ToolTip.GetTip(info));
+                Assert.True(info.Focusable);
+
+                var paletteNode = editor.Palette.FilteredNodes[0];
+                foreach (var badge in paletteNode.InputBadges.Concat(paletteNode.OutputBadges))
+                {
+                    var label = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+                        item => ReferenceEquals(item.DataContext, badge)
+                            && item.Text == badge.SchemaLabel
+                            && item.IsEffectivelyVisible);
+                    var position = label.TranslatePoint(default, row)
+                        ?? throw new InvalidOperationException("The badge is not in the palette row.");
+                    Assert.True(position.X >= 0);
+                    Assert.True(position.X + label.Bounds.Width <= row.Bounds.Width);
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public async Task WaveletInspector_SelectsModeAndLevels()
     {

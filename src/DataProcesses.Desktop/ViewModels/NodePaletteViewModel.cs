@@ -46,7 +46,7 @@ public sealed class NodePaletteViewModel : ViewModelBase
     public IRelayCommand CollapseAllCommand { get; }
 
     /// <summary>
-    /// Gets or sets whether Blocks are shown as single-line rows instead of detailed cards.
+    /// Gets or sets whether Blocks are shown as compact entries instead of detailed cards.
     /// </summary>
     public bool IsCompact
     {

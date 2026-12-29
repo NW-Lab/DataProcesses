@@ -2,6 +2,8 @@
 
 Haar discrete wavelet transform of a timed Wave, 1D numeric vector, or 2D numeric matrix.
 
+The Wavelet icon depicts the Haar wavelet and is distinct from the FFT icon.
+
 | Port | Schema | Behavior |
 |---|---|---|
 | `stream-in` | TimeSeries1D / NumericVector1D / NumericMatrix2D | Input selected in Inspector. |

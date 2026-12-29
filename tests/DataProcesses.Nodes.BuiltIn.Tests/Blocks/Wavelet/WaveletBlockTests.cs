@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Plugin.Abstractions;
 using Xunit.Abstractions;
@@ -10,6 +11,8 @@ public sealed class WaveletBlockTests(ITestOutputHelper output)
     [Fact]
     public void Definition_DeclaresAllModesAndDescribedPorts()
     {
+        Assert.Equal(WaveletBlock.IconPath, WaveletBlock.Definition.IconPath);
+        Assert.NotEqual(FftTSBlock.IconPath, WaveletBlock.Definition.IconPath);
         Assert.Equal([PortDataSchema.TimeSeries1D, PortDataSchema.NumericVector1D, PortDataSchema.NumericMatrix2D],
             WaveletBlock.Definition.Ports[0].SupportedDataSchemas);
         Assert.All(WaveletBlock.Definition.Ports, port => Assert.False(string.IsNullOrWhiteSpace(port.Description)));

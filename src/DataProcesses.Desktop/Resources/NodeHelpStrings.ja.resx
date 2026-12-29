@@ -3,6 +3,7 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Description" xml:space="preserve"><value>説明</value></data>
+  <data name="NodeName" xml:space="preserve"><value>ノード名</value></data>
   <data name="InformationAccessibleName" xml:space="preserve"><value>{0}の情報</value></data>
   <data name="Inputs" xml:space="preserve"><value>入力</value></data>
   <data name="Outputs" xml:space="preserve"><value>出力</value></data>

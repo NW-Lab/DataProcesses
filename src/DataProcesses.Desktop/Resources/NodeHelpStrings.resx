@@ -3,6 +3,7 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Description" xml:space="preserve"><value>Description</value></data>
+  <data name="NodeName" xml:space="preserve"><value>Node</value></data>
   <data name="InformationAccessibleName" xml:space="preserve"><value>{0} information</value></data>
   <data name="Inputs" xml:space="preserve"><value>Inputs</value></data>
   <data name="Outputs" xml:space="preserve"><value>Outputs</value></data>

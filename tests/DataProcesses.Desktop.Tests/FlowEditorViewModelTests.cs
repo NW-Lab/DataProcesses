@@ -3044,6 +3044,7 @@ public sealed class FlowEditorViewModelTests
                         : $"{definition.DisplayName} ({definition.Category}).";
 
                 Assert.Contains("Description: ", helpText, StringComparison.Ordinal);
+                Assert.StartsWith($"Node: {paletteNode.Title}{Environment.NewLine}", helpText, StringComparison.Ordinal);
                 Assert.Contains(description, helpText, StringComparison.Ordinal);
                 Assert.Contains("Inputs:", helpText, StringComparison.Ordinal);
                 Assert.Contains("Outputs:", helpText, StringComparison.Ordinal);
@@ -3059,6 +3060,33 @@ public sealed class FlowEditorViewModelTests
                     Assert.Contains("getCameraInfo|setCameraNo", helpText, StringComparison.Ordinal);
                     Assert.Contains("payload.WB accept On|Off", helpText, StringComparison.Ordinal);
                 }
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
+    }
+
+    [Theory]
+    [InlineData("ja", "ノード名")]
+    [InlineData("en", "Node")]
+    public void NodeInformation_IncludesDisplayedTypeNameInLibraryAndCanvas(string culture, string label)
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            foreach (var factory in new BuiltInNodePlugin().NodeFactories)
+            {
+                var palette = new PaletteNodeViewModel(factory);
+                var placed = new CanvasNodeViewModel(
+                    new NodeInstance("node", factory.Definition.TypeId, 0, 0, "{}", Name: "Custom name"),
+                    factory.Definition);
+
+                Assert.StartsWith($"{label}: {palette.Title}{Environment.NewLine}", palette.InfoText, StringComparison.Ordinal);
+                Assert.Equal(palette.InfoText, palette.ToolTipText);
+                Assert.Equal(palette.InfoText, placed.InfoText);
             }
         }
         finally

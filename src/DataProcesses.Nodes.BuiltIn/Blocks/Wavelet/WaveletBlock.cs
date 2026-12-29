@@ -1,5 +1,4 @@
 using DataProcesses.Plugin.Abstractions;
-using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 
 namespace DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 
@@ -9,6 +8,7 @@ public static class WaveletBlock
     public const string InputPortId = "stream-in";
     public const string VectorPortId = "wavelet-vector";
     public const string MatrixPortId = "wavelet-matrix";
+    public const string IconPath = "Blocks/Wavelet/icon.png";
 
     public static readonly NodeDefinition Definition = new(
         TypeId: TypeId,
@@ -30,6 +30,6 @@ public static class WaveletBlock
         NodeType: NodeType.BasicProcess,
         Title: "Wavelet",
         Subtitle: "Haar DWT",
-        IconPath: FftTSBlock.IconPath,
+        IconPath: IconPath,
         Description: "Decomposes a timed Wave, numeric vector, or numeric matrix using the Haar discrete wavelet transform.");
 }

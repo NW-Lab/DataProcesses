@@ -38,12 +38,12 @@
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
                     <TextBlock Text="Node Library" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <ToggleButton Grid.Column="1"
-                                  Content="Compact"
+                                  Content="{x:Static resources:NodeLibraryStrings.Compact}"
                                   FontSize="11"
                                   Padding="6,2"
                                   IsChecked="{Binding Palette.IsCompact}"
-                                  ToolTip.Tip="Show Blocks as single-line rows"
-                                  AutomationProperties.Name="Compact Node Library view" />
+                                  ToolTip.Tip="{x:Static resources:NodeLibraryStrings.CompactToolTip}"
+                                  AutomationProperties.Name="{x:Static resources:NodeLibraryStrings.CompactAccessibleName}" />
                     <Button Grid.Column="2"
                             Content="+"
                             FontSize="11"
@@ -62,26 +62,19 @@
                 <TextBox Grid.Row="1" PlaceholderText="Search nodes" Text="{Binding Palette.SearchText}" AutomationProperties.Name="Search nodes" />
                 <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
                     <ScrollViewer.Resources>
-                        <!-- Inputs enter the Block glyph from the left; outputs leave it to the right.
-                             Column widths are shared within a group so the glyph lines up between its rows. -->
+                        <!-- Inputs enter the Block glyph from the left; outputs leave it to the right. -->
                         <DataTemplate x:Key="PalettePortFlowTemplate" DataType="vm:PaletteNodeViewModel">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="PaletteInputs" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" SharedSizeGroup="PaletteOutputs" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Orientation="Horizontal" Spacing="2" HorizontalAlignment="Right"
-                                            IsVisible="{Binding HasInputBadges}">
+                            <Grid ColumnDefinitions="*,Auto,*">
+                                <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding HasInputBadges}">
                                     <ItemsControl ItemsSource="{Binding InputBadges}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
-                                                <StackPanel Orientation="Horizontal" Spacing="3" />
+                                                <WrapPanel Orientation="Horizontal" HorizontalAlignment="Right" />
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
                                     </ItemsControl>
-                                    <TextBlock Text="&#x2192;" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" />
-                                </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="&#x2192;" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" />
+                                </Grid>
                                 <Border Grid.Column="1"
                                         Width="8"
                                         Height="14"
@@ -89,17 +82,16 @@
                                         CornerRadius="2"
                                         Background="#475569"
                                         VerticalAlignment="Center" />
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Left"
-                                            IsVisible="{Binding HasOutputBadges}">
+                                <Grid Grid.Column="2" ColumnDefinitions="Auto,*" IsVisible="{Binding HasOutputBadges}">
                                     <TextBlock Text="&#x2192;" FontSize="10" Foreground="#64748B" VerticalAlignment="Center" />
-                                    <ItemsControl ItemsSource="{Binding OutputBadges}">
+                                    <ItemsControl Grid.Column="1" ItemsSource="{Binding OutputBadges}">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate>
-                                                <StackPanel Orientation="Horizontal" Spacing="3" />
+                                                <WrapPanel Orientation="Horizontal" />
                                             </ItemsPanelTemplate>
                                         </ItemsControl.ItemsPanel>
                                     </ItemsControl>
-                                </StackPanel>
+                                </Grid>
                             </Grid>
                         </DataTemplate>
                     </ScrollViewer.Resources>
@@ -149,7 +141,7 @@
                                             </Border>
                                         </StackPanel>
                                     </Expander.Header>
-                                    <ItemsControl ItemsSource="{Binding Categories}" Grid.IsSharedSizeScope="True">
+                                    <ItemsControl ItemsSource="{Binding Categories}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="vm:PaletteNodeCategoryViewModel">
                                                 <StackPanel Margin="0,0,0,4" Spacing="2">
@@ -165,7 +157,7 @@
                                                                 <Panel ToolTip.Tip="{Binding ToolTipText}"
                                                                        AutomationProperties.Name="{Binding AccessibleName}"
                                                                        Cursor="Hand">
-                                                                    <!-- Compact single-line row. -->
+                                                                    <!-- Compact name and port summary. -->
                                                                     <Border IsVisible="{Binding $parent[UserControl].DataContext.Palette.IsCompact}"
                                                                             Margin="0,0,0,2"
                                                                             Padding="6,3"
@@ -173,7 +165,7 @@
                                                                             BorderBrush="#CBD5E1"
                                                                             BorderThickness="1"
                                                                             CornerRadius="4">
-                                                                        <Grid ColumnDefinitions="18,*,Auto,Auto" ColumnSpacing="6">
+                                                                        <Grid ColumnDefinitions="18,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="3">
                                                                             <Image IsVisible="{Binding HasIcon}" Source="{Binding IconImage}"
                                                                                    Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
                                                                             <TextBlock Grid.Column="1"
@@ -181,7 +173,7 @@
                                                                                        Foreground="#0F172A"
                                                                                        FontWeight="SemiBold"
                                                                                        FontSize="12"
-                                                                                       TextTrimming="CharacterEllipsis"
+                                                                                       TextWrapping="Wrap"
                                                                                        VerticalAlignment="Center" />
                                                                             <Button Grid.Column="2"
                                                                                     Classes="node-info"
@@ -193,10 +185,10 @@
                                                                                     FontWeight="Bold"
                                                                                     ToolTip.Tip="{Binding InfoText}"
                                                                                     AutomationProperties.Name="{Binding InfoAccessibleName}" />
-                                                                            <ContentControl Grid.Column="3"
+                                                                            <ContentControl Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
                                                                                             Content="{Binding}"
                                                                                             ContentTemplate="{StaticResource PalettePortFlowTemplate}"
-                                                                                            VerticalAlignment="Center" />
+                                                                                            HorizontalAlignment="Stretch" />
                                                                         </Grid>
                                                                     </Border>
                                                                     <!-- Detailed card. -->
@@ -217,11 +209,11 @@
                                                                                     VerticalAlignment="Center">
                                                                                 <Image IsVisible="{Binding HasIcon}" Source="{Binding IconImage}" Stretch="Uniform" Margin="3" />
                                                                             </Border>
-                                                                            <TextBlock Grid.Column="1" Text="{Binding Title}" Foreground="#0F172A" FontWeight="SemiBold" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                                                            <TextBlock Grid.Column="1" Text="{Binding Title}" Foreground="#0F172A" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap" />
                                                                             <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Subtitle}" IsVisible="{Binding HasSubtitle}" FontSize="9" Foreground="#475569" TextWrapping="Wrap" />
                                                                             <ContentControl Grid.Row="2" Grid.Column="1"
                                                                                             Margin="0,3,0,0"
-                                                                                            HorizontalAlignment="Left"
+                                                                                            HorizontalAlignment="Stretch"
                                                                                             Content="{Binding}"
                                                                                             ContentTemplate="{StaticResource PalettePortFlowTemplate}" />
                                                                             <Button Grid.Column="2"
