@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="SettingsHeading" xml:space="preserve"><value>Text output settings</value></data>
+  <data name="StartOnFlowStart" xml:space="preserve"><value>Start automatically when the Flow starts</value></data>
+  <data name="MaxFrames" xml:space="preserve"><value>Maximum frames (0: unlimited)</value></data>
+  <data name="DurationSeconds" xml:space="preserve"><value>Maximum duration in seconds (0: unlimited)</value></data>
+  <data name="InputSchema" xml:space="preserve"><value>Format for a flexible source</value></data>
+  <data name="SchemaHint" xml:space="preserve"><value>Fixed-format sources select their format automatically.</value></data>
+  <data name="FilePath" xml:space="preserve"><value>Text file path</value></data>
+  <data name="WriteMode" xml:space="preserve"><value>File write mode</value></data>
+  <data name="Append" xml:space="preserve"><value>Append</value></data>
+  <data name="New" xml:space="preserve"><value>New (overwrite existing file)</value></data>
+  <data name="PayloadHint" xml:space="preserve"><value>Payload: command Start/Stop, maxFrames and durationSeconds. Start resets the limits.</value></data>
+  <data name="HelpHeading" xml:space="preserve"><value>TextOutput / TextFileOutput</value></data>
+  <data name="HelpText" xml:space="preserve"><value>Accepts TS, FS or Vector on one input. Fixed sources select their format automatically; choose a format in the Inspector for flexible sources such as BLE. Auto-start or send Payload command Start/Stop. Output stops when maxFrames or durationSeconds is reached; zero means unlimited. Start resets both limits. TextOutput shows at most 1024 values. TextFileOutput writes all values as UTF-8. Choose Append or New; New overwrites the existing file when the first frame arrives.</value></data>
+  <data name="DroppedFrames" xml:space="preserve"><value>[{0} output frames omitted from the bounded display buffer]</value></data>
+  <data name="TruncatedFrame" xml:space="preserve"><value>[Frame values omitted from the bounded preview]</value></data>
+</root>

@@ -33,6 +33,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalImg;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalFS;
@@ -44,6 +46,172 @@ namespace DataProcesses.Desktop.Tests;
 
 public sealed class FlowEditorViewModelTests
 {
+    [Fact]
+    public async Task TextOutput_FrameLimitPersistsAcrossFlowRunnerSteps()
+    {
+        INodeFactory[] factories = [new TestSignalVecNodeFactory(), new TextOutputNodeFactory()];
+        var runner = new FlowRunner(factories);
+        using var session = new FlowExecutionSession();
+        var flow = new FlowDocument(Guid.NewGuid(), "Text output",
+            [
+                new NodeInstance("source", TestSignalVecBlock.TypeId, 0, 0, "{}"),
+                new NodeInstance("output", TextOutputBlock.TypeId, 0, 0, "{\"maxFrames\":2}"),
+            ],
+            [new Connection("source", TestSignalVecBlock.StreamOutputPortId, "output", TextOutputBlock.InputPortId,
+                PortDataKind.FastStream, DataSchema: PortDataSchema.NumericVector1D)]);
+
+        for (var step = 0; step < 3; step++)
+        {
+            var source = flow.Nodes[0] with { SettingsJson = $"{{\"executionStep\":{step}}}" };
+            var result = await runner.RunAsync(flow with { Nodes = [source, flow.Nodes[1]] }, session, CancellationToken.None);
+            Assert.Equal(FlowExecutionState.Stopped, result.State);
+        }
+
+        Assert.True(session.TryGetState<TextOutputSessionState>("output", out var state));
+        Assert.NotNull(state?.DashboardSnapshot);
+        Assert.Equal(2, state.DashboardSnapshot.Revision);
+    }
+
+    [Fact]
+    public async Task TextFileOutput_NewModeWritesOnlyConfiguredNumberAcrossFlowSteps()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"dataprocesses-output-{Guid.NewGuid():N}.txt");
+        try
+        {
+            await File.WriteAllTextAsync(path, "old content");
+            INodeFactory[] factories = [new TestSignalVecNodeFactory(), new TextFileOutputNodeFactory()];
+            var runner = new FlowRunner(factories);
+            using var session = new FlowExecutionSession();
+            var settings = JsonSerializer.Serialize(new { filePath = path, writeMode = "New", maxFrames = 2 });
+            var flow = new FlowDocument(Guid.NewGuid(), "Text file",
+                [
+                    new NodeInstance("source", TestSignalVecBlock.TypeId, 0, 0, "{}"),
+                    new NodeInstance("output", TextFileOutputBlock.TypeId, 0, 0, settings),
+                ],
+                [new Connection("source", TestSignalVecBlock.StreamOutputPortId, "output", TextFileOutputBlock.InputPortId,
+                    PortDataKind.FastStream, DataSchema: PortDataSchema.NumericVector1D)]);
+
+            for (var index = 0; index < 3; index++)
+            {
+                var result = await runner.RunAsync(flow, session, CancellationToken.None);
+                Assert.Equal(FlowExecutionState.Stopped, result.State);
+            }
+
+            var text = await File.ReadAllTextAsync(path);
+            Assert.DoesNotContain("old content", text, StringComparison.Ordinal);
+            Assert.Equal(2, text.Split("Vector: signal;", StringSplitOptions.None).Length - 1);
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task TextOutput_DisplaysEachAcceptedCsvFrameAndItsValue()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"dataprocesses-input-{Guid.NewGuid():N}.csv");
+        try
+        {
+            await File.WriteAllTextAsync(path, "millis,ch1\n0,42\n1,84\n2,126\n");
+            IReadOnlyList<DashboardDocument> dashboards = [];
+            INodeFactory[] factories = [new CsvInputNodeFactory(), new TextOutputNodeFactory()];
+            var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService(),
+                () => dashboards, documents => dashboards = documents);
+            var input = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == CsvInputBlock.TypeId), 0, 0);
+            input.CsvInputOutputCount = 1;
+            input.CsvInputFilePath = path;
+            var output = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == TextOutputBlock.TypeId), 200, 0);
+            output.TextOutputMaxFrames = 2;
+            editor.HandlePortConnection(input.Outputs.Single(port => port.Id == CsvInputBlock.GetStreamPortId(1)),
+                output.Inputs.Single(port => port.Id == TextOutputBlock.InputPortId));
+
+            var run = editor.StartExecutionAsync(debugMode: false);
+            try
+            {
+                await WaitForDashboardContentAsync(() => dashboards, "1,84");
+            }
+            finally
+            {
+                editor.StopExecution();
+                await run;
+            }
+
+            var widget = Assert.Single(Assert.Single(dashboards).Widgets, item => item.SourcePortId == output.Id);
+            using var settings = JsonDocument.Parse(widget.SettingsJson);
+            var text = settings.RootElement.GetProperty("content").GetString();
+            Assert.Contains("0,42", text, StringComparison.Ordinal);
+            Assert.Contains("1,84", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("2,126", text, StringComparison.Ordinal);
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task TextOutput_ReportsTruncatedFrameInDashboard()
+    {
+        IReadOnlyList<DashboardDocument> dashboards = [];
+        INodeFactory[] factories =
+        [
+            new TestNodeFactory(
+                "test.block", "Test Block", NodeType.Input,
+                packetToEmit: new FastStreamFrame(0, 1_000_000, ["signal"], [new double[513].AsMemory()], 0),
+                ports: [new PortDefinition("out", "Output", PortDirection.Output, PortDataKind.FastStream,
+                    DataSchema: PortDataSchema.TimeSeries1D)]),
+            new TextOutputNodeFactory(),
+        ];
+        var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService(),
+            () => dashboards, documents => dashboards = documents);
+        var source = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == "test.block"), 0, 0);
+        var output = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == TextOutputBlock.TypeId), 200, 0);
+        output.TextOutputMaxFrames = 1;
+        editor.HandlePortConnection(source.Outputs.Single(), output.Inputs.Single(port => port.Id == TextOutputBlock.InputPortId));
+
+        var run = editor.StartExecutionAsync(debugMode: false);
+        try
+        {
+            await WaitForDashboardContentAsync(() => dashboards, JsonSerializer.Serialize(TextOutputStrings.TruncatedFrame).Trim('"'));
+        }
+        finally
+        {
+            editor.StopExecution();
+            await run;
+        }
+    }
+
+    [Fact]
+    public void TextOutput_FlexibleSourceUsesInspectorSelectionButFixedSourceIsAutomatic()
+    {
+        var editor = new MainViewModel().FlowEditor;
+        var ble = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == BleInputBlock.TypeId), 0, 0);
+        var output = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == TextOutputBlock.TypeId), 200, 0);
+        var blePort = ble.Outputs.Single(port => port.Id == BleInputBlock.DataPortId);
+        var target = output.Inputs.Single(port => port.Id == TextOutputBlock.InputPortId);
+        editor.HandlePortConnection(blePort, target);
+        Assert.Equal(PortDataSchema.TimeSeries1D, Assert.Single(editor.Connections).Connection.DataSchema);
+
+        output.TextOutputInputSchema = "Vector";
+        Assert.Equal(PortDataSchema.NumericVector1D, Assert.Single(editor.Connections).Connection.DataSchema);
+        output.TextOutputMaxFrames = 3;
+        Assert.Equal(PortDataSchema.NumericVector1D, Assert.Single(editor.Connections).Connection.DataSchema);
+
+        var fixedEditor = new MainViewModel().FlowEditor;
+        var source = fixedEditor.PlacePaletteNode(fixedEditor.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalFSBlock.TypeId), 0, 0);
+        var sink = fixedEditor.PlacePaletteNode(fixedEditor.Palette.FilteredNodes.Single(node => node.TypeId == TextOutputBlock.TypeId), 200, 0);
+        sink.TextOutputInputSchema = "Vector";
+        fixedEditor.HandlePortConnection(source.Outputs.Single(), sink.Inputs.Single(port => port.Id == TextOutputBlock.InputPortId));
+        Assert.Equal(PortDataSchema.FixedRateTimeSeries1D, Assert.Single(fixedEditor.Connections).Connection.DataSchema);
+    }
+
     [Fact]
     public async Task HeatmapOutput_ConnectsVectorSourceToImageFileOutput()
     {
@@ -915,7 +1083,7 @@ public sealed class FlowEditorViewModelTests
     }
 
     [Fact]
-    public void PlacePaletteNode_StreamOutputTSNodeIsShownOnDashboardByDefault()
+    public void PlacePaletteNode_TextOutputNodeIsShownOnDashboardByDefault()
     {
         var mainViewModel = new MainViewModel();
         var streamOutput = mainViewModel.FlowEditor.Palette.FilteredNodes.Single(node => node.TypeId == StreamOutputTSBlock.TypeId);
@@ -923,7 +1091,7 @@ public sealed class FlowEditorViewModelTests
         mainViewModel.FlowEditor.PlacePaletteNode(streamOutput, 260, 220);
 
         var widget = Assert.Single(mainViewModel.Dashboard.Widgets);
-        Assert.Equal("StreamOutputTS", widget.Title);
+        Assert.Equal("TextOutput", widget.Title);
         Assert.Equal(3, widget.GridWidth);
         Assert.Equal(3, widget.GridHeight);
     }
@@ -1601,14 +1769,14 @@ public sealed class FlowEditorViewModelTests
         var viewModel = mainViewModel.FlowEditor;
 
         var testSignalPaletteNode = viewModel.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalFSBlock.TypeId);
-        var streamOutputPaletteNode = viewModel.Palette.FilteredNodes.Single(node => node.TypeId == StreamOutputFSBlock.TypeId);
+        var streamOutputPaletteNode = viewModel.Palette.FilteredNodes.Single(node => node.TypeId == TextOutputBlock.TypeId);
         var testSignalNode = viewModel.PlacePaletteNode(testSignalPaletteNode, 120, 120);
         testSignalNode.TestSignalFSSampleRateHertz = 1_000;
         var streamOutputNode = viewModel.PlacePaletteNode(streamOutputPaletteNode, 440, 120);
         streamOutputNode.ShowOnDashboard = true;
 
         var sourcePort = testSignalNode.Outputs.Single(port => port.Id == TestSignalFSBlock.StreamOutputPortId);
-        var targetPort = streamOutputNode.Inputs.Single(port => port.Id == StreamOutputFSBlock.InputPortId);
+        var targetPort = streamOutputNode.Inputs.Single(port => port.Id == TextOutputBlock.InputPortId);
         viewModel.StartPendingConnection(sourcePort);
         viewModel.HandlePortConnection(sourcePort, targetPort);
 
@@ -2317,6 +2485,31 @@ public sealed class FlowEditorViewModelTests
                     Assert.Contains("payload.WB accept On|Off", helpText, StringComparison.Ordinal);
                 }
             }
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TextOutput_HelpIsLocalizedOnPaletteAndPlacedNode(bool fileOutput)
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ja");
+            INodeFactory factory = fileOutput ? new TextFileOutputNodeFactory() : new TextOutputNodeFactory();
+            var palette = new PaletteNodeViewModel(factory);
+            var placed = new CanvasNodeViewModel(new NodeInstance("output", factory.Definition.TypeId, 0, 0, "{}"), factory.Definition);
+
+            Assert.Equal(palette.InfoText, palette.ToolTipText);
+            Assert.Equal(palette.InfoText, placed.InfoText);
+            Assert.Contains("数値フレーム", palette.InfoText, StringComparison.Ordinal);
+            Assert.Contains("maxFrames", palette.InfoText, StringComparison.Ordinal);
+            Assert.Contains("durationSeconds", palette.InfoText, StringComparison.Ordinal);
         }
         finally
         {

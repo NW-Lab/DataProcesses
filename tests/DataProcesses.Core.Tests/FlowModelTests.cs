@@ -5,6 +5,42 @@ namespace DataProcesses.Core.Tests;
 
 public sealed class FlowModelTests
 {
+    [Theory]
+    [InlineData(PortDataSchema.TimeSeries1D, true)]
+    [InlineData(PortDataSchema.FixedRateTimeSeries1D, true)]
+    [InlineData(PortDataSchema.NumericVector1D, true)]
+    [InlineData(PortDataSchema.Image2D, false)]
+    [InlineData(PortDataSchema.Unspecified, false)]
+    public void CanConnect_FlexibleInputAcceptsOnlyDeclaredSchemas(PortDataSchema schema, bool expected)
+    {
+        var source = new PortDefinition("out", "Output", PortDirection.Output, PortDataKind.FastStream, DataSchema: schema);
+        var target = new PortDefinition("in", "Input", PortDirection.Input, PortDataKind.FastStream,
+            SupportedDataSchemas: [PortDataSchema.TimeSeries1D, PortDataSchema.FixedRateTimeSeries1D, PortDataSchema.NumericVector1D]);
+
+        Assert.Equal(expected, ConnectionValidator.CanConnect(source, target));
+    }
+
+    [Fact]
+    public void Validate_FlexibleInputRejectsUnsupportedSelectedSchema()
+    {
+        var source = new NodeDefinition("source-flex", "Source", "Test", "1",
+            [new PortDefinition("out", "Output", PortDirection.Output, PortDataKind.FastStream,
+                SupportedDataSchemas: [PortDataSchema.TimeSeries1D, PortDataSchema.Image2D])]);
+        var target = new NodeDefinition("target-flex", "Target", "Test", "1",
+            [new PortDefinition("in", "Input", PortDirection.Input, PortDataKind.FastStream,
+                SupportedDataSchemas: [PortDataSchema.TimeSeries1D, PortDataSchema.NumericVector1D])]);
+        var connection = new Connection("source", "out", "target", "in", PortDataKind.FastStream, DataSchema: PortDataSchema.Image2D);
+        var flow = new FlowDocument(Guid.NewGuid(), "Test",
+            [new NodeInstance("source", source.TypeId, 0, 0, "{}"), new NodeInstance("target", target.TypeId, 0, 0, "{}")],
+            [connection]);
+
+        Assert.True(ConnectionValidator.CanConnect(source.Ports[0], target.Ports[0]));
+        Assert.Contains(FlowValidator.Validate(flow, [source, target]).Issues,
+            issue => issue.Code == FlowValidationIssueCode.IncompatiblePorts);
+        var validFlow = flow with { Connections = [connection with { DataSchema = PortDataSchema.TimeSeries1D }] };
+        Assert.True(FlowValidator.Validate(validFlow, [source, target]).IsValid);
+    }
+
     private static readonly NodeDefinition SourceDefinition = new(
         "source",
         "Source",

@@ -204,6 +204,31 @@ public static class FlowValidator
         PortDefinition sourcePort,
         PortDefinition targetPort)
     {
+        if (targetPort.SupportedDataSchemas is { Count: > 0 } acceptedSchemas)
+        {
+            var effectiveSchema = connectionSchema;
+            if (sourcePort.SupportedDataSchemas is not { Count: > 0 }
+                && (connectionSchema == PortDataSchema.Unspecified
+                    || (connectionSchema == PortDataSchema.TimeSeries1D
+                        && sourcePort.DataSchema == PortDataSchema.FixedRateTimeSeries1D)))
+            {
+                effectiveSchema = sourcePort.DataSchema;
+            }
+
+            if (effectiveSchema == PortDataSchema.Unspecified
+                || !acceptedSchemas.Contains(effectiveSchema))
+            {
+                return false;
+            }
+
+            if (sourcePort.SupportedDataSchemas is { Count: > 0 } offeredSchemas)
+            {
+                return offeredSchemas.Contains(effectiveSchema);
+            }
+
+            return sourcePort.DataSchema == effectiveSchema;
+        }
+
         if (sourcePort.SupportedDataSchemas is { Count: > 0 } supportedSchemas)
         {
             return connectionSchema != PortDataSchema.Unspecified
@@ -351,6 +376,17 @@ public static class ConnectionValidator
 
     private static bool AreSchemasCompatible(PortDefinition source, PortDefinition target)
     {
+        if (target.SupportedDataSchemas is { Count: > 0 } acceptedSchemas)
+        {
+            if (source.SupportedDataSchemas is { Count: > 0 } offeredSchemas)
+            {
+                return offeredSchemas.Any(acceptedSchemas.Contains);
+            }
+
+            return source.DataSchema != PortDataSchema.Unspecified
+                && acceptedSchemas.Contains(source.DataSchema);
+        }
+
         if (source.SupportedDataSchemas is { Count: > 0 } supportedSchemas)
         {
             return target.DataSchema != PortDataSchema.Unspecified

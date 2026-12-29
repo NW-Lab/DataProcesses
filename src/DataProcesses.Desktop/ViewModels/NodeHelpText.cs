@@ -7,6 +7,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeatmapOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextFileOutput;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Desktop.ViewModels;
@@ -29,6 +31,8 @@ internal static class NodeHelpText
             HeatmapOutputBlock.TypeId => Get("HeatmapOutputDescription"),
             ImageFileOutputBlock.TypeId => Get("ImageFileOutputDescription"),
             MovieFileOutputBlock.TypeId => Get("MovieFileOutputDescription"),
+            TextOutputBlock.TypeId => Get("TextOutputDescription"),
+            TextFileOutputBlock.TypeId => Get("TextFileOutputDescription"),
             _ => string.IsNullOrWhiteSpace(definition.Description)
                 ? definition.Subtitle
                 : definition.Description,
@@ -82,6 +86,16 @@ internal static class NodeHelpText
 
     private static string GetPortDescription(NodeDefinition definition, PortDefinition port)
     {
+        if (definition.TypeId is TextOutputBlock.TypeId or TextFileOutputBlock.TypeId)
+        {
+            return port.Id switch
+            {
+                TextOutputBlock.InputPortId => Get("TextOutputDataPort"),
+                TextOutputBlock.PayloadInputPortId => Get("TextOutputPayloadPort"),
+                _ => throw new InvalidOperationException($"Unknown text-output port '{port.Id}'."),
+            };
+        }
+
         if (definition.TypeId == HeatmapOutputBlock.TypeId)
         {
             var heatmapKey = port.Id switch
@@ -161,7 +175,7 @@ internal static class NodeHelpText
         if (port.SupportedDataSchemas is { Count: > 0 } supportedSchemas)
         {
             var supported = string.Join(", ", supportedSchemas.Select(GetSchemaBadge));
-            return $"{Get("SelectedByInput")}: {supported}.";
+            return $"{Get(port.Direction == PortDirection.Input ? "AcceptedSchemas" : "SelectedByInput")}: {supported}.";
         }
 
         var key = port.DataSchema switch

@@ -15,6 +15,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextFileOutput;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Desktop.Tests;
@@ -28,6 +29,29 @@ public static class TestApplication
 
 public sealed class FlowEditorViewTests
 {
+    [Fact]
+    public async Task TextFileOutputInspector_ExposesLocalizedControls()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            var factory = new TextFileOutputNodeFactory();
+            var viewModel = new FlowEditorViewModel([factory], new FlowRunner([factory]), new ProjectFileService());
+            viewModel.SelectedNode = viewModel.PlacePaletteNode(Assert.Single(viewModel.Palette.FilteredNodes), 0, 0);
+            var view = new FlowEditorView { DataContext = viewModel };
+            Dispatcher.UIThread.RunJobs();
+            var controls = view.GetLogicalDescendants().ToArray();
+            var labels = controls.OfType<TextBlock>().Select(static control => control.Text).ToArray();
+
+            Assert.Contains(TextOutputStrings.SettingsHeading, labels);
+            Assert.Contains(TextOutputStrings.MaxFrames, labels);
+            Assert.Contains(TextOutputStrings.DurationSeconds, labels);
+            Assert.Contains(TextOutputStrings.FilePath, labels);
+            Assert.Contains(TextOutputStrings.WriteMode, labels);
+            Assert.Contains(controls.OfType<CheckBox>(), control => Equals(control.Content, TextOutputStrings.StartOnFlowStart));
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public async Task MainWindow_ExposesLocalizedHelpButton()
     {

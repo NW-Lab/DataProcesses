@@ -49,7 +49,8 @@ public enum PortDataSchema
 /// <param name="IsRequired">Whether an input must be connected for the Block to be valid.</param>
 /// <param name="DataSchema">The single detailed schema, or <see cref="PortDataSchema.Unspecified"/>.</param>
 /// <param name="SupportedDataSchemas">
-/// Optional schemas for a flexible output. For a connected output, every connection must select the same schema.
+/// Optional schemas for a flexible port. For a connected flexible output, every connection must select
+/// the same schema. A flexible input accepts only the listed schemas.
 /// </param>
 /// <param name="Description">Optional user-facing explanation of this port.</param>
 public sealed record PortDefinition(
@@ -140,6 +141,24 @@ public interface INodeContext
         string outputPortId,
         IDataPacket packet,
         CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Optional context for retaining node-owned state across steps of one host execution session.
+/// </summary>
+/// <remarks>
+/// State is isolated by node ID and type. The host disposes disposable state when the session ends.
+/// Nodes must continue to work when this optional interface is unavailable.
+/// </remarks>
+public interface IFlowSessionNodeContext : INodeContext
+{
+    T GetOrCreateSessionState<T>(Func<T> createState) where T : class;
+}
+
+/// <summary>Optional context for resolving the schema of a particular incoming connection.</summary>
+public interface IInputSchemaAwareNodeContext : INodeContext
+{
+    PortDataSchema GetResolvedInputSchema(string inputPortId, string sourceNodeId, string sourcePortId);
 }
 
 /// <summary>

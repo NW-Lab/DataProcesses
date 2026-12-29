@@ -34,6 +34,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalImg;
@@ -78,9 +80,8 @@ public sealed class BuiltInNodePlugin : INodePlugin
         new HumansImageNodeFactory(),
         new BreathImageNodeFactory(),
         new BreathTSNodeFactory(),
-        new StreamOutputTSNodeFactory(),
-        new StreamOutputFSNodeFactory(),
-        new StreamOutputVectorNodeFactory(),
+        new TextOutputNodeFactory(),
+        new TextFileOutputNodeFactory(),
         new HeatmapOutputNodeFactory(),
         new StreamChartTSNodeFactory(),
         new StreamChartFSNodeFactory(),
@@ -103,11 +104,13 @@ public sealed class BuiltInNodePlugin : INodePlugin
             [BleInputBlock.LegacyTimeSeriesTypeId] = BleInputBlock.TypeId,
             [BleInputBlock.LegacyFixedRateTypeId] = BleInputBlock.TypeId,
             [BleInputBlock.LegacyVectorTypeId] = BleInputBlock.TypeId,
+            [StreamOutputFSBlock.TypeId] = TextOutputBlock.TypeId,
+            [StreamOutputVectorBlock.TypeId] = TextOutputBlock.TypeId,
         };
 
     public string Id => "dataprocesses.built-in";
 
-    public string Version => "0.4.0";
+    public string Version => "0.5.0";
 
     public IReadOnlyCollection<INodeFactory> NodeFactories => Factories;
 }

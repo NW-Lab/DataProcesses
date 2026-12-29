@@ -6,6 +6,41 @@ namespace DataProcesses.Engine.Tests;
 
 public sealed class FlowRunnerTests
 {
+    [Fact]
+    public async Task RunAsync_PreservesSessionStateAcrossStepsAndDisposesIt()
+    {
+        var definition = new NodeDefinition("stateful", "Stateful", "Tests", "0.1.0", []);
+        var runner = new FlowRunner([new TestNodeFactory(definition, _ => new SessionStateNode(definition))]);
+        var flow = new FlowDocument(Guid.NewGuid(), "Session", [new NodeInstance("node", definition.TypeId, 0, 0, "{}")], []);
+        var session = new FlowExecutionSession();
+
+        Assert.Equal(FlowExecutionState.Stopped, (await runner.RunAsync(flow, session, CancellationToken.None)).State);
+        Assert.Equal(FlowExecutionState.Stopped, (await runner.RunAsync(flow, session, CancellationToken.None)).State);
+        Assert.True(session.TryGetState<SessionState>("node", out var state));
+        Assert.NotNull(state);
+        Assert.Equal(2, state.Count);
+        Assert.False(state.IsDisposed);
+
+        session.Dispose();
+
+        Assert.True(state.IsDisposed);
+        Assert.Throws<ObjectDisposedException>(() => session.TryGetState<SessionState>("node", out _));
+    }
+
+    [Fact]
+    public async Task RunAsync_RejectsReusingSessionForAnotherFlow()
+    {
+        var runner = new FlowRunner([]);
+        using var session = new FlowExecutionSession();
+        var first = new FlowDocument(Guid.NewGuid(), "First", [], []);
+        var second = first with { Id = Guid.NewGuid() };
+
+        await runner.RunAsync(first, session, CancellationToken.None);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await runner.RunAsync(second, session, CancellationToken.None));
+    }
+
     [Theory]
     [InlineData(PortDataSchema.TimeSeries1D)]
     [InlineData(PortDataSchema.FixedRateTimeSeries1D)]
@@ -369,6 +404,34 @@ public sealed class FlowRunnerTests
 
         Assert.Equal(FlowExecutionState.Faulted, result.State);
         Assert.Contains(result.ValidationIssues, issue => issue.Code == FlowValidationIssueCode.MissingRequiredInput);
+    }
+
+    private sealed class SessionState : IDisposable
+    {
+        public int Count { get; set; }
+        public bool IsDisposed { get; private set; }
+        public void Dispose() => IsDisposed = true;
+    }
+
+    private sealed class SessionStateNode(NodeDefinition definition) : INode
+    {
+        private SessionState? state;
+        public NodeDefinition Definition => definition;
+
+        public ValueTask InitializeAsync(INodeContext context, CancellationToken cancellationToken)
+        {
+            state = ((IFlowSessionNodeContext)context).GetOrCreateSessionState(static () => new SessionState());
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask OnPacketAsync(string inputPortId, IDataPacket packet, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+        public ValueTask StartAsync(CancellationToken cancellationToken)
+        {
+            state!.Count++;
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask StopAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
     }
 
     private sealed class TestPacket : IDataPacket

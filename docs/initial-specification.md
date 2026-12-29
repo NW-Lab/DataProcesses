@@ -102,8 +102,8 @@ Node-REDは、パレットへノードを追加することを主要な拡張方
 | FilterFS | `Basic Process` | `FastStreamFrame` | `FastStreamFrame` | InspectorでLPF、HPF、バンドパス、バンド阻止、ノッチを選択し、カットオフ周波数と次数を設定できる。Notchは中心周波数と帯域幅を指定する。 | フィルター応答の可視化、係数設計方式の選択。 |
 | FFT | `Basic Process` | `FastStreamFrame` | `SpectrumFrame` | 実数入力の片側振幅スペクトルを計算し、周波数分解能と入力の時刻・シーケンス情報を保持する。 | FFTサイズ、窓関数、オーバーラップ、振幅表現、最適化済みアルゴリズム。 |
 | FFT_FS | `Basic Process` | `FastStreamFrame` | `SpectrumFrame` | Fast StreamのSampleRateHertzを使い、チャンネルごとの片側振幅スペクトルと正確な周波数分解能を出力する。 | FFTサイズ、窓関数、オーバーラップの設定。 |
-| Stream Output | `OUTPUT` | `FastStreamFrame` | なし | 最新フレームからチャンネルごとに最大512点へ間引いたデバッグ用スナップショットを保持する。 | Payload Outputとの役割分離、ダッシュボード描画、表示時間幅、Y軸、色、更新頻度。 |
-| Numeric Vector Output | `Debug` | `NumericVectorFrame` | なし | 1次元ベクトルを受信し、表示用に保持する。上限内はゼロコピーで保持する。 | ベクトル可視化、統計表示、ピーク注釈。 |
+| TextOutput | `Debug` | TS、FS、Vector、任意のPayload | なし | 数値フレームをDashboardに表示し、開始・停止、フレーム数と時間の上限を設定できる。旧StreamOutput系を統合する。 | Dashboardは表示用のデータ量と更新頻度を制限する。 |
+| TextFileOutput | `Output` | TS、FS、Vector、任意のPayload | なし | 数値フレームをUTF-8テキストへ追記または新規保存し、開始・停止、フレーム数と時間の上限を設定できる。 | 新規モードは既存ファイルを上書きする。 |
 | HeatmapOutput | `Output` | `NumericVectorFrame` | `ImageFrame` | ベクトルの時間変化をDashboardにヒートマップ表示し、入力ごとにRGB24画像を出力する。 | 画像出力の履歴は1回のFlowRunner実行に限定される。長時間・高レート実行時は出力画像の蓄積に注意。 |
 | Image Output | `OUTPUT` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | 2次元画像をOpenCV `imshow`ウィンドウに表示し、Dashboard用プレビューを保持する。ウィンドウ名、モード、Normalモード時のサイズはInspectorまたはPayloadで設定できる。 | 画像プレビュー、ヒートマップ、ROI表示。 |
 | Image File Output | `Output` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | OpenCV `imwrite`で画像を連番保存するか、明示設定により単一ファイルへ上書き保存する。パスと書き込みモードはInspectorまたはPayloadで設定する。 | 対応画像形式はOpenCVビルドに依存する。 |

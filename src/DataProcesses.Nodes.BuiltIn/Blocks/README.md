@@ -100,9 +100,8 @@ Block-specific settings use this JSON shape:
 | `HumansImage/` | `dataprocesses.analysis.humans-image` | Image-frame face-region detector that emits a one-channel person-count time-series frame. |
 | `BreathImage/` | `dataprocesses.analysis.breath-image` | Image-frame respiration estimator that predicts breaths per minute from central ROI Cg changes. |
 | `BreathTS/` | `dataprocesses.analysis.breath-st` | Fast Stream respiration detector that emits breaths per minute and optional JSON anomaly events. |
-| `StreamOutputTS/` | `dataprocesses.output.stream` | Debug-oriented Fast Stream output adapter with bounded downsampling. |
-| `StreamOutputFS/` | `dataprocesses.output.stream-fs` | Fast Stream diagnostic sink that shows sample frequency and Dashboard-rate values. |
-| `StreamOutputVector/` | `dataprocesses.output.numeric-vector` | Debug-oriented Fast Stream vector sink for `NumericVectorFrame` snapshots. |
+| `TextOutput/` | `dataprocesses.output.stream` | Unified TS, FS, or Vector Dashboard text sink with Payload-controlled output limits. |
+| `TextFileOutput/` | `dataprocesses.output.text-file` | UTF-8 text file sink with Append/New and Payload-controlled output limits. |
 | `HeatmapOutput/` | `dataprocesses.output.vector-chart` | Fast Stream vector heatmap with a Dashboard display and RGB24 image output. |
 | `StreamChartTS/` | `dataprocesses.output.stream-chart-st` | `StreamChartTS`: interactive multi-channel Fast Stream time-series chart sink (up to 4 channels) with configurable time alignment and channel names. |
 | `StreamChartFS/` | `dataprocesses.output.stream-chart-fs` | Dashboard chart for up to four channels in one Fast Stream frame, using exact sample-rate timing when available. |
@@ -114,6 +113,9 @@ Block-specific settings use this JSON shape:
 | `CsvOutput/` | `dataprocesses.output.csv` | Fast Stream CSV sink that writes configured spans and tagged channels. |
 
 `BleInputTS/`, `BleInputFS/`, and `BleInputVector/` contain the established typed runtime adapters reused internally by the unified `BleInput` node. Their retired type IDs are migrated when a saved project is loaded and are not registered as separate Node Library entries.
+
+The retired `StreamOutputFS` and `StreamOutputVector` type IDs migrate to
+`TextOutput`; its retained type ID was previously used by StreamOutputTS.
 
 `MovieInputImage/` and `UVCameraInputImage/` remain separate selectable Blocks for existing Flows and direct use. `CameraInputImage/` additionally offers camera and movie source modes through one node.
 

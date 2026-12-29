@@ -34,6 +34,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.PayloadOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.PythonOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalImg;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalFS;
@@ -52,7 +54,7 @@ public sealed class BuiltInNodePluginTests
         var plugin = new BuiltInNodePlugin();
         var typeIds = plugin.NodeFactories.Select(static factory => factory.Definition.TypeId).ToArray();
 
-        Assert.Equal("0.4.0", plugin.Version);
+        Assert.Equal("0.5.0", plugin.Version);
         Assert.Equal(
             new[]
             {
@@ -84,9 +86,8 @@ public sealed class BuiltInNodePluginTests
                 HumansImageBlock.TypeId,
                 BreathImageBlock.TypeId,
                 BreathTSBlock.TypeId,
-                StreamOutputTSBlock.TypeId,
-                StreamOutputFSBlock.TypeId,
-                StreamOutputVectorBlock.TypeId,
+                TextOutputBlock.TypeId,
+                TextFileOutputBlock.TypeId,
                 HeatmapOutputBlock.TypeId,
                 StreamChartTSBlock.TypeId,
                 StreamChartFSBlock.TypeId,
@@ -150,9 +151,8 @@ public sealed class BuiltInNodePluginTests
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[HumansImageBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[BreathImageBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[BreathTSBlock.TypeId]);
-        Assert.Equal(NodeType.Debug, nodeTypesByTypeId[StreamOutputTSBlock.TypeId]);
-        Assert.Equal(NodeType.Debug, nodeTypesByTypeId[StreamOutputFSBlock.TypeId]);
-        Assert.Equal(NodeType.Debug, nodeTypesByTypeId[StreamOutputVectorBlock.TypeId]);
+        Assert.Equal(NodeType.Debug, nodeTypesByTypeId[TextOutputBlock.TypeId]);
+        Assert.Equal(NodeType.Output, nodeTypesByTypeId[TextFileOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[HeatmapOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[StreamChartTSBlock.TypeId]);
             Assert.Equal(NodeType.Output, nodeTypesByTypeId[StreamChartFSBlock.TypeId]);

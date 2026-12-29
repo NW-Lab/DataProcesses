@@ -9,6 +9,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using DataProcesses.Core;
 using DataProcesses.Desktop.Services;
+using DataProcesses.Desktop.Resources;
 using DataProcesses.Engine;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
@@ -25,6 +26,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeatmapOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalImg;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalVec;
@@ -73,6 +75,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
     private readonly Dictionary<string, StreamChartVectorHistory> streamChartVectorHistoryByNodeId = new(StringComparer.Ordinal);
     private readonly Dictionary<string, StreamChartTSHistory> streamChartStHistoryByNodeId = new(StringComparer.Ordinal);
     private readonly Dictionary<string, StreamChartTSHistory> streamChartFSHistoryByNodeId = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, long> textOutputDashboardRevisions = new(StringComparer.Ordinal);
     private Guid flowId = Guid.NewGuid();
     private FlowListItemViewModel? selectedFlow;
     private bool isLoadingFlows;
@@ -505,7 +508,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 targetPort.Node.Id,
                 targetPort.Id,
                 sourcePort.DataKind,
-                DataSchema: ResolveConnectionDataSchema(sourcePort.Definition, targetPort.Definition));
+                DataSchema: ResolveConnectionDataSchema(sourcePort.Definition, targetPort.Definition, targetPort.Node));
             var connections = Connections.Select(static connectionViewModel => connectionViewModel.Connection).Append(connection).ToArray();
             RebuildConnections(connections);
             Validate();
@@ -1011,17 +1014,22 @@ public sealed class FlowEditorViewModel : ViewModelBase
             port.Node.Id,
             port.Id,
             source.DataKind,
-            DataSchema: ResolveConnectionDataSchema(source.Definition, port.Definition));
+            DataSchema: ResolveConnectionDataSchema(source.Definition, port.Definition, port.Node));
         var connections = Connections.Select(static connectionViewModel => connectionViewModel.Connection).Append(connection).ToArray();
         RebuildConnections(connections);
         Validate();
         MarkCurrentFlowDirty();
     }
 
-    private static PortDataSchema ResolveConnectionDataSchema(PortDefinition source, PortDefinition target)
+    private static PortDataSchema ResolveConnectionDataSchema(PortDefinition source, PortDefinition target, CanvasNodeViewModel targetNode)
     {
         if (source.SupportedDataSchemas is { Count: > 0 } supportedSchemas)
         {
+            if (target.SupportedDataSchemas is { Count: > 0 } && targetNode.IsTextOutputSettingsNode)
+            {
+                return targetNode.SelectedTextOutputSchema;
+            }
+
             return target.DataSchema != PortDataSchema.Unspecified
                 ? target.DataSchema
                 : supportedSchemas[0];
@@ -1059,13 +1067,15 @@ public sealed class FlowEditorViewModel : ViewModelBase
         streamChartVectorHistoryByNodeId.Clear();
         streamChartStHistoryByNodeId.Clear();
         streamChartFSHistoryByNodeId.Clear();
+        textOutputDashboardRevisions.Clear();
+        using var session = new FlowExecutionSession();
 
         try
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                var result = await runner.RunAsync(GetRuntimeDocument(), cancellationToken).ConfigureAwait(true);
-                ApplyRunResult(result);
+                var result = await runner.RunAsync(GetRuntimeDocument(), session, cancellationToken).ConfigureAwait(true);
+                ApplyRunResult(result, session);
 
                 if (result.State == FlowExecutionState.Faulted)
                 {
@@ -1098,7 +1108,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
         }
     }
 
-    private void ApplyRunResult(FlowRunResult result)
+    private void ApplyRunResult(FlowRunResult result, FlowExecutionSession session)
     {
         ValidationIssues.Clear();
         foreach (var issue in result.ValidationIssues)
@@ -1111,7 +1121,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
             ExecutionLogs.Add(new ExecutionLogEntryViewModel(log));
         }
 
-        UpdateDashboardWidgetsFromRunResult(result);
+        UpdateDashboardWidgetsFromRunResult(result, session);
     }
 
     private void StopRun()
@@ -1571,6 +1581,12 @@ public sealed class FlowEditorViewModel : ViewModelBase
                         ? connection with { DataSchema = PortDataSchema.FixedRateTimeSeries1D }
                         : connection;
                 Connections.Add(new CanvasConnectionViewModel(normalizedConnection, sourceNode, sourcePort, targetNode, targetPort));
+                if (targetNode.IsTextOutputSettingsNode
+                    && sourcePort.Definition.SupportedDataSchemas is { Count: > 0 })
+                {
+                    targetNode.SetResolvedTextOutputSchema(normalizedConnection.DataSchema);
+                }
+
                 if (sourceNode.IsBleInputNode
                     && (normalizedConnection.DataSchema is PortDataSchema.TimeSeries1D
                         or PortDataSchema.FixedRateTimeSeries1D
@@ -1620,6 +1636,26 @@ public sealed class FlowEditorViewModel : ViewModelBase
         {
             SynchronizeDashboardWidgetForNode(node);
             MarkCurrentFlowDirty();
+        }
+        else if (e.PropertyName == nameof(CanvasNodeViewModel.SelectedTextOutputSchema) && node.IsTextOutputSettingsNode)
+        {
+            var updatedConnections = Connections.Select(static item => item.Connection)
+                .Select(connection =>
+                {
+                    if (!string.Equals(connection.TargetNodeId, node.Id, StringComparison.Ordinal)
+                        || !string.Equals(connection.TargetPortId, TextOutputBlock.InputPortId, StringComparison.Ordinal))
+                    {
+                        return connection;
+                    }
+
+                    var source = Nodes.FirstOrDefault(candidate => candidate.Id == connection.SourceNodeId);
+                    var output = source?.Outputs.FirstOrDefault(port => port.Id == connection.SourcePortId);
+                    return output?.Definition.SupportedDataSchemas is { Count: > 0 }
+                        ? connection with { DataSchema = node.SelectedTextOutputSchema }
+                        : connection;
+                }).ToArray();
+            RebuildConnections(updatedConnections);
+            Validate();
         }
         else if (e.PropertyName is nameof(CanvasNodeViewModel.SettingsJson)
             or nameof(CanvasNodeViewModel.CsvInputOutputCount))
@@ -1749,11 +1785,68 @@ public sealed class FlowEditorViewModel : ViewModelBase
             .ToArray());
     }
 
-    private void UpdateDashboardWidgetsFromRunResult(FlowRunResult result)
+    private void UpdateDashboardWidgetsFromRunResult(FlowRunResult result, FlowExecutionSession session)
     {
-        if (result.OutputPackets.Count == 0 || !ShouldUpdateDashboard())
+        if (!ShouldUpdateDashboard())
         {
             return;
+        }
+
+        foreach (var node in Nodes.Where(static node => node.IsTextOutputSettingsNode && !node.IsTextFileOutputNode && node.ShowOnDashboard))
+        {
+            if (!IsDashboardWidgetAutoScrollEnabled(node.Id)
+                || !session.TryGetState<TextOutputSessionState>(node.Id, out var state)
+                || state is null)
+            {
+                continue;
+            }
+
+            var previousRevision = textOutputDashboardRevisions.GetValueOrDefault(node.Id);
+            var snapshots = state.GetSnapshotsAfter(previousRevision);
+            if (snapshots.Count == 0)
+            {
+                continue;
+            }
+
+            var content = previousRevision == 0
+                ? string.Empty
+                : GetNodeDashboardWidgetContentByNodeId().GetValueOrDefault(node.Id, string.Empty);
+            var missing = snapshots[0].Revision - previousRevision - 1;
+            if (missing > 0)
+            {
+                content = AppendLogEntry(content, string.Format(CultureInfo.CurrentUICulture, TextOutputStrings.DroppedFrames, missing));
+            }
+
+            foreach (var snapshot in snapshots)
+            {
+                var connection = Connections.Select(static item => item.Connection).FirstOrDefault(candidate =>
+                    candidate.SourceNodeId == snapshot.SourceNodeId
+                    && candidate.SourcePortId == snapshot.SourcePortId
+                    && candidate.TargetNodeId == node.Id
+                    && candidate.TargetPortId == TextOutputBlock.InputPortId);
+                var source = Nodes.FirstOrDefault(candidate => candidate.Id == snapshot.SourceNodeId);
+                var sourcePort = source?.Outputs.FirstOrDefault(port => port.Id == snapshot.SourcePortId);
+                var schema = connection?.DataSchema is { } recordedSchema && recordedSchema != PortDataSchema.Unspecified
+                    ? recordedSchema
+                    : sourcePort?.DataSchema ?? PortDataSchema.Unspecified;
+                content = snapshot.Packet switch
+                {
+                    FastStreamFrame frame when schema == PortDataSchema.FixedRateTimeSeries1D =>
+                        AppendLogEntry(content, FormatFastStreamFSFrame(frame, getDashboardFramesPerSecond())),
+                    FastStreamFrame frame => AppendLogEntry(content, FormatTextOutputTSFrame(frame, GetRunStartedUnixNanoseconds(frame))),
+                    NumericVectorFrame vector => AppendVectorLogEntry(
+                        content, FormatNumericVectorFrameRow(vector, runtimeExecutionStep), vector.Length),
+                    _ => throw new InvalidOperationException("TextOutput produced an unsupported dashboard snapshot."),
+                };
+                if (snapshot.IsTruncated)
+                {
+                    content = AppendLogEntry(content, TextOutputStrings.TruncatedFrame);
+                }
+
+                textOutputDashboardRevisions[node.Id] = snapshot.Revision;
+            }
+
+            SynchronizeDashboardWidgetForNode(node, content);
         }
 
         var latestFastStreamByNode = result.OutputPackets
@@ -1814,6 +1907,12 @@ public sealed class FlowEditorViewModel : ViewModelBase
                     SynchronizeDashboardWidgetForNode(
                         targetNode,
                         FormatFastStreamFSFrame(frame, getDashboardFramesPerSecond()));
+                    continue;
+                }
+
+                if (targetNode.IsTextOutputSettingsNode
+                    && targetNode.Definition.Ports.Any(static port => port.Id == TextOutputBlock.PayloadInputPortId))
+                {
                     continue;
                 }
 
@@ -2404,6 +2503,50 @@ public sealed class FlowEditorViewModel : ViewModelBase
             var sourceIndex = firstSourceIndex + index;
             var millis = Math.Max(0L, frame.GetSampleTimestampUnixNanoseconds(sourceIndex) - runStartedUnixNanoseconds) / 1_000_000.0;
             lines.Add(FormattableString.Invariant($"{millis:0.###},{samples[sourceIndex]:0.####}"));
+        }
+
+        return string.Join(Environment.NewLine, lines);
+    }
+
+    private static string FormatTextOutputTSFrame(FastStreamFrame frame, long runStartedUnixNanoseconds)
+    {
+        if (frame.ChannelCount <= 1)
+        {
+            return FormatFastStreamFrame(frame, runStartedUnixNanoseconds);
+        }
+
+        var hasMillis = frame.ChannelNames.Count > 0
+            && string.Equals(frame.ChannelNames[0], "millis", StringComparison.OrdinalIgnoreCase);
+        var names = new List<string>(frame.ChannelCount + 1);
+        if (!hasMillis)
+        {
+            names.Add("millis");
+        }
+
+        var sampleCount = MaximumStreamDashboardSamples;
+        for (var channel = 0; channel < frame.ChannelCount; channel++)
+        {
+            names.Add(channel < frame.ChannelNames.Count && !string.IsNullOrWhiteSpace(frame.ChannelNames[channel])
+                ? frame.ChannelNames[channel] : $"Channel {channel + 1}");
+            sampleCount = Math.Min(sampleCount, frame.Samples[channel].Length);
+        }
+
+        var lines = new List<string>(sampleCount + 1) { string.Join(",", names) };
+        for (var index = 0; index < sampleCount; index++)
+        {
+            var values = new List<string>(frame.ChannelCount + 1);
+            if (!hasMillis)
+            {
+                var elapsed = Math.Max(0L, frame.GetSampleTimestampUnixNanoseconds(index) - runStartedUnixNanoseconds) / 1_000_000.0;
+                values.Add(elapsed.ToString("0.###", CultureInfo.InvariantCulture));
+            }
+
+            for (var channel = 0; channel < frame.ChannelCount; channel++)
+            {
+                values.Add(frame.Samples[channel].Span[index].ToString("0.####", CultureInfo.InvariantCulture));
+            }
+
+            lines.Add(string.Join(",", values));
         }
 
         return string.Join(Environment.NewLine, lines);

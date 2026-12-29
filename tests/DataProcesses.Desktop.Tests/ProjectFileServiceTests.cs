@@ -1,6 +1,9 @@
 using DataProcesses.Core;
 using DataProcesses.Desktop.Services;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
 using DataProcesses.Plugin.Abstractions;
 using System.Text.Json;
 
@@ -9,6 +12,24 @@ namespace DataProcesses.Desktop.Tests;
 public sealed class ProjectFileServiceTests : IDisposable
 {
     private readonly string projectDirectory = Path.Combine(Path.GetTempPath(), "DataProcesses.Tests", Guid.NewGuid().ToString("N"));
+
+    [Theory]
+    [InlineData(StreamOutputFSBlock.TypeId, PortDataSchema.FixedRateTimeSeries1D)]
+    [InlineData(StreamOutputVectorBlock.TypeId, PortDataSchema.NumericVector1D)]
+    public async Task LoadAsync_MigratesStreamOutputAndKeepsConnectionSchema(string oldType, PortDataSchema schema)
+    {
+        var service = new ProjectFileService();
+        var flow = new FlowDocument(Guid.NewGuid(), "Legacy",
+            [new NodeInstance("source", BleInputBlock.TypeId, 0, 0, "{}"), new NodeInstance("sink", oldType, 100, 0, "{}")],
+            [new Connection("source", BleInputBlock.DataPortId, "sink", "input", PortDataKind.FastStream, DataSchema: schema)]);
+        await service.SaveAsync(projectDirectory, "Legacy", [flow], [], CancellationToken.None);
+
+        var migrated = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+
+        Assert.Equal(TextOutputBlock.TypeId, migrated.Nodes[1].TypeId);
+        Assert.Equal(schema, Assert.Single(migrated.Connections).DataSchema);
+        Assert.Equal("input", migrated.Connections[0].TargetPortId);
+    }
 
     [Fact]
     public async Task SaveAndLoadAsync_RoundTripsProjectAndFlows()

@@ -16,11 +16,29 @@ public sealed class FlowRunner
 
     public FlowExecutionState State { get; private set; } = FlowExecutionState.Stopped;
 
-    public async ValueTask<FlowRunResult> RunAsync(
+    public ValueTask<FlowRunResult> RunAsync(
         FlowDocument document,
         CancellationToken cancellationToken)
     {
+        return RunSingleStepAsync(document, cancellationToken);
+    }
+
+    private async ValueTask<FlowRunResult> RunSingleStepAsync(
+        FlowDocument document,
+        CancellationToken cancellationToken)
+    {
+        using var session = new FlowExecutionSession();
+        return await RunAsync(document, session, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async ValueTask<FlowRunResult> RunAsync(
+        FlowDocument document,
+        FlowExecutionSession session,
+        CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(session);
+        session.Bind(document.Id);
 
         var logs = new List<FlowExecutionLogEntry>();
         var outputPackets = new List<FlowOutputPacket>();
@@ -60,7 +78,7 @@ public sealed class FlowRunner
 
             var contexts = runtimeNodes.ToDictionary(
                 static pair => pair.Key,
-                pair => new FlowNodeContext(pair.Key, document.Connections, runtimeNodes, logs, outputPackets),
+                pair => new FlowNodeContext(pair.Key, document.Connections, document.Nodes, factoriesByTypeId, runtimeNodes, logs, outputPackets, session),
                 StringComparer.Ordinal);
 
             foreach (var node in enabledNodes)
@@ -197,11 +215,76 @@ public sealed class FlowRunner
     private sealed class FlowNodeContext(
         string nodeId,
         IReadOnlyList<Connection> connections,
+        IReadOnlyList<NodeInstance> nodes,
+        IReadOnlyDictionary<string, INodeFactory> factories,
         IReadOnlyDictionary<string, INode> runtimeNodes,
         ICollection<FlowExecutionLogEntry> logs,
-        ICollection<FlowOutputPacket> outputPackets) : IOutputSchemaAwareNodeContext
+        ICollection<FlowOutputPacket> outputPackets,
+        FlowExecutionSession session) : IOutputSchemaAwareNodeContext, IInputSchemaAwareNodeContext, IFlowSessionNodeContext
     {
         public string NodeId { get; } = nodeId;
+
+        public T GetOrCreateSessionState<T>(Func<T> createState) where T : class =>
+            session.GetOrCreateState(NodeId, createState);
+
+        public PortDataSchema GetResolvedInputSchema(string inputPortId, string sourceNodeId, string sourcePortId)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(inputPortId);
+            ArgumentException.ThrowIfNullOrWhiteSpace(sourceNodeId);
+            ArgumentException.ThrowIfNullOrWhiteSpace(sourcePortId);
+            Connection? connection = null;
+            foreach (var candidate in connections)
+            {
+                if (candidate.TargetNodeId == NodeId && candidate.TargetPortId == inputPortId
+                    && candidate.SourceNodeId == sourceNodeId && candidate.SourcePortId == sourcePortId)
+                {
+                    connection = candidate;
+                    break;
+                }
+            }
+
+            if (connection is null)
+            {
+                throw new InvalidOperationException("The specified input connection does not exist.");
+            }
+
+            NodeInstance? sourceNode = null;
+            foreach (var node in nodes)
+            {
+                if (node.Id == sourceNodeId)
+                {
+                    sourceNode = node;
+                    break;
+                }
+            }
+
+            if (sourceNode is null)
+            {
+                throw new InvalidOperationException("The source node for the input connection does not exist.");
+            }
+
+            PortDefinition? sourcePort = null;
+            foreach (var port in factories[sourceNode.TypeId].Definition.Ports)
+            {
+                if (port.Id == sourcePortId)
+                {
+                    sourcePort = port;
+                    break;
+                }
+            }
+
+            if (sourcePort is null)
+            {
+                throw new InvalidOperationException("The source port for the input connection does not exist.");
+            }
+            if (sourcePort.DataSchema == PortDataSchema.FixedRateTimeSeries1D
+                && connection.DataSchema is PortDataSchema.Unspecified or PortDataSchema.TimeSeries1D)
+            {
+                return PortDataSchema.FixedRateTimeSeries1D;
+            }
+
+            return connection.DataSchema == PortDataSchema.Unspecified ? sourcePort.DataSchema : connection.DataSchema;
+        }
 
         public PortDataSchema GetResolvedOutputSchema(string outputPortId)
         {

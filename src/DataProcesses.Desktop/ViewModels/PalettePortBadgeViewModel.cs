@@ -12,12 +12,15 @@ public sealed class PalettePortBadgeViewModel
         ArgumentNullException.ThrowIfNull(definition);
 
         DataKind = definition.DataKind;
+        Direction = definition.Direction;
         DataSchema = definition.DataSchema;
         SupportedDataSchemas = definition.SupportedDataSchemas ?? [];
         PortDescription = definition.Description;
     }
 
     public PortDataKind DataKind { get; }
+
+    public PortDirection Direction { get; }
 
     public PortDataSchema DataSchema { get; }
 
@@ -35,7 +38,7 @@ public sealed class PalettePortBadgeViewModel
 
     public string SchemaLabel => SupportedDataSchemas.Count > 1
         ? "AUTO"
-        : DataSchema switch
+        : (SupportedDataSchemas.Count == 1 ? SupportedDataSchemas[0] : DataSchema) switch
         {
             PortDataSchema.TimeSeries1D => "TS",
             PortDataSchema.FixedRateTimeSeries1D => "FS",
@@ -60,7 +63,9 @@ public sealed class PalettePortBadgeViewModel
             var kind = IsFastStream ? "Fast Stream" : "JSON Message";
             if (SupportedDataSchemas.Count > 1)
             {
-                return $"{kind}; the connected input selects {string.Join(", ", SupportedDataSchemas.Select(GetSchemaName))}.";
+                return Direction == PortDirection.Input
+                    ? $"{kind}; accepts {string.Join(", ", SupportedDataSchemas.Select(GetSchemaName))}."
+                    : $"{kind}; the connected input selects {string.Join(", ", SupportedDataSchemas.Select(GetSchemaName))}.";
             }
 
             return HasSchemaLabel ? $"{kind} {SchemaLabel}" : kind;

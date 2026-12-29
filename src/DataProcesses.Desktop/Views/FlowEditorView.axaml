@@ -900,6 +900,37 @@
                                        Value="{Binding SelectedNode.CsvOutputSpanMilliseconds}" />
                     </StackPanel>
                     <TextBlock Grid.Row="12"
+                               Text="{x:Static resources:TextOutputStrings.SettingsHeading}"
+                               FontWeight="SemiBold"
+                               IsVisible="{Binding SelectedNode.IsTextOutputSettingsNode}" />
+                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsTextOutputSettingsNode}">
+                        <CheckBox Content="{x:Static resources:TextOutputStrings.StartOnFlowStart}"
+                                  IsChecked="{Binding SelectedNode.TextOutputStartOnFlowStart}" />
+                        <TextBlock Text="{x:Static resources:TextOutputStrings.MaxFrames}" FontWeight="SemiBold" />
+                        <NumericUpDown Minimum="0" Maximum="2147483647" Increment="1"
+                                       Value="{Binding SelectedNode.TextOutputMaxFrames}"
+                                       AutomationProperties.Name="{x:Static resources:TextOutputStrings.MaxFrames}" />
+                        <TextBlock Text="{x:Static resources:TextOutputStrings.DurationSeconds}" FontWeight="SemiBold" />
+                        <NumericUpDown Minimum="0" Increment="1"
+                                       Value="{Binding SelectedNode.TextOutputDurationSeconds}"
+                                       AutomationProperties.Name="{x:Static resources:TextOutputStrings.DurationSeconds}" />
+                        <TextBlock Text="{x:Static resources:TextOutputStrings.InputSchema}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.TextOutputInputSchemas}"
+                                  SelectedItem="{Binding SelectedNode.TextOutputInputSchema}"
+                                  AutomationProperties.Name="{x:Static resources:TextOutputStrings.InputSchema}" />
+                        <TextBlock Text="{x:Static resources:TextOutputStrings.SchemaHint}" TextWrapping="Wrap" />
+                        <StackPanel Spacing="5" IsVisible="{Binding SelectedNode.IsTextFileOutputNode}">
+                            <TextBlock Text="{x:Static resources:TextOutputStrings.FilePath}" FontWeight="SemiBold" />
+                            <TextBox Text="{Binding SelectedNode.TextOutputFilePath}"
+                                     AutomationProperties.Name="{x:Static resources:TextOutputStrings.FilePath}" />
+                            <TextBlock Text="{x:Static resources:TextOutputStrings.WriteMode}" FontWeight="SemiBold" />
+                            <ComboBox ItemsSource="{Binding SelectedNode.TextOutputWriteModes}"
+                                      SelectedItem="{Binding SelectedNode.TextOutputWriteMode}"
+                                      AutomationProperties.Name="{x:Static resources:TextOutputStrings.WriteMode}" />
+                        </StackPanel>
+                        <TextBlock Text="{x:Static resources:TextOutputStrings.PayloadHint}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="12"
                                Text="{x:Static resources:ImageFileOutputStrings.SettingsHeading}"
                                FontWeight="SemiBold"
                                IsVisible="{Binding SelectedNode.IsImageFileOutputNode}" />

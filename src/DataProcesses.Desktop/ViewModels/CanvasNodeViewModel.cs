@@ -17,6 +17,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Desktop.Resources;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovingAverage;
@@ -67,6 +69,7 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     private int dashboardGridWidth;
     private int dashboardGridHeight;
     private PortDataSchema bleInputOutputSchema = PortDataSchema.TimeSeries1D;
+    private PortDataSchema resolvedTextOutputSchema = PortDataSchema.TimeSeries1D;
     private long triggerManualTriggerNonce;
     private readonly IReadOnlyList<PortDefinition> inputDefinitions;
     private readonly IReadOnlyList<PortDefinition> outputDefinitions;
@@ -270,6 +273,96 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     }
 
     public bool IsMovieFileOutputNode => string.Equals(TypeId, MovieFileOutputBlock.TypeId, StringComparison.Ordinal);
+
+    public bool IsTextFileOutputNode => string.Equals(TypeId, TextFileOutputBlock.TypeId, StringComparison.Ordinal);
+
+    public bool IsTextOutputSettingsNode => IsTextFileOutputNode
+        || string.Equals(TypeId, TextOutputBlock.TypeId, StringComparison.Ordinal);
+
+    public IReadOnlyList<string> TextOutputInputSchemas { get; } = ["TS", "FS", "Vector"];
+
+    public string TextOutputInputSchema
+    {
+        get => ReadSettingsString("inputSchema", resolvedTextOutputSchema switch
+        {
+            PortDataSchema.FixedRateTimeSeries1D => "FS",
+            PortDataSchema.NumericVector1D => "Vector",
+            _ => "TS",
+        });
+        set
+        {
+            if (value is "TS" or "FS" or "Vector" && value != TextOutputInputSchema)
+            {
+                UpdateSettingsString("inputSchema", value);
+                OnPropertyChanged(nameof(SelectedTextOutputSchema));
+            }
+        }
+    }
+
+    public void SetResolvedTextOutputSchema(PortDataSchema schema)
+    {
+        if (schema is not (PortDataSchema.TimeSeries1D or PortDataSchema.FixedRateTimeSeries1D or PortDataSchema.NumericVector1D))
+        {
+            return;
+        }
+
+        if (resolvedTextOutputSchema != schema)
+        {
+            resolvedTextOutputSchema = schema;
+            OnPropertyChanged(nameof(TextOutputInputSchema));
+        }
+    }
+
+    public PortDataSchema SelectedTextOutputSchema => TextOutputInputSchema switch
+    {
+        "FS" => PortDataSchema.FixedRateTimeSeries1D,
+        "Vector" => PortDataSchema.NumericVector1D,
+        _ => PortDataSchema.TimeSeries1D,
+    };
+
+    public bool TextOutputStartOnFlowStart
+    {
+        get => ReadSettingsBoolean("startOnFlowStart", true);
+        set => UpdateSettingsBoolean("startOnFlowStart", value);
+    }
+
+    public double TextOutputMaxFrames
+    {
+        get => ReadSettingsDouble("maxFrames", 0);
+        set
+        {
+            if (double.IsFinite(value) && value >= 0 && value <= int.MaxValue)
+            {
+                UpdateSettingsInt("maxFrames", (int)value, 0, int.MaxValue);
+            }
+        }
+    }
+
+    public double TextOutputDurationSeconds
+    {
+        get => ReadSettingsDouble("durationSeconds", 0);
+        set => UpdateSettingsDoubleInclusive("durationSeconds", value, 0);
+    }
+
+    public string TextOutputFilePath
+    {
+        get => ReadSettingsString("filePath", string.Empty);
+        set => UpdateSettingsString("filePath", value?.Trim() ?? string.Empty);
+    }
+
+    public IReadOnlyList<string> TextOutputWriteModes { get; } = [TextOutputStrings.Append, TextOutputStrings.New];
+
+    public string TextOutputWriteMode
+    {
+        get => ReadSettingsString("writeMode", "Append") == "New" ? TextOutputStrings.New : TextOutputStrings.Append;
+        set
+        {
+            if (value == TextOutputStrings.Append || value == TextOutputStrings.New)
+            {
+                UpdateSettingsString("writeMode", value == TextOutputStrings.New ? "New" : "Append");
+            }
+        }
+    }
 
     public string MovieFileOutputFilePath
     {
@@ -1557,6 +1650,12 @@ public sealed class CanvasNodeViewModel : ViewModelBase
                 OnPropertyChanged(nameof(MovieFileOutputFourCc));
                 OnPropertyChanged(nameof(MovieFileOutputStartOnFlowStart));
                 OnPropertyChanged(nameof(MovieFileOutputOverwriteExisting));
+                OnPropertyChanged(nameof(TextOutputInputSchema));
+                OnPropertyChanged(nameof(TextOutputStartOnFlowStart));
+                OnPropertyChanged(nameof(TextOutputMaxFrames));
+                OnPropertyChanged(nameof(TextOutputDurationSeconds));
+                OnPropertyChanged(nameof(TextOutputFilePath));
+                OnPropertyChanged(nameof(TextOutputWriteMode));
                 OnPropertyChanged(nameof(DashboardTextWrapEnabled));
             }
         }
