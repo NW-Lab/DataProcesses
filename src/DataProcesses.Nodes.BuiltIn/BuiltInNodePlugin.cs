@@ -5,6 +5,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.CdTimeResolvedMethodTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FastFourierTransform;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterFS;
@@ -72,6 +73,7 @@ public sealed class BuiltInNodePlugin : INodePlugin
         new MovingAverageNodeFactory(),
         new FftFSNodeFactory(),
         new FftTSNodeFactory(),
+        new WaveletNodeFactory(),
         new CdTimeResolvedMethodTSNodeFactory(),
         new HeartRateTSNodeFactory(),
         new HeartRateImageNodeFactory(),

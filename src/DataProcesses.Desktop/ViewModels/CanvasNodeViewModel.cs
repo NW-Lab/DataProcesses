@@ -16,6 +16,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Desktop.Resources;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
@@ -340,6 +341,14 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     public bool IsImage2BreathNode => TypeId == Image2BreathBlock.TypeId;
 
     public bool IsFftNode => TypeId == FftTSBlock.TypeId;
+    public bool IsWaveletNode => TypeId == WaveletBlock.TypeId;
+    public bool IsFftOrWaveletNode => IsFftNode || IsWaveletNode;
+    public string FftSampleCountLabel => IsWaveletNode ? WaveletStrings.SampleCount : FftStrings.SampleCount;
+    public int WaveletLevels
+    {
+        get => (int)ReadSettingsDouble("levels", 1);
+        set => UpdateSettingsInt("levels", value, 1, 11);
+    }
     public IReadOnlyList<string> FftInputModes { get; } = [FftStrings.Wave, FftStrings.Vector, FftStrings.Matrix];
     public IReadOnlyList<string> FftTimingModes { get; } = [FftStrings.Strict, FftStrings.Resample];
     public IReadOnlyList<int> FftSampleCounts { get; } = [256, 512, 1024, 2048];
@@ -1837,6 +1846,7 @@ public sealed class CanvasNodeViewModel : ViewModelBase
                 OnPropertyChanged(nameof(TestSignalWaveType));
                 OnPropertyChanged(nameof(Image2BreathOutputModeIndex));
                 OnPropertyChanged(nameof(FftInputModeIndex));
+                OnPropertyChanged(nameof(WaveletLevels));
                 OnPropertyChanged(nameof(FftTimingModeIndex));
                 OnPropertyChanged(nameof(FftSampleCount));
                 OnPropertyChanged(nameof(FftResampleIntervalMilliseconds));

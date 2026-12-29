@@ -624,14 +624,20 @@
                     </StackPanel>
                     <TextBlock Grid.Row="10" Text="Moving Average settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMovingAverageNode}" />
                     <TextBlock Grid.Row="10" Text="{x:Static resources:FftStrings.Settings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsFftNode}" />
-                    <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsFftNode}">
+                    <TextBlock Grid.Row="10" Text="{x:Static resources:WaveletStrings.Settings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsWaveletNode}" />
+                    <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsFftOrWaveletNode}">
                         <TextBlock Text="{x:Static resources:FftStrings.InputMode}" FontWeight="SemiBold" />
                         <ComboBox ItemsSource="{Binding SelectedNode.FftInputModes}" SelectedIndex="{Binding SelectedNode.FftInputModeIndex}"
                                   AutomationProperties.Name="{x:Static resources:FftStrings.InputMode}" />
+                        <TextBlock Text="{x:Static resources:WaveletStrings.Levels}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsWaveletNode}" />
+                        <NumericUpDown Minimum="1" Maximum="11" Increment="1" Value="{Binding SelectedNode.WaveletLevels}"
+                                       AutomationProperties.Name="{x:Static resources:WaveletStrings.Levels}"
+                                       IsVisible="{Binding SelectedNode.IsWaveletNode}" />
                         <StackPanel Spacing="5" IsVisible="{Binding SelectedNode.IsFftWave}">
-                            <TextBlock Text="{x:Static resources:FftStrings.SampleCount}" FontWeight="SemiBold" />
+                            <TextBlock Text="{x:Static resources:FftStrings.SampleCount}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsFftNode}" />
+                            <TextBlock Text="{x:Static resources:WaveletStrings.SampleCount}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsWaveletNode}" />
                             <ComboBox ItemsSource="{Binding SelectedNode.FftSampleCounts}" SelectedItem="{Binding SelectedNode.FftSampleCount}"
-                                      AutomationProperties.Name="{x:Static resources:FftStrings.SampleCount}" />
+                                      AutomationProperties.Name="{Binding SelectedNode.FftSampleCountLabel}" />
                             <TextBlock Text="{x:Static resources:FftStrings.Timing}" FontWeight="SemiBold" />
                             <ComboBox ItemsSource="{Binding SelectedNode.FftTimingModes}" SelectedIndex="{Binding SelectedNode.FftTimingModeIndex}"
                                       AutomationProperties.Name="{x:Static resources:FftStrings.Timing}" />

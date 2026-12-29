@@ -17,6 +17,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.FastFourierTransform;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterFS;
@@ -78,6 +79,7 @@ public sealed class BuiltInNodePluginTests
                 MovingAverageBlock.TypeId,
                 FftFSBlock.TypeId,
                 FftTSBlock.TypeId,
+                WaveletBlock.TypeId,
                 CdTimeResolvedMethodTSBlock.TypeId,
                 HeartRateTSBlock.TypeId,
                 HeartRateImageBlock.TypeId,
@@ -138,6 +140,7 @@ public sealed class BuiltInNodePluginTests
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[MovingAverageBlock.TypeId]);
             Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FftFSBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FftTSBlock.TypeId]);
+        Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[WaveletBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[CdTimeResolvedMethodTSBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[HeartRateTSBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[HeartRateImageBlock.TypeId]);

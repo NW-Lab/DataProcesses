@@ -286,9 +286,9 @@ public sealed class FftTSNode : INode
         }
     }
 
-    private sealed record WaveBlock(long Start, long Period, double[][] Channels);
+    internal sealed record WaveBlock(long Start, long Period, double[][] Channels);
 
-    private sealed class WaveState
+    internal sealed class WaveState
     {
         private FftTSSettings? settings;
         private double[][]? channels;
@@ -321,14 +321,14 @@ public sealed class FftTSNode : INode
             {
                 if (Names.Length != frame.ChannelCount - firstChannel)
                 {
-                    throw new ArgumentException("FFT Wave channels must remain stable during a run.");
+                    throw new ArgumentException("Wave channels must remain stable during a run.");
                 }
 
                 for (var index = 0; index < Names.Length; index++)
                 {
                     if (Names[index] != frame.ChannelNames[index + firstChannel])
                     {
-                        throw new ArgumentException("FFT Wave channel names must remain stable during a run.");
+                        throw new ArgumentException("Wave channel names must remain stable during a run.");
                     }
                 }
 
@@ -349,7 +349,7 @@ public sealed class FftTSNode : INode
                 current[channel] = frame.Samples[channel + firstChannel].Span[index];
                 if (!double.IsFinite(current[channel]))
                 {
-                    throw new ArgumentException("FFT Wave samples must be finite.");
+                    throw new ArgumentException("Wave samples must be finite.");
                 }
             }
 
@@ -369,7 +369,7 @@ public sealed class FftTSNode : INode
                 var delta = checked(timestamp - previousTimestamp.Value);
                 if (delta <= 0)
                 {
-                    throw new ArgumentException("FFT Wave timestamps must be strictly increasing.");
+                    throw new ArgumentException("Wave timestamps must be strictly increasing.");
                 }
 
                 if (settings!.TimingMode == "strict")
@@ -377,7 +377,7 @@ public sealed class FftTSNode : INode
                     period ??= delta;
                     if (Math.Abs(delta - period.Value) > 1)
                     {
-                        throw new ArgumentException("FFT Wave requires equal sample intervals; select resampling for irregular timing.");
+                        throw new ArgumentException("Wave requires equal sample intervals; select resampling for irregular timing.");
                     }
 
                     Add(timestamp, current, ref blocks);
@@ -386,7 +386,7 @@ public sealed class FftTSNode : INode
                 {
                     if (delta / period!.Value > 65_536)
                     {
-                        throw new ArgumentException("FFT input gap exceeds the resampling limit.");
+                        throw new ArgumentException("Wave input gap exceeds the resampling limit.");
                     }
 
                     while (nextTimestamp <= timestamp)

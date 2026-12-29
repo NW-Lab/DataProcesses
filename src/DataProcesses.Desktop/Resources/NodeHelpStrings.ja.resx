@@ -65,4 +65,8 @@
   <data name="TestSignalOutputPayloadInput" xml:space="preserve"><value>TSはwaveType、frequency、amplitude、samplePeriodMillis、isEnabled、payloadThroughを受付。Vectorはさらにlength、Imageはtype、kind、frequency、width、height、isEnabled、payloadThroughを受付。VectorとImageは値を状態に反映しますが、生成にはInspectorの設定を使用します。FSはPayload非対応。</value></data>
   <data name="TestSignalOutputSignal" xml:space="preserve"><value>Inspectorで選んだTS、固定レートFS、Vector、Imageを出力します。</value></data>
   <data name="TestSignalOutputPayloadOutput" xml:space="preserve"><value>TS・Vector・Imageは状態を出力し、設定によりPayloadを通過させます。FSはPayloadを出力しません。</value></data>
+  <data name="WaveletDescription" xml:space="preserve"><value>Wave、数値ベクトル、数値行列をHaar離散ウェーブレット変換で分解します。</value></data>
+  <data name="WaveletInput" xml:space="preserve"><value>Inspectorで選択した時刻付きWave、数値ベクトル、数値行列。</value></data>
+  <data name="WaveletVector" xml:space="preserve"><value>Waveの先頭データチャンネルまたはベクトルの符号付き近似・詳細係数。</value></data>
+  <data name="WaveletMatrix" xml:space="preserve"><value>2次元の符号付き近似・詳細係数を配置した行列。</value></data>
 </root>

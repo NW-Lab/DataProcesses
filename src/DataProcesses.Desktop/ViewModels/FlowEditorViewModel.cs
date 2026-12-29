@@ -17,6 +17,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovingAverage;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
@@ -1049,7 +1050,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 return targetNode.SelectedTextOutputSchema;
             }
 
-            if (target.SupportedDataSchemas is { Count: > 0 } && targetNode.IsFftNode)
+            if (target.SupportedDataSchemas is { Count: > 0 } && targetNode.IsFftOrWaveletNode)
             {
                 return targetNode.SelectedFftInputSchema;
             }
@@ -1088,6 +1089,18 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 ValidationIssues.Add(new ValidationIssueViewModel(new FlowValidationIssue(
                     FlowValidationSeverity.Error, FlowValidationIssueCode.IncompatiblePorts,
                     FftStrings.Mismatch, source.Id, connection.Connection)));
+            }
+
+            if ((connection.TargetNode.IsWaveletNode
+                    && inputSchema != PortDataSchema.Unspecified
+                    && inputSchema != connection.TargetNode.SelectedFftInputSchema)
+                || (source.IsWaveletNode
+                    && ((source.FftInputModeIndex == 2 && connection.SourcePort.Id != WaveletBlock.MatrixPortId)
+                        || (source.FftInputModeIndex != 2 && connection.SourcePort.Id == WaveletBlock.MatrixPortId))))
+            {
+                ValidationIssues.Add(new ValidationIssueViewModel(new FlowValidationIssue(
+                    FlowValidationSeverity.Error, FlowValidationIssueCode.IncompatiblePorts,
+                    WaveletStrings.Mismatch, source.Id, connection.Connection)));
             }
 
             if (source.IsImage2BreathNode
@@ -1821,11 +1834,11 @@ public sealed class FlowEditorViewModel : ViewModelBase
             RebuildConnections(updated);
             Validate();
         }
-        else if (e.PropertyName == nameof(CanvasNodeViewModel.SelectedFftInputSchema) && node.IsFftNode)
+        else if (e.PropertyName == nameof(CanvasNodeViewModel.SelectedFftInputSchema) && node.IsFftOrWaveletNode)
         {
             var updated = Connections.Select(static item => item.Connection).Select(connection =>
             {
-                if (connection.TargetNodeId != node.Id || connection.TargetPortId != FftTSBlock.InputPortId)
+                if (connection.TargetNodeId != node.Id || connection.TargetPortId != (node.IsFftNode ? FftTSBlock.InputPortId : WaveletBlock.InputPortId))
                 {
                     return connection;
                 }

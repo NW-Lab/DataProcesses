@@ -20,6 +20,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovingAverage;
@@ -50,6 +51,41 @@ namespace DataProcesses.Desktop.Tests;
 
 public sealed class FlowEditorViewModelTests
 {
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
+    public void Wavelet_HelpMatchesPaletteAndPlacedNode(string culture)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var factory = new WaveletNodeFactory();
+            var palette = new PaletteNodeViewModel(factory);
+            var placed = new CanvasNodeViewModel(new NodeInstance("wavelet", factory.Definition.TypeId, 0, 0, "{}"), factory.Definition);
+            Assert.Equal(palette.InfoText, palette.ToolTipText);
+            Assert.Equal(palette.InfoText, placed.InfoText);
+            Assert.All(factory.Definition.Ports, port => Assert.Contains(port.DisplayName, placed.InfoText, StringComparison.Ordinal));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
+    public void Wavelet_ReportsInputModeMismatch()
+    {
+        var editor = new MainViewModel().FlowEditor;
+        var signal = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == TestSignalOutputBlock.TypeId), 0, 0);
+        var wavelet = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == WaveletBlock.TypeId), 200, 0);
+        editor.HandlePortConnection(signal.Outputs.Single(port => port.Id == TestSignalOutputBlock.StreamPortId),
+            wavelet.Inputs.Single(port => port.Id == WaveletBlock.InputPortId));
+        Assert.Empty(editor.ValidationIssues);
+        wavelet.FftInputModeIndex = 1;
+        Assert.Contains(editor.ValidationIssues, issue => issue.Message == WaveletStrings.Mismatch);
+    }
+
     [Theory]
     [InlineData("ja")]
     [InlineData("en")]

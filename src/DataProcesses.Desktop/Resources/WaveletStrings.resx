@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Settings" xml:space="preserve"><value>Wavelet settings</value></data>
+  <data name="Levels" xml:space="preserve"><value>Decomposition levels</value></data>
+  <data name="SampleCount" xml:space="preserve"><value>Wave samples per transform</value></data>
+  <data name="Mismatch" xml:space="preserve"><value>The Wavelet connection does not match the selected input mode.</value></data>
+  <data name="HelpText" xml:space="preserve"><value>Wavelet performs a Haar discrete wavelet transform on a Wave, 1D vector, or 2D numeric matrix. Choose the input and decomposition levels. Wave uses the first data channel and non-overlapping windows; timing and interpolation behave as in FFT. The vector output contains approximation coefficients followed by detail coefficients from coarse to fine. The matrix output contains approximation and detail quadrants. Dimensions not divisible by 2 to the chosen level are extended with the final value. Results are signed coefficients, not frequencies. See the Wavelet documentation for sizes and limitations.</value></data>
+</root>

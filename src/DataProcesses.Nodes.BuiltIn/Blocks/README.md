@@ -92,6 +92,7 @@ Block-specific settings use this JSON shape:
 | `FastFourierTransform/` | `dataprocesses.analysis.fft` | Legacy FFT implementation reused by FFT_FS; saved FFT nodes migrate to unified FFT. |
 | `FftFS/` | `dataprocesses.analysis.fft-fs` | Fast Stream FFT entry point preserving exact integer sample-rate metadata in the spectrum. |
 | `FftTS/` | `dataprocesses.analysis.fft-st` | Unified `FFT`: Wave, numeric vector, or numeric matrix magnitude analysis. |
+| `Wavelet/` | `dataprocesses.analysis.wavelet` | Haar DWT of a Wave, numeric vector, or numeric matrix. |
 | `CdTimeResolvedMethodTS/` | `dataprocesses.analysis.cd-time-resolved-method-st` | Fast Stream central-difference processor that emits a time-resolved numeric vector. |
 | `HeartRateTS/` | `dataprocesses.analysis.heart-rate-st` (legacy alias `hart-rate-st`) | Fast Stream heart-beat peak detector that emits BPM as a one-channel time-series frame. |
 | `HeartRateImage/` | `dataprocesses.analysis.heart-rate-image` (legacy alias `hart-rate-image`) | Image-frame rPPG processor that predicts BPM from central ROI color changes and emits a one-channel time-series frame. |

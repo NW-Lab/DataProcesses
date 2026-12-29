@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
@@ -18,6 +19,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
@@ -39,6 +41,31 @@ public static class TestApplication
 
 public sealed class FlowEditorViewTests
 {
+    [Fact]
+    public async Task WaveletInspector_SelectsModeAndLevels()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            var factory = new WaveletNodeFactory();
+            var editor = new FlowEditorViewModel([factory], new FlowRunner([factory]), new ProjectFileService());
+            editor.SelectedNode = editor.PlacePaletteNode(Assert.Single(editor.Palette.FilteredNodes), 0, 0);
+            var view = new FlowEditorView { DataContext = editor };
+            Dispatcher.UIThread.RunJobs();
+            var modes = Assert.Single(view.GetLogicalDescendants().OfType<ComboBox>(),
+                control => ReferenceEquals(control.ItemsSource, editor.SelectedNode.FftInputModes));
+            var levels = Assert.Single(view.GetLogicalDescendants().OfType<NumericUpDown>(),
+                control => Equals(control.GetValue(AutomationProperties.NameProperty), WaveletStrings.Levels));
+            levels.Value = 3;
+            modes.SelectedIndex = 2;
+            Dispatcher.UIThread.RunJobs();
+            var settings = WaveletSettings.FromJson(editor.SelectedNode.SettingsJson);
+            Assert.Equal(3, settings.Levels);
+            Assert.Equal("matrix", settings.InputMode);
+            Assert.Equal(PortDataSchema.NumericMatrix2D, editor.SelectedNode.SelectedFftInputSchema);
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public async Task FftInspector_SelectsModeAndWaveSettings()
     {
