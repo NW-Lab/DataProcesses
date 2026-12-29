@@ -16,6 +16,8 @@ Each Block directory must contain separate `<BlockName>Block.cs`, `<BlockName>No
 
 Mirror tests under `tests/DataProcesses.Nodes.BuiltIn.Tests/Blocks/<BlockName>/`. Register every built-in Block factory explicitly in `BuiltInNodePlugin`; do not introduce hidden reflection-based discovery without an accepted ADR. Read `src/DataProcesses.Nodes.BuiltIn/Blocks/README.md` and ADR 0002 before adding or reorganizing a Block.
 
+When creating a node, provide a user-facing Block description and specific descriptions for every input/output port. Verify these descriptions appear in the Node Library tooltip and information button and on the placed node's information button. Add localized, detailed instructions to the application's Help view and a matching page under `docs/`, keep the Block-local README synchronized, and test the help content and port contract.
+
 ## Data paths and terminology
 
 Use the product terms **Flow Editor**, **App Settings (Preferences)**, **Fast Stream**, **JSON Message**, **node**, **port**, **dashboard**, **widget**, and **Add-in** consistently.

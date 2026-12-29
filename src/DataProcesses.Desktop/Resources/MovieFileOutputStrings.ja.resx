@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="SettingsHeading" xml:space="preserve"><value>動画ファイル出力設定</value></data>
+  <data name="FilePath" xml:space="preserve"><value>動画パスと拡張子</value></data>
+  <data name="FilePathPlaceholder" xml:space="preserve"><value>C:/data/recording.avi</value></data>
+  <data name="FramesPerSecond" xml:space="preserve"><value>フレームレート</value></data>
+  <data name="FourCc" xml:space="preserve"><value>FourCCコーデック（4文字）</value></data>
+  <data name="StartOnFlowStart" xml:space="preserve"><value>Flow開始時に録画を開始</value></data>
+  <data name="OverwriteExisting" xml:space="preserve"><value>既存の動画ファイルの上書きを許可</value></data>
+  <data name="PayloadHint" xml:space="preserve"><value>自動開始をオフにした場合、PayloadのcommandにStart/Stopを指定します。開始にはファイルパスが必要です。</value></data>
+</root>

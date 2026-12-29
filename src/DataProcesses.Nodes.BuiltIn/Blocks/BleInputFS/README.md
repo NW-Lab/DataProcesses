@@ -1,4 +1,6 @@
-# BleInputFS Block
+# BLE Input FS runtime adapter
+
+This is an internal adapter reused by the unified [BLE Input Block](../BleInput/README.md); it is not registered as a separate Node Library Block.
 
 Receives CSV or headerless binary BLE GATT notifications and emits regularly sampled, multi-channel Fast Stream frames.
 

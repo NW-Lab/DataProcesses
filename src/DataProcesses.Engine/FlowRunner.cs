@@ -199,9 +199,31 @@ public sealed class FlowRunner
         IReadOnlyList<Connection> connections,
         IReadOnlyDictionary<string, INode> runtimeNodes,
         ICollection<FlowExecutionLogEntry> logs,
-        ICollection<FlowOutputPacket> outputPackets) : INodeContext
+        ICollection<FlowOutputPacket> outputPackets) : IOutputSchemaAwareNodeContext
     {
         public string NodeId { get; } = nodeId;
+
+        public PortDataSchema GetResolvedOutputSchema(string outputPortId)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(outputPortId);
+
+            var schemas = connections
+                .Where(connection => string.Equals(connection.SourceNodeId, NodeId, StringComparison.Ordinal)
+                    && string.Equals(connection.SourcePortId, outputPortId, StringComparison.Ordinal))
+                .Select(static connection => connection.DataSchema)
+                .Where(static schema => schema != PortDataSchema.Unspecified)
+                .Distinct()
+                .Take(2)
+                .ToArray();
+
+            if (schemas.Length > 1)
+            {
+                throw new InvalidOperationException(
+                    $"Output '{NodeId}.{outputPortId}' is connected using multiple data schemas.");
+            }
+
+            return schemas.Length == 1 ? schemas[0] : PortDataSchema.Unspecified;
+        }
 
         public async ValueTask EmitAsync(
             string outputPortId,

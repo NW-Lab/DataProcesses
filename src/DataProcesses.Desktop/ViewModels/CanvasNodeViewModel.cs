@@ -9,10 +9,14 @@ using Avalonia.Media.Imaging;
 using CommunityToolkit.Mvvm.Input;
 
 using DataProcesses.Core;
-using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputFS;
-using DataProcesses.Nodes.BuiltIn.Blocks.BleInputVector;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
+using DataProcesses.Desktop.Resources;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovingAverage;
@@ -46,8 +50,7 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     private const string CsvInputTypeId = "dataprocesses.input.csv";
     private const string SerialInputTSTypeId = "dataprocesses.input.serial-st";
     private const string SerialInputVectorTypeId = "dataprocesses.input.serial-vector";
-    private const string BleInputTSTypeId = "dataprocesses.input.ble-st";
-    private const string BleInputVectorTypeId = "dataprocesses.input.ble-vector";
+    private const string BleInputTypeId = BleInputBlock.TypeId;
     private const string MicInputFSTypeId = "dataprocesses.input.mic-fs";
     private const string AudioOutFSTypeId = "dataprocesses.output.audio-fs";
     private const string CsvOutputTypeId = "dataprocesses.output.csv";
@@ -63,6 +66,7 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     private bool showOnDashboard;
     private int dashboardGridWidth;
     private int dashboardGridHeight;
+    private PortDataSchema bleInputOutputSchema = PortDataSchema.TimeSeries1D;
     private long triggerManualTriggerNonce;
     private readonly IReadOnlyList<PortDefinition> inputDefinitions;
     private readonly IReadOnlyList<PortDefinition> outputDefinitions;
@@ -87,6 +91,7 @@ public sealed class CanvasNodeViewModel : ViewModelBase
         IconImage = NodeIconLoader.Load(definition.IconPath);
         inputDefinitions = definition.Ports.Where(static port => port.Direction == PortDirection.Input).ToArray();
         outputDefinitions = definition.Ports.Where(static port => port.Direction == PortDirection.Output).ToArray();
+        InfoText = NodeHelpText.Create(definition);
         Inputs = new ObservableCollection<CanvasPortViewModel>(
             inputDefinitions.Select(port => new CanvasPortViewModel(this, port)));
         Outputs = new ObservableCollection<CanvasPortViewModel>(
@@ -97,9 +102,9 @@ public sealed class CanvasNodeViewModel : ViewModelBase
             RefreshCsvInputOutputPorts();
         }
 
-        BleInputTSResetNordicUuidsCommand = new RelayCommand(ResetBleInputTSNordicUuids);
-        BleInputTSRefreshDevicesCommand = new AsyncRelayCommand(RefreshBleInputTSDevicesAsync);
-        AddBleInputTSDeviceChoice(BleInputTSDeviceId, BleInputTSDeviceName);
+        BleInputResetUuidsCommand = new RelayCommand(ResetBleInputNordicUuids);
+        BleInputRefreshDevicesCommand = new AsyncRelayCommand(RefreshBleInputDevicesAsync);
+        AddBleInputDeviceChoice(BleInputDeviceId, BleInputDeviceName);
     }
 
     public string Id { get; }
@@ -117,6 +122,10 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     public Bitmap? IconImage { get; }
 
     public bool HasIcon => IconImage is not null;
+
+    public string InfoText { get; }
+
+    public string InfoAccessibleName => NodeHelpText.CreateAccessibleName(Title);
 
     public bool IsTestSignal => string.Equals(TypeId, TestSignalTypeId, StringComparison.Ordinal);
     public bool IsTestSignalFSNode => string.Equals(TypeId, TestSignalFSTypeId, StringComparison.Ordinal);
@@ -153,17 +162,39 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
     public bool IsSerialInputVectorNode => string.Equals(TypeId, SerialInputVectorTypeId, StringComparison.Ordinal);
 
-    public bool IsBleInputTSNode => string.Equals(TypeId, BleInputTSTypeId, StringComparison.Ordinal);
+    public bool IsBleInputNode => string.Equals(TypeId, BleInputTypeId, StringComparison.Ordinal);
 
-    public bool IsBleInputVectorNode => string.Equals(TypeId, BleInputVectorTypeId, StringComparison.Ordinal);
+    public bool IsBleInputTSNode => IsBleInputNode && bleInputOutputSchema == PortDataSchema.TimeSeries1D;
 
-    public bool IsBleInputFSNode => string.Equals(TypeId, BleInputFSBlock.TypeId, StringComparison.Ordinal);
+    public bool IsBleInputVectorNode => IsBleInputNode && bleInputOutputSchema == PortDataSchema.NumericVector1D;
 
-    public bool IsBleInputNode => IsBleInputTSNode || IsBleInputVectorNode || IsBleInputFSNode;
+    public bool IsBleInputFSNode => IsBleInputNode && bleInputOutputSchema == PortDataSchema.FixedRateTimeSeries1D;
 
     public bool IsBleChannelCountVisible => IsBleInputTSNode || IsBleInputFSNode;
 
-    public bool IsBleInputFSBinary => IsBleInputFSNode && BleInputFSFormat == "Binary";
+    public bool IsBleInputFSBinary => IsBleInputFSNode && BleInputFormat == BleInputFSFormat.Binary.ToString();
+
+    public void SetBleInputOutputSchema(PortDataSchema schema)
+    {
+        if (schema is not (PortDataSchema.TimeSeries1D
+            or PortDataSchema.FixedRateTimeSeries1D
+            or PortDataSchema.NumericVector1D))
+        {
+            throw new ArgumentOutOfRangeException(nameof(schema), schema, "Unsupported BLE Input output schema.");
+        }
+
+        if (bleInputOutputSchema == schema)
+        {
+            return;
+        }
+
+        bleInputOutputSchema = schema;
+        OnPropertyChanged(nameof(IsBleInputTSNode));
+        OnPropertyChanged(nameof(IsBleInputVectorNode));
+        OnPropertyChanged(nameof(IsBleInputFSNode));
+        OnPropertyChanged(nameof(IsBleChannelCountVisible));
+        OnPropertyChanged(nameof(IsBleInputFSBinary));
+    }
 
     public IReadOnlyList<string> BleInputFSFormats { get; } = Enum.GetNames<BleInputFSFormat>();
 
@@ -172,6 +203,115 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     public IReadOnlyList<string> BleInputFSByteOrders { get; } = Enum.GetNames<BleInputFSByteOrder>();
 
     public bool IsCsvOutputNode => string.Equals(TypeId, CsvOutputTypeId, StringComparison.Ordinal);
+
+    public bool IsImageOutputNode => string.Equals(TypeId, ImageOutputBlock.TypeId, StringComparison.Ordinal);
+
+    public IReadOnlyList<string> ImageOutputWindowModes { get; } = ["AutoSize", "Normal"];
+
+    public string ImageOutputWindowName
+    {
+        get => ReadSettingsString("windowName", string.Empty);
+        set => UpdateSettingsString("windowName", value?.Trim() ?? string.Empty);
+    }
+
+    public string ImageOutputWindowMode
+    {
+        get => NormalizeImageOutputWindowMode(ReadSettingsString("windowMode", "AutoSize"));
+        set => UpdateSettingsString("windowMode", NormalizeImageOutputWindowMode(value));
+    }
+
+    public bool IsImageOutputNormalWindow => string.Equals(ImageOutputWindowMode, "Normal", StringComparison.Ordinal);
+
+    public double ImageOutputWindowWidth
+    {
+        get => ReadSettingsDouble("windowWidth", 640);
+        set => UpdateSettingsInt("windowWidth", NormalizeImageOutputWindowDimension(value, 640), 1, 8_192);
+    }
+
+    public double ImageOutputWindowHeight
+    {
+        get => ReadSettingsDouble("windowHeight", 480);
+        set => UpdateSettingsInt("windowHeight", NormalizeImageOutputWindowDimension(value, 480), 1, 8_192);
+    }
+
+    public bool IsImageFileOutputNode => string.Equals(TypeId, ImageFileOutputBlock.TypeId, StringComparison.Ordinal);
+
+    public IReadOnlyList<string> ImageFileOutputWriteModes { get; } =
+    [
+        ImageFileOutputStrings.SequenceMode,
+        ImageFileOutputStrings.OverwriteMode,
+    ];
+
+    public string ImageFileOutputFilePath
+    {
+        get => ReadSettingsString("filePath", ImageFileOutputSettings.Default.FilePath);
+        set => UpdateSettingsString("filePath", value?.Trim() ?? string.Empty);
+    }
+
+    public string ImageFileOutputWriteModeName
+    {
+        get => string.Equals(
+            ReadSettingsString("writeMode", nameof(ImageFileOutputWriteMode.Sequence)),
+            nameof(ImageFileOutputWriteMode.Overwrite),
+            StringComparison.OrdinalIgnoreCase)
+                ? ImageFileOutputStrings.OverwriteMode
+                : ImageFileOutputStrings.SequenceMode;
+        set
+        {
+            if (string.Equals(value, ImageFileOutputStrings.OverwriteMode, StringComparison.Ordinal))
+            {
+                UpdateSettingsString("writeMode", nameof(ImageFileOutputWriteMode.Overwrite));
+            }
+            else if (string.Equals(value, ImageFileOutputStrings.SequenceMode, StringComparison.Ordinal))
+            {
+                UpdateSettingsString("writeMode", nameof(ImageFileOutputWriteMode.Sequence));
+            }
+        }
+    }
+
+    public bool IsMovieFileOutputNode => string.Equals(TypeId, MovieFileOutputBlock.TypeId, StringComparison.Ordinal);
+
+    public string MovieFileOutputFilePath
+    {
+        get => ReadSettingsString("filePath", MovieFileOutputSettings.Default.FilePath);
+        set => UpdateSettingsString("filePath", value?.Trim() ?? string.Empty);
+    }
+
+    public double MovieFileOutputFramesPerSecond
+    {
+        get => ReadSettingsDouble("framesPerSecond", MovieFileOutputSettings.Default.FramesPerSecond);
+        set
+        {
+            if (double.IsFinite(value) && value > 0 && value <= 240)
+            {
+                UpdateSettingsDouble("framesPerSecond", value, minimumExclusive: 0);
+            }
+        }
+    }
+
+    public string MovieFileOutputFourCc
+    {
+        get => ReadSettingsString("fourCc", MovieFileOutputSettings.Default.FourCc);
+        set
+        {
+            if (value is { Length: 4 } && value.All(static character => character is >= ' ' and <= '~'))
+            {
+                UpdateSettingsString("fourCc", value);
+            }
+        }
+    }
+
+    public bool MovieFileOutputStartOnFlowStart
+    {
+        get => ReadSettingsBoolean("startOnFlowStart", MovieFileOutputSettings.Default.StartOnFlowStart);
+        set => UpdateSettingsBoolean("startOnFlowStart", value);
+    }
+
+    public bool MovieFileOutputOverwriteExisting
+    {
+        get => ReadSettingsBoolean("overwriteExisting", MovieFileOutputSettings.Default.OverwriteExisting);
+        set => UpdateSettingsBoolean("overwriteExisting", value);
+    }
 
     public bool IsStreamChartVectorNode => string.Equals(TypeId, StreamChartVectorBlock.TypeId, StringComparison.Ordinal);
 
@@ -214,7 +354,7 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
     public IReadOnlyList<string> SerialInputTSComPorts => GetSerialInputTSComPorts();
 
-    public ObservableCollection<BleInputTSDeviceChoice> BleInputTSDeviceChoices { get; } = [];
+    public ObservableCollection<BleInputDeviceChoice> BleInputDeviceChoices { get; } = [];
 
     public IReadOnlyList<string> CsvOutputWriteModes { get; } = ["append", "new"];
 
@@ -230,9 +370,9 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
     public IReadOnlyList<string> MovingAverageWindowModes { get; } = ["samples", "duration"];
 
-    public IRelayCommand BleInputTSResetNordicUuidsCommand { get; }
+    public IRelayCommand BleInputResetUuidsCommand { get; }
 
-    public IAsyncRelayCommand BleInputTSRefreshDevicesCommand { get; }
+    public IAsyncRelayCommand BleInputRefreshDevicesCommand { get; }
 
     public string TestSignalWaveType
     {
@@ -865,32 +1005,32 @@ public sealed class CanvasNodeViewModel : ViewModelBase
         set => UpdateSettingsInt("baudRate", (int)Math.Round(value, MidpointRounding.AwayFromZero), 1, int.MaxValue);
     }
 
-    public string BleInputFSFormat
+    public string BleInputFormat
     {
-        get => ReadBleInputFSEnum("format", BleInputFSSettings.Default.Format);
+        get => ReadBleInputEnum("format", BleInputSettings.Default.Format);
         set => UpdateSettingsString("format", value);
     }
 
-    public string BleInputFSNumericType
+    public string BleInputNumericType
     {
-        get => ReadBleInputFSEnum("numericType", BleInputFSSettings.Default.NumericType);
+        get => ReadBleInputEnum("numericType", BleInputSettings.Default.NumericType);
         set => UpdateSettingsString("numericType", value);
     }
 
-    public string BleInputFSByteOrder
+    public string BleInputByteOrder
     {
-        get => ReadBleInputFSEnum("byteOrder", BleInputFSSettings.Default.ByteOrder);
+        get => ReadBleInputEnum("byteOrder", BleInputSettings.Default.ByteOrder);
         set => UpdateSettingsString("byteOrder", value);
     }
 
-    public double BleInputFSSampleRateHertz
+    public double BleInputSampleRateHertz
     {
-        get => ReadSettingsDouble("sampleRateHertz", BleInputFSSettings.Default.SampleRateHertz);
+        get => ReadSettingsDouble("sampleRateHertz", BleInputSettings.Default.SampleRateHertz);
         set => UpdateSettingsInt("sampleRateHertz", (int)Math.Round(value, MidpointRounding.AwayFromZero),
             BleInputFSSettings.MinimumSampleRateHertz, BleInputFSSettings.MaximumSampleRateHertz);
     }
 
-    private string ReadBleInputFSEnum<T>(string key, T defaultValue) where T : struct, Enum
+    private string ReadBleInputEnum<T>(string key, T defaultValue) where T : struct, Enum
     {
         var value = ReadSettingsString(key, defaultValue.ToString());
         return Enum.TryParse<T>(value, ignoreCase: true, out var parsed) && Enum.IsDefined(parsed)
@@ -898,36 +1038,36 @@ public sealed class CanvasNodeViewModel : ViewModelBase
             : value;
     }
 
-    public string BleInputTSDeviceId
+    public string BleInputDeviceId
     {
-        get => ReadSettingsString("deviceId", BleInputTSSettings.Default.DeviceId);
+        get => ReadSettingsString("deviceId", BleInputSettings.Default.DeviceId);
         set
         {
             UpdateSettingsString("deviceId", value?.Trim() ?? string.Empty);
-            AddBleInputTSDeviceChoice(BleInputTSDeviceId, BleInputTSDeviceName);
-            OnPropertyChanged(nameof(BleInputTSSelectedDevice));
+            AddBleInputDeviceChoice(BleInputDeviceId, BleInputDeviceName);
+            OnPropertyChanged(nameof(BleInputSelectedDevice));
         }
     }
 
-    public string BleInputTSDeviceName
+    public string BleInputDeviceName
     {
-        get => ReadSettingsString("deviceName", BleInputTSSettings.Default.DeviceName);
+        get => ReadSettingsString("deviceName", BleInputSettings.Default.DeviceName);
         set
         {
             UpdateSettingsString("deviceName", value?.Trim() ?? string.Empty);
-            AddBleInputTSDeviceChoice(BleInputTSDeviceId, BleInputTSDeviceName);
-            OnPropertyChanged(nameof(BleInputTSSelectedDevice));
+            AddBleInputDeviceChoice(BleInputDeviceId, BleInputDeviceName);
+            OnPropertyChanged(nameof(BleInputSelectedDevice));
         }
     }
 
-    public BleInputTSDeviceChoice? BleInputTSSelectedDevice
+    public BleInputDeviceChoice? BleInputSelectedDevice
     {
         get
         {
-            var deviceId = BleInputTSDeviceId;
+            var deviceId = BleInputDeviceId;
             return string.IsNullOrWhiteSpace(deviceId)
                 ? null
-                : BleInputTSDeviceChoices.FirstOrDefault(choice => string.Equals(choice.DeviceId, deviceId, StringComparison.Ordinal));
+                : BleInputDeviceChoices.FirstOrDefault(choice => string.Equals(choice.DeviceId, deviceId, StringComparison.Ordinal));
         }
 
         set
@@ -939,36 +1079,36 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
             UpdateSettingsString("deviceId", value.DeviceId);
             UpdateSettingsString("deviceName", value.Name);
-            AddBleInputTSDeviceChoice(value.DeviceId, value.Name);
+            AddBleInputDeviceChoice(value.DeviceId, value.Name);
             OnPropertyChanged();
         }
     }
 
-    public bool BleInputTSAutoConnect
+    public bool BleInputAutoConnect
     {
-        get => ReadSettingsBoolean("autoConnect", BleInputTSSettings.Default.AutoConnect);
+        get => ReadSettingsBoolean("autoConnect", BleInputSettings.Default.AutoConnect);
         set => UpdateSettingsBoolean("autoConnect", value);
     }
 
-    public string BleInputTSServiceUuid
+    public string BleInputServiceUuid
     {
-        get => ReadSettingsString("serviceUuid", BleInputTSSettings.Default.ServiceUuid);
+        get => ReadSettingsString("serviceUuid", BleInputSettings.Default.ServiceUuid);
         set => UpdateSettingsString(
             "serviceUuid",
-            string.IsNullOrWhiteSpace(value) ? BleInputTSSettings.Default.ServiceUuid : value.Trim());
+            string.IsNullOrWhiteSpace(value) ? BleInputSettings.Default.ServiceUuid : value.Trim());
     }
 
-    public string BleInputTSNotifyCharacteristicUuid
+    public string BleInputNotifyCharacteristicUuid
     {
-        get => ReadSettingsString("notifyCharacteristicUuid", BleInputTSSettings.Default.NotifyCharacteristicUuid);
+        get => ReadSettingsString("notifyCharacteristicUuid", BleInputSettings.Default.NotifyCharacteristicUuid);
         set => UpdateSettingsString(
             "notifyCharacteristicUuid",
-            string.IsNullOrWhiteSpace(value) ? BleInputTSSettings.Default.NotifyCharacteristicUuid : value.Trim());
+            string.IsNullOrWhiteSpace(value) ? BleInputSettings.Default.NotifyCharacteristicUuid : value.Trim());
     }
 
-    public double BleInputTSChannelCount
+    public double BleInputChannelCount
     {
-        get => ReadSettingsDouble("channelCount", BleInputTSSettings.Default.ChannelCount);
+        get => ReadSettingsDouble("channelCount", BleInputSettings.Default.ChannelCount);
         set => UpdateSettingsInt(
             "channelCount",
             (int)Math.Round(value, MidpointRounding.AwayFromZero),
@@ -976,9 +1116,9 @@ public sealed class CanvasNodeViewModel : ViewModelBase
             BleInputTSSettings.MaximumChannelCount);
     }
 
-    public double BleInputTSTimeoutMilliseconds
+    public double BleInputTimeoutMilliseconds
     {
-        get => ReadSettingsDouble("timeoutMilliseconds", BleInputTSSettings.Default.TimeoutMilliseconds);
+        get => ReadSettingsDouble("timeoutMilliseconds", BleInputSettings.Default.TimeoutMilliseconds);
         set => UpdateSettingsInt(
             "timeoutMilliseconds",
             (int)Math.Round(value, MidpointRounding.AwayFromZero),
@@ -996,6 +1136,55 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     {
         get => ReadSettingsString("moviePath", string.Empty);
         set => UpdateSettingsString("moviePath", value ?? string.Empty);
+    }
+
+    public IReadOnlyList<string> CameraInputImageModes { get; } = ["Camera", "Movie"];
+
+    public IReadOnlyList<string> CameraInputImagePlayStates { get; } = ["Play", "Stop"];
+
+    public string CameraInputImageMode
+    {
+        get => ReadSettingsString("mode", "Camera");
+        set
+        {
+            UpdateSettingsString("mode", value);
+            OnPropertyChanged(nameof(IsCameraInputImageMovieMode));
+            OnPropertyChanged(nameof(IsCameraInputImageCameraMode));
+        }
+    }
+
+    public bool IsCameraInputImageMovieMode => IsCameraInputImageNode && CameraInputImageMode == "Movie";
+
+    public bool IsCameraInputImageCameraMode => IsCameraInputImageNode && CameraInputImageMode == "Camera";
+
+    public string CameraInputImagePlayState
+    {
+        get => ReadSettingsBoolean("isPlay", ReadSettingsBoolean("continuousCapture", false)) ? "Play" : "Stop";
+        set => UpdateSettingsBoolean("isPlay", string.Equals(value, "Play", StringComparison.Ordinal));
+    }
+
+    public bool CameraInputImageAutoGain
+    {
+        get => ReadSettingsBoolean("autoGain", true);
+        set => UpdateSettingsBoolean("autoGain", value);
+    }
+
+    public string CameraInputImageMoviePath
+    {
+        get => ReadSettingsString("moviePath", string.Empty);
+        set => UpdateSettingsString("moviePath", value ?? string.Empty);
+    }
+
+    public double CameraInputImageMovieWidth
+    {
+        get => ReadSettingsDouble("movieWidth", 640);
+        set => UpdateSettingsInt("movieWidth", (int)Math.Round(value, MidpointRounding.AwayFromZero), minimumInclusive: 1, maximumInclusive: 3840);
+    }
+
+    public double CameraInputImageMovieHeight
+    {
+        get => ReadSettingsDouble("movieHeight", 480);
+        set => UpdateSettingsInt("movieHeight", (int)Math.Round(value, MidpointRounding.AwayFromZero), minimumInclusive: 1, maximumInclusive: 3840);
     }
 
     public double CameraInputImageDeviceIndex
@@ -1319,22 +1508,30 @@ public sealed class CanvasNodeViewModel : ViewModelBase
                 OnPropertyChanged(nameof(SerialInputTSChannelCount));
                 OnPropertyChanged(nameof(SerialInputVectorComPortName));
                 OnPropertyChanged(nameof(SerialInputVectorBaudRate));
-                OnPropertyChanged(nameof(BleInputTSDeviceId));
-                OnPropertyChanged(nameof(BleInputTSDeviceName));
-                OnPropertyChanged(nameof(BleInputTSDeviceChoices));
-                OnPropertyChanged(nameof(BleInputTSSelectedDevice));
-                OnPropertyChanged(nameof(BleInputTSAutoConnect));
-                OnPropertyChanged(nameof(BleInputTSServiceUuid));
-                OnPropertyChanged(nameof(BleInputTSNotifyCharacteristicUuid));
-                OnPropertyChanged(nameof(BleInputTSChannelCount));
-                OnPropertyChanged(nameof(BleInputTSTimeoutMilliseconds));
-                OnPropertyChanged(nameof(BleInputFSFormat));
-                OnPropertyChanged(nameof(BleInputFSNumericType));
-                OnPropertyChanged(nameof(BleInputFSByteOrder));
-                OnPropertyChanged(nameof(BleInputFSSampleRateHertz));
+                OnPropertyChanged(nameof(BleInputDeviceId));
+                OnPropertyChanged(nameof(BleInputDeviceName));
+                OnPropertyChanged(nameof(BleInputDeviceChoices));
+                OnPropertyChanged(nameof(BleInputSelectedDevice));
+                OnPropertyChanged(nameof(BleInputAutoConnect));
+                OnPropertyChanged(nameof(BleInputServiceUuid));
+                OnPropertyChanged(nameof(BleInputNotifyCharacteristicUuid));
+                OnPropertyChanged(nameof(BleInputChannelCount));
+                OnPropertyChanged(nameof(BleInputTimeoutMilliseconds));
+                OnPropertyChanged(nameof(BleInputFormat));
+                OnPropertyChanged(nameof(BleInputNumericType));
+                OnPropertyChanged(nameof(BleInputByteOrder));
+                OnPropertyChanged(nameof(BleInputSampleRateHertz));
                 OnPropertyChanged(nameof(IsBleInputFSBinary));
                 OnPropertyChanged(nameof(CsvOutputFilePath));
                 OnPropertyChanged(nameof(MovieInputImagePath));
+                OnPropertyChanged(nameof(CameraInputImageMode));
+                OnPropertyChanged(nameof(IsCameraInputImageMovieMode));
+                OnPropertyChanged(nameof(IsCameraInputImageCameraMode));
+                OnPropertyChanged(nameof(CameraInputImagePlayState));
+                OnPropertyChanged(nameof(CameraInputImageAutoGain));
+                OnPropertyChanged(nameof(CameraInputImageMoviePath));
+                OnPropertyChanged(nameof(CameraInputImageMovieWidth));
+                OnPropertyChanged(nameof(CameraInputImageMovieHeight));
                 OnPropertyChanged(nameof(CameraInputImageDeviceIndex));
                 OnPropertyChanged(nameof(CameraInputImageWidth));
                 OnPropertyChanged(nameof(CameraInputImageHeight));
@@ -1348,6 +1545,18 @@ public sealed class CanvasNodeViewModel : ViewModelBase
                 OnPropertyChanged(nameof(MovieInputImageHeight));
                 OnPropertyChanged(nameof(CsvOutputWriteMode));
                 OnPropertyChanged(nameof(CsvOutputSpanMilliseconds));
+                OnPropertyChanged(nameof(ImageOutputWindowName));
+                OnPropertyChanged(nameof(ImageOutputWindowMode));
+                OnPropertyChanged(nameof(IsImageOutputNormalWindow));
+                OnPropertyChanged(nameof(ImageOutputWindowWidth));
+                OnPropertyChanged(nameof(ImageOutputWindowHeight));
+                OnPropertyChanged(nameof(ImageFileOutputFilePath));
+                OnPropertyChanged(nameof(ImageFileOutputWriteMode));
+                OnPropertyChanged(nameof(MovieFileOutputFilePath));
+                OnPropertyChanged(nameof(MovieFileOutputFramesPerSecond));
+                OnPropertyChanged(nameof(MovieFileOutputFourCc));
+                OnPropertyChanged(nameof(MovieFileOutputStartOnFlowStart));
+                OnPropertyChanged(nameof(MovieFileOutputOverwriteExisting));
                 OnPropertyChanged(nameof(DashboardTextWrapEnabled));
             }
         }
@@ -1620,7 +1829,7 @@ public sealed class CanvasNodeViewModel : ViewModelBase
         }
     }
 
-    private void ResetBleInputTSNordicUuids()
+    private void ResetBleInputNordicUuids()
     {
         if (!IsBleInputNode)
         {
@@ -1633,17 +1842,17 @@ public sealed class CanvasNodeViewModel : ViewModelBase
         SettingsJson = settings.ToJsonString();
     }
 
-    private async Task RefreshBleInputTSDevicesAsync()
+    private async Task RefreshBleInputDevicesAsync()
     {
         if (!IsBleInputNode)
         {
             return;
         }
 
-        var currentDeviceId = BleInputTSDeviceId;
-        var currentDeviceName = BleInputTSDeviceName;
-        BleInputTSDeviceChoices.Clear();
-        AddBleInputTSDeviceChoice(currentDeviceId, currentDeviceName);
+        var currentDeviceId = BleInputDeviceId;
+        var currentDeviceName = BleInputDeviceName;
+        BleInputDeviceChoices.Clear();
+        AddBleInputDeviceChoice(currentDeviceId, currentDeviceName);
 
         var devices = await DeviceInformation.FindAllAsync(BluetoothLEDevice.GetDeviceSelector())
             .AsTask()
@@ -1652,13 +1861,13 @@ public sealed class CanvasNodeViewModel : ViewModelBase
                      .OrderBy(static device => device.Name, StringComparer.OrdinalIgnoreCase)
                      .ThenBy(static device => device.Id, StringComparer.OrdinalIgnoreCase))
         {
-            AddBleInputTSDeviceChoice(device.Id, device.Name);
+            AddBleInputDeviceChoice(device.Id, device.Name);
         }
 
-        OnPropertyChanged(nameof(BleInputTSSelectedDevice));
+        OnPropertyChanged(nameof(BleInputSelectedDevice));
     }
 
-    private void AddBleInputTSDeviceChoice(string deviceId, string deviceName)
+    private void AddBleInputDeviceChoice(string deviceId, string deviceName)
     {
         if (string.IsNullOrWhiteSpace(deviceId))
         {
@@ -1667,25 +1876,25 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
         var trimmedDeviceId = deviceId.Trim();
         var trimmedDeviceName = deviceName.Trim();
-        for (var index = 0; index < BleInputTSDeviceChoices.Count; index++)
+        for (var index = 0; index < BleInputDeviceChoices.Count; index++)
         {
-            if (!string.Equals(BleInputTSDeviceChoices[index].DeviceId, trimmedDeviceId, StringComparison.Ordinal))
+            if (!string.Equals(BleInputDeviceChoices[index].DeviceId, trimmedDeviceId, StringComparison.Ordinal))
             {
                 continue;
             }
 
-            if (!string.Equals(BleInputTSDeviceChoices[index].Name, trimmedDeviceName, StringComparison.Ordinal))
+            if (!string.Equals(BleInputDeviceChoices[index].Name, trimmedDeviceName, StringComparison.Ordinal))
             {
-                BleInputTSDeviceChoices[index] = BleInputTSDeviceChoices[index] with { Name = trimmedDeviceName };
+                BleInputDeviceChoices[index] = BleInputDeviceChoices[index] with { Name = trimmedDeviceName };
             }
 
             return;
         }
 
-        BleInputTSDeviceChoices.Add(new BleInputTSDeviceChoice(trimmedDeviceId, trimmedDeviceName));
+        BleInputDeviceChoices.Add(new BleInputDeviceChoice(trimmedDeviceId, trimmedDeviceName));
     }
 
-    public sealed record BleInputTSDeviceChoice(string DeviceId, string Name)
+    public sealed record BleInputDeviceChoice(string DeviceId, string Name)
     {
         public string DisplayName => string.IsNullOrWhiteSpace(Name) ? DeviceId : $"{Name} ({DeviceId})";
     }
@@ -1921,6 +2130,20 @@ public sealed class CanvasNodeViewModel : ViewModelBase
         }
 
         return "append";
+    }
+
+    private static string NormalizeImageOutputWindowMode(string? value)
+    {
+        return string.Equals(value, "normal", StringComparison.OrdinalIgnoreCase)
+            ? "Normal"
+            : "AutoSize";
+    }
+
+    private static int NormalizeImageOutputWindowDimension(double value, int fallback)
+    {
+        return double.IsFinite(value)
+            ? (int)Math.Clamp(Math.Round(value, MidpointRounding.AwayFromZero), 1, 8_192)
+            : fallback;
     }
 
     private static string NormalizeStreamChartVectorColorMap(string? value)

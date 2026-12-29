@@ -10,8 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 using DataProcesses.Core;
 using DataProcesses.Desktop.Services;
 using DataProcesses.Engine;
-using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
-using DataProcesses.Nodes.BuiltIn.Blocks.BleInputVector;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
@@ -23,7 +22,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartFS;
-using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalImg;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalTS;
@@ -505,7 +504,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 targetPort.Node.Id,
                 targetPort.Id,
                 sourcePort.DataKind,
-                DataSchema: sourcePort.Definition.DataSchema);
+                DataSchema: ResolveConnectionDataSchema(sourcePort.Definition, targetPort.Definition));
             var connections = Connections.Select(static connectionViewModel => connectionViewModel.Connection).Append(connection).ToArray();
             RebuildConnections(connections);
             Validate();
@@ -636,6 +635,25 @@ public sealed class FlowEditorViewModel : ViewModelBase
 
     private static string CreateInitialSettingsJson(string nodeTypeId)
     {
+        if (string.Equals(nodeTypeId, BleInputBlock.TypeId, StringComparison.Ordinal))
+        {
+            var settings = BleInputSettings.Default;
+            return JsonSerializer.Serialize(new
+            {
+                deviceId = settings.DeviceId,
+                deviceName = settings.DeviceName,
+                autoConnect = settings.AutoConnect,
+                serviceUuid = settings.ServiceUuid,
+                notifyCharacteristicUuid = settings.NotifyCharacteristicUuid,
+                channelCount = settings.ChannelCount,
+                timeoutMilliseconds = settings.TimeoutMilliseconds,
+                sampleRateHertz = settings.SampleRateHertz,
+                format = settings.Format.ToString(),
+                numericType = settings.NumericType.ToString(),
+                byteOrder = settings.ByteOrder.ToString(),
+            });
+        }
+
         if (string.Equals(nodeTypeId, TestSignalVecBlock.TypeId, StringComparison.Ordinal))
         {
             return JsonSerializer.Serialize(new
@@ -668,13 +686,19 @@ public sealed class FlowEditorViewModel : ViewModelBase
         {
             return JsonSerializer.Serialize(new
             {
+                mode = "Camera",
                 deviceIndex = 0,
                 width = 1920,
                 height = 1080,
                 continuousCapture = false,
+                isPlay = false,
                 fps = 10.0,
+                autoGain = true,
                 isWhiteBalanceAuto = true,
                 whiteBalanceTemperature = 4500,
+                moviePath = string.Empty,
+                movieWidth = 640,
+                movieHeight = 480,
             });
         }
 
@@ -701,33 +725,6 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 width = 640,
                 height = 480,
                 isPlay = true,
-            });
-        }
-
-        if (string.Equals(nodeTypeId, BleInputTSBlock.TypeId, StringComparison.Ordinal))
-        {
-            return JsonSerializer.Serialize(new
-            {
-                deviceId = string.Empty,
-                deviceName = string.Empty,
-                autoConnect = true,
-                serviceUuid = BleInputTSSettings.NordicUartServiceUuid,
-                notifyCharacteristicUuid = BleInputTSSettings.NordicUartTxCharacteristicUuid,
-                channelCount = BleInputTSSettings.Default.ChannelCount,
-                timeoutMilliseconds = BleInputTSSettings.Default.TimeoutMilliseconds,
-            });
-        }
-
-        if (string.Equals(nodeTypeId, BleInputVectorBlock.TypeId, StringComparison.Ordinal))
-        {
-            return JsonSerializer.Serialize(new
-            {
-                deviceId = string.Empty,
-                deviceName = string.Empty,
-                autoConnect = true,
-                serviceUuid = BleInputVectorSettings.Default.ServiceUuid,
-                notifyCharacteristicUuid = BleInputVectorSettings.Default.NotifyCharacteristicUuid,
-                timeoutMilliseconds = BleInputVectorSettings.Default.TimeoutMilliseconds,
             });
         }
 
@@ -781,7 +778,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
             .Where(static node => node.IsEnabled
                 && (node.IsMovieInputImageNode
                     || node.IsUVCameraInputImageNode
-                    || (node.IsCameraInputImageNode && node.CameraInputImageContinuousCapture)))
+                    || node.IsCameraInputImageNode))
             .Select(static node => node.IsMovieInputImageNode
                 ? node.MovieInputImageFramesPerSecond
                 : node.CameraInputImageFramesPerSecond)
@@ -1013,11 +1010,23 @@ public sealed class FlowEditorViewModel : ViewModelBase
             port.Node.Id,
             port.Id,
             source.DataKind,
-            DataSchema: source.Definition.DataSchema);
+            DataSchema: ResolveConnectionDataSchema(source.Definition, port.Definition));
         var connections = Connections.Select(static connectionViewModel => connectionViewModel.Connection).Append(connection).ToArray();
         RebuildConnections(connections);
         Validate();
         MarkCurrentFlowDirty();
+    }
+
+    private static PortDataSchema ResolveConnectionDataSchema(PortDefinition source, PortDefinition target)
+    {
+        if (source.SupportedDataSchemas is { Count: > 0 } supportedSchemas)
+        {
+            return target.DataSchema != PortDataSchema.Unspecified
+                ? target.DataSchema
+                : supportedSchemas[0];
+        }
+
+        return source.DataSchema;
     }
 
     private void Validate()
@@ -1542,6 +1551,10 @@ public sealed class FlowEditorViewModel : ViewModelBase
     private void RebuildConnections(IEnumerable<Connection> connections)
     {
         Connections.Clear();
+        foreach (var node in Nodes.Where(static node => node.IsBleInputNode))
+        {
+            node.SetBleInputOutputSchema(PortDataSchema.TimeSeries1D);
+        }
 
         foreach (var connection in connections)
         {
@@ -1557,6 +1570,13 @@ public sealed class FlowEditorViewModel : ViewModelBase
                         ? connection with { DataSchema = PortDataSchema.FixedRateTimeSeries1D }
                         : connection;
                 Connections.Add(new CanvasConnectionViewModel(normalizedConnection, sourceNode, sourcePort, targetNode, targetPort));
+                if (sourceNode.IsBleInputNode
+                    && (normalizedConnection.DataSchema is PortDataSchema.TimeSeries1D
+                        or PortDataSchema.FixedRateTimeSeries1D
+                        or PortDataSchema.NumericVector1D))
+                {
+                    sourceNode.SetBleInputOutputSchema(normalizedConnection.DataSchema);
+                }
             }
         }
     }
@@ -1922,7 +1942,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
             {
                 if (!nodesById.TryGetValue(targetNodeId, out var targetNode)
                     || !targetNode.ShowOnDashboard
-                    || !string.Equals(targetNode.TypeId, StreamOutputImageBlock.TypeId, StringComparison.Ordinal))
+                    || !string.Equals(targetNode.TypeId, ImageOutputBlock.TypeId, StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -2250,7 +2270,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
             ? AudioOutputContentKind
             : isTriggerNode || isCameraInputImageNode || isToggleNode
             ? TriggerButtonContentKind
-            : string.Equals(node.TypeId, StreamOutputImageBlock.TypeId, StringComparison.Ordinal)
+            : string.Equals(node.TypeId, ImageOutputBlock.TypeId, StringComparison.Ordinal)
                 ? ImageContentKind
                 : "text";
         var textContent = content;
@@ -2598,7 +2618,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
             || string.Equals(nodeTypeId, FftTSBlock.TypeId, StringComparison.Ordinal)
             || string.Equals(nodeTypeId, StreamOutputVectorBlock.TypeId, StringComparison.Ordinal)
             || string.Equals(nodeTypeId, StreamChartVectorBlock.TypeId, StringComparison.Ordinal)
-            || string.Equals(nodeTypeId, StreamOutputImageBlock.TypeId, StringComparison.Ordinal);
+            || string.Equals(nodeTypeId, ImageOutputBlock.TypeId, StringComparison.Ordinal);
     }
 
     private static string FormatImageFrameSummary(ImageFrame frame)

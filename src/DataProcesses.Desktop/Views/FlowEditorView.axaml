@@ -34,7 +34,7 @@
         </Border>
 
         <Border Grid.Row="1" Grid.Column="0" BorderBrush="#D5D9E2" BorderThickness="0,0,1,0" Padding="12">
-            <Grid RowDefinitions="Auto,Auto,Auto,*" RowSpacing="10">
+            <Grid RowDefinitions="Auto,Auto,*" RowSpacing="10">
                 <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
                     <TextBlock Text="Node Library" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
                     <ToggleButton Grid.Column="1"
@@ -60,21 +60,7 @@
                             AutomationProperties.Name="Collapse all Node Library groups" />
                 </Grid>
                 <TextBox Grid.Row="1" PlaceholderText="Search nodes" Text="{Binding Palette.SearchText}" AutomationProperties.Name="Search nodes" />
-                <Grid Grid.Row="2" ColumnDefinitions="*,*" ColumnSpacing="8">
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Input" FontSize="11" FontWeight="SemiBold" Foreground="#475569" />
-                        <ComboBox ItemsSource="{Binding Palette.DataTypeOptions}"
-                                  SelectedItem="{Binding Palette.SelectedInputDataType}"
-                                  MinWidth="96" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Spacing="4">
-                        <TextBlock Text="Output" FontSize="11" FontWeight="SemiBold" Foreground="#475569" />
-                        <ComboBox ItemsSource="{Binding Palette.DataTypeOptions}"
-                                  SelectedItem="{Binding Palette.SelectedOutputDataType}"
-                                  MinWidth="96" />
-                    </StackPanel>
-                </Grid>
-                <ScrollViewer Grid.Row="3" HorizontalScrollBarVisibility="Disabled">
+                <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
                     <ScrollViewer.Resources>
                         <!-- Inputs enter the Block glyph from the left; outputs leave it to the right.
                              Column widths are shared within a group so the glyph lines up between its rows. -->
@@ -187,7 +173,7 @@
                                                                             BorderBrush="#CBD5E1"
                                                                             BorderThickness="1"
                                                                             CornerRadius="4">
-                                                                        <Grid ColumnDefinitions="18,*,Auto" ColumnSpacing="6">
+                                                                        <Grid ColumnDefinitions="18,*,Auto,Auto" ColumnSpacing="6">
                                                                             <Image IsVisible="{Binding HasIcon}" Source="{Binding IconImage}"
                                                                                    Width="16" Height="16" Stretch="Uniform" VerticalAlignment="Center" />
                                                                             <TextBlock Grid.Column="1"
@@ -197,7 +183,17 @@
                                                                                        FontSize="12"
                                                                                        TextTrimming="CharacterEllipsis"
                                                                                        VerticalAlignment="Center" />
-                                                                            <ContentControl Grid.Column="2"
+                                                                            <Button Grid.Column="2"
+                                                                                    Classes="node-info"
+                                                                                    Width="18"
+                                                                                    Height="18"
+                                                                                    Padding="0"
+                                                                                    Content="i"
+                                                                                    Click="NodeInfoButtonClicked"
+                                                                                    FontWeight="Bold"
+                                                                                    ToolTip.Tip="{Binding InfoText}"
+                                                                                    AutomationProperties.Name="{Binding InfoAccessibleName}" />
+                                                                            <ContentControl Grid.Column="3"
                                                                                             Content="{Binding}"
                                                                                             ContentTemplate="{StaticResource PalettePortFlowTemplate}"
                                                                                             VerticalAlignment="Center" />
@@ -211,7 +207,7 @@
                                                                             BorderBrush="#94A3B8"
                                                                             BorderThickness="1"
                                                                             CornerRadius="5">
-                                                                        <Grid ColumnDefinitions="30,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="6">
+                                                                        <Grid ColumnDefinitions="30,*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="6">
                                                                             <Border Grid.RowSpan="3"
                                                                                     Width="24"
                                                                                     Height="24"
@@ -228,6 +224,18 @@
                                                                                             HorizontalAlignment="Left"
                                                                                             Content="{Binding}"
                                                                                             ContentTemplate="{StaticResource PalettePortFlowTemplate}" />
+                                                                            <Button Grid.Column="2"
+                                                                                    Classes="node-info"
+                                                                                    Grid.RowSpan="3"
+                                                                                    Width="20"
+                                                                                    Height="20"
+                                                                                    Padding="0"
+                                                                                    Content="i"
+                                                                                    Click="NodeInfoButtonClicked"
+                                                                                    FontWeight="Bold"
+                                                                                    VerticalAlignment="Top"
+                                                                                    ToolTip.Tip="{Binding InfoText}"
+                                                                                    AutomationProperties.Name="{Binding InfoAccessibleName}" />
                                                                         </Grid>
                                                                     </Border>
                                                                 </Panel>
@@ -344,7 +352,7 @@
                                     <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,*">
                                         <Border Grid.ColumnSpan="2" Background="#1E293B" CornerRadius="6,6,0,0" Padding="8,6">
                                             <Grid>
-                                                <Grid ColumnDefinitions="24,*,Auto" ColumnSpacing="6">
+                                                <Grid ColumnDefinitions="24,*,Auto,Auto" ColumnSpacing="6">
                                                     <Border Width="22"
                                                             Height="22"
                                                             Background="#334155"
@@ -354,6 +362,16 @@
                                                     </Border>
                                                     <TextBlock Grid.Column="1" Text="{Binding DisplayName}" Foreground="White" FontWeight="SemiBold" VerticalAlignment="Center" />
                                                     <Button Grid.Column="2"
+                                                            Classes="node-info"
+                                                            Width="20"
+                                                            Height="20"
+                                                            Padding="0"
+                                                            Content="i"
+                                                            Click="NodeInfoButtonClicked"
+                                                            FontWeight="Bold"
+                                                            ToolTip.Tip="{Binding InfoText}"
+                                                            AutomationProperties.Name="{Binding InfoAccessibleName}" />
+                                                    <Button Grid.Column="3"
                                                             Margin="6,0,0,0"
                                                             Padding="8,2"
                                                             FontSize="10"
@@ -644,37 +662,84 @@
                                        Increment="1"
                                        Value="{Binding SelectedNode.TestSignalImageHeight}" />
                     </StackPanel>
-                    <TextBlock Grid.Row="10" Text="Camera input settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsCameraSourceNode}" />
-                    <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsCameraSourceNode}">
-                        <TextBlock Text="Camera device index" FontWeight="SemiBold" />
-                        <NumericUpDown Minimum="0"
-                                       Increment="1"
-                                       Value="{Binding SelectedNode.CameraInputImageDeviceIndex}" />
-                        <TextBlock Text="Requested width" FontWeight="SemiBold" />
-                        <NumericUpDown Minimum="1"
-                                       Maximum="3840"
-                                       Increment="1"
-                                       Value="{Binding SelectedNode.CameraInputImageWidth}" />
-                        <TextBlock Text="Requested height" FontWeight="SemiBold" />
-                        <NumericUpDown Minimum="1"
-                                       Maximum="2160"
-                                       Increment="1"
-                                       Value="{Binding SelectedNode.CameraInputImageHeight}" />
-                        <CheckBox Content="Continuous capture"
-                                  IsChecked="{Binding SelectedNode.CameraInputImageContinuousCapture}"
-                                  IsVisible="{Binding SelectedNode.IsCameraInputImageNode}" />
-                        <TextBlock Text="FPS" FontWeight="SemiBold" />
+                    <TextBlock Grid.Row="10"
+                               Text="{x:Static resources:CameraInputImageStrings.SettingsHeading}"
+                               FontWeight="SemiBold"
+                               IsVisible="{Binding SelectedNode.IsCameraInputImageNode}" />
+                    <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsCameraInputImageNode}">
+                        <TextBlock Text="{x:Static resources:CameraInputImageStrings.Mode}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.CameraInputImageModes}"
+                                  SelectedItem="{Binding SelectedNode.CameraInputImageMode}"
+                                  AutomationProperties.Name="{x:Static resources:CameraInputImageStrings.Mode}" />
+                        <TextBlock Text="{x:Static resources:CameraInputImageStrings.PlayState}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.CameraInputImagePlayStates}"
+                                  SelectedItem="{Binding SelectedNode.CameraInputImagePlayState}"
+                                  AutomationProperties.Name="{x:Static resources:CameraInputImageStrings.PlayState}" />
+                        <StackPanel Spacing="5" IsVisible="{Binding SelectedNode.IsCameraInputImageCameraMode}">
+                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.CameraNumber}" FontWeight="SemiBold" />
+                            <NumericUpDown Minimum="0"
+                                           Increment="1"
+                                           Value="{Binding SelectedNode.CameraInputImageDeviceIndex}" />
+                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.CameraWidth}" FontWeight="SemiBold" />
+                            <NumericUpDown Minimum="1"
+                                           Maximum="3840"
+                                           Increment="1"
+                                           Value="{Binding SelectedNode.CameraInputImageWidth}" />
+                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.CameraHeight}" FontWeight="SemiBold" />
+                            <NumericUpDown Minimum="1"
+                                           Maximum="2160"
+                                           Increment="1"
+                                           Value="{Binding SelectedNode.CameraInputImageHeight}" />
+                            <CheckBox Content="{x:Static resources:CameraInputImageStrings.AutoGainExposure}"
+                                      IsChecked="{Binding SelectedNode.CameraInputImageAutoGain}" />
+                            <CheckBox Content="{x:Static resources:CameraInputImageStrings.AutoWhiteBalance}"
+                                      IsChecked="{Binding SelectedNode.CameraWhiteBalanceAuto}" />
+                            <StackPanel Spacing="4" IsVisible="{Binding SelectedNode.IsCameraWhiteBalanceTemperatureVisible}">
+                                <TextBlock Text="{x:Static resources:CameraInputImageStrings.WhiteBalanceTemperature}" FontWeight="SemiBold" />
+                                <NumericUpDown Minimum="2000"
+                                               Maximum="10000"
+                                               Increment="100"
+                                               Value="{Binding SelectedNode.CameraWhiteBalanceTemperature}" />
+                            </StackPanel>
+                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.DriverNote}"
+                                       FontSize="11"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                        <StackPanel Spacing="5" IsVisible="{Binding SelectedNode.IsCameraInputImageMovieMode}">
+                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.MoviePath}" FontWeight="SemiBold" />
+                            <TextBox Text="{Binding SelectedNode.CameraInputImageMoviePath}"
+                                     PlaceholderText="C:/data/input.mp4" />
+                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.MovieWidth}" FontWeight="SemiBold" />
+                            <NumericUpDown Minimum="1"
+                                           Maximum="3840"
+                                           Increment="1"
+                                           Value="{Binding SelectedNode.CameraInputImageMovieWidth}" />
+                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.MovieHeight}" FontWeight="SemiBold" />
+                            <NumericUpDown Minimum="1"
+                                           Maximum="3840"
+                                           Increment="1"
+                                           Value="{Binding SelectedNode.CameraInputImageMovieHeight}" />
+                        </StackPanel>
+                        <TextBlock Text="{x:Static resources:CameraInputImageStrings.FramesPerSecond}" FontWeight="SemiBold" />
                         <NumericUpDown Minimum="0.1"
                                        Maximum="60"
                                        Increment="1"
                                        Value="{Binding SelectedNode.CameraInputImageFramesPerSecond}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="10" Text="UV camera settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsUVCameraInputImageNode}" />
+                    <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsUVCameraInputImageNode}">
+                        <TextBlock Text="Camera device index" FontWeight="SemiBold" />
+                        <NumericUpDown Minimum="0" Increment="1" Value="{Binding SelectedNode.CameraInputImageDeviceIndex}" />
+                        <TextBlock Text="Requested width" FontWeight="SemiBold" />
+                        <NumericUpDown Minimum="1" Maximum="3840" Increment="1" Value="{Binding SelectedNode.CameraInputImageWidth}" />
+                        <TextBlock Text="Requested height" FontWeight="SemiBold" />
+                        <NumericUpDown Minimum="1" Maximum="2160" Increment="1" Value="{Binding SelectedNode.CameraInputImageHeight}" />
+                        <TextBlock Text="FPS" FontWeight="SemiBold" />
+                        <NumericUpDown Minimum="0.1" Maximum="60" Increment="1" Value="{Binding SelectedNode.CameraInputImageFramesPerSecond}" />
                         <CheckBox Content="Auto white balance" IsChecked="{Binding SelectedNode.CameraWhiteBalanceAuto}" />
                         <StackPanel Spacing="4" IsVisible="{Binding SelectedNode.IsCameraWhiteBalanceTemperatureVisible}">
                             <TextBlock Text="White balance temperature (K)" FontWeight="SemiBold" />
-                            <NumericUpDown Minimum="2000"
-                                           Maximum="10000"
-                                           Increment="100"
-                                           Value="{Binding SelectedNode.CameraWhiteBalanceTemperature}" />
+                            <NumericUpDown Minimum="2000" Maximum="10000" Increment="100" Value="{Binding SelectedNode.CameraWhiteBalanceTemperature}" />
                         </StackPanel>
                     </StackPanel>
                     <TextBlock Grid.Row="10" Text="Movie Input Image settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMovieInputImageNode}" />
@@ -758,8 +823,8 @@
                         <TextBlock Text="BLE device" FontWeight="SemiBold" />
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                             <ComboBox Grid.Column="0"
-                                      ItemsSource="{Binding SelectedNode.BleInputTSDeviceChoices}"
-                                      SelectedItem="{Binding SelectedNode.BleInputTSSelectedDevice}">
+                                      ItemsSource="{Binding SelectedNode.BleInputDeviceChoices}"
+                                      SelectedItem="{Binding SelectedNode.BleInputSelectedDevice}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate>
                                         <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
@@ -768,44 +833,44 @@
                             </ComboBox>
                             <Button Grid.Column="1"
                                     Content="Scan"
-                                    Command="{Binding SelectedNode.BleInputTSRefreshDevicesCommand}" />
+                                    Command="{Binding SelectedNode.BleInputRefreshDevicesCommand}" />
                         </Grid>
                         <TextBlock Text="Device id" FontWeight="SemiBold" />
-                        <TextBox Text="{Binding SelectedNode.BleInputTSDeviceId}"
+                        <TextBox Text="{Binding SelectedNode.BleInputDeviceId}"
                                  PlaceholderText="Persisted BLE device id" />
                         <TextBlock Text="Device name" FontWeight="SemiBold" />
-                        <TextBox Text="{Binding SelectedNode.BleInputTSDeviceName}"
+                        <TextBox Text="{Binding SelectedNode.BleInputDeviceName}"
                                  PlaceholderText="Arduino BLE" />
-                        <CheckBox Content="Auto connect next run" IsChecked="{Binding SelectedNode.BleInputTSAutoConnect}" />
+                        <CheckBox Content="Auto connect next run" IsChecked="{Binding SelectedNode.BleInputAutoConnect}" />
                         <TextBlock Text="Service UUID" FontWeight="SemiBold" />
-                        <TextBox Text="{Binding SelectedNode.BleInputTSServiceUuid}" />
+                        <TextBox Text="{Binding SelectedNode.BleInputServiceUuid}" />
                         <TextBlock Text="Notify characteristic UUID" FontWeight="SemiBold" />
-                        <TextBox Text="{Binding SelectedNode.BleInputTSNotifyCharacteristicUuid}" />
+                        <TextBox Text="{Binding SelectedNode.BleInputNotifyCharacteristicUuid}" />
                         <Button Content="Reset Nordic UUIDs"
-                                Command="{Binding SelectedNode.BleInputTSResetNordicUuidsCommand}" />
+                                Command="{Binding SelectedNode.BleInputResetUuidsCommand}" />
                         <TextBlock Text="Channel count" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsBleChannelCountVisible}" />
                         <NumericUpDown Minimum="1"
                                        Maximum="16"
                                        Increment="1"
-                                   Value="{Binding SelectedNode.BleInputTSChannelCount}"
+                                   Value="{Binding SelectedNode.BleInputChannelCount}"
                                    IsVisible="{Binding SelectedNode.IsBleChannelCountVisible}" />
                         <StackPanel Spacing="5" IsVisible="{Binding SelectedNode.IsBleInputFSNode}">
                             <TextBlock Text="{x:Static resources:BleInputFSStrings.Format}" FontWeight="SemiBold" />
                             <ComboBox ItemsSource="{Binding SelectedNode.BleInputFSFormats}"
-                                      SelectedItem="{Binding SelectedNode.BleInputFSFormat}"
+                                      SelectedItem="{Binding SelectedNode.BleInputFormat}"
                                       AutomationProperties.Name="{x:Static resources:BleInputFSStrings.Format}" />
                             <TextBlock Text="{x:Static resources:BleInputFSStrings.SampleRate}" FontWeight="SemiBold" />
                             <NumericUpDown Minimum="1" Maximum="1000000" Increment="1"
-                                           Value="{Binding SelectedNode.BleInputFSSampleRateHertz}"
+                                           Value="{Binding SelectedNode.BleInputSampleRateHertz}"
                                            AutomationProperties.Name="{x:Static resources:BleInputFSStrings.SampleRate}" />
                             <StackPanel Spacing="5" IsVisible="{Binding SelectedNode.IsBleInputFSBinary}">
                                 <TextBlock Text="{x:Static resources:BleInputFSStrings.NumericType}" FontWeight="SemiBold" />
                                 <ComboBox ItemsSource="{Binding SelectedNode.BleInputFSNumericTypes}"
-                                          SelectedItem="{Binding SelectedNode.BleInputFSNumericType}"
+                                          SelectedItem="{Binding SelectedNode.BleInputNumericType}"
                                           AutomationProperties.Name="{x:Static resources:BleInputFSStrings.NumericType}" />
                                 <TextBlock Text="{x:Static resources:BleInputFSStrings.ByteOrder}" FontWeight="SemiBold" />
                                 <ComboBox ItemsSource="{Binding SelectedNode.BleInputFSByteOrders}"
-                                          SelectedItem="{Binding SelectedNode.BleInputFSByteOrder}"
+                                          SelectedItem="{Binding SelectedNode.BleInputByteOrder}"
                                           AutomationProperties.Name="{x:Static resources:BleInputFSStrings.ByteOrder}" />
                             </StackPanel>
                         </StackPanel>
@@ -813,7 +878,7 @@
                         <NumericUpDown Minimum="1"
                                        Maximum="600000"
                                        Increment="500"
-                                       Value="{Binding SelectedNode.BleInputTSTimeoutMilliseconds}" />
+                                       Value="{Binding SelectedNode.BleInputTimeoutMilliseconds}" />
                     </StackPanel>
                     <TextBlock Grid.Row="12" Text="CSV Output settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsCsvOutputNode}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsCsvOutputNode}">
@@ -833,6 +898,82 @@
                         <NumericUpDown Minimum="1"
                                        Increment="10"
                                        Value="{Binding SelectedNode.CsvOutputSpanMilliseconds}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="12"
+                               Text="{x:Static resources:ImageFileOutputStrings.SettingsHeading}"
+                               FontWeight="SemiBold"
+                               IsVisible="{Binding SelectedNode.IsImageFileOutputNode}" />
+                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsImageFileOutputNode}">
+                        <TextBlock Text="{x:Static resources:ImageFileOutputStrings.FilePath}" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding SelectedNode.ImageFileOutputFilePath}"
+                                 PlaceholderText="{x:Static resources:ImageFileOutputStrings.FilePathPlaceholder}"
+                                 AutomationProperties.Name="{x:Static resources:ImageFileOutputStrings.FilePath}" />
+                        <TextBlock Text="{x:Static resources:ImageFileOutputStrings.FilePathHint}"
+                                   Foreground="#526071"
+                                   FontSize="10" />
+                        <TextBlock Text="{x:Static resources:ImageFileOutputStrings.WriteMode}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.ImageFileOutputWriteModes}"
+                                  SelectedItem="{Binding SelectedNode.ImageFileOutputWriteModeName}"
+                                  AutomationProperties.Name="{x:Static resources:ImageFileOutputStrings.WriteMode}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="12"
+                               Text="{x:Static resources:MovieFileOutputStrings.SettingsHeading}"
+                               FontWeight="SemiBold"
+                               IsVisible="{Binding SelectedNode.IsMovieFileOutputNode}" />
+                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsMovieFileOutputNode}">
+                        <TextBlock Text="{x:Static resources:MovieFileOutputStrings.FilePath}" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding SelectedNode.MovieFileOutputFilePath}"
+                                 PlaceholderText="{x:Static resources:MovieFileOutputStrings.FilePathPlaceholder}"
+                                 AutomationProperties.Name="{x:Static resources:MovieFileOutputStrings.FilePath}" />
+                        <TextBlock Text="{x:Static resources:MovieFileOutputStrings.FramesPerSecond}" FontWeight="SemiBold" />
+                        <NumericUpDown Minimum="0.1"
+                                       Maximum="240"
+                                       Increment="1"
+                                       Value="{Binding SelectedNode.MovieFileOutputFramesPerSecond}"
+                                       AutomationProperties.Name="{x:Static resources:MovieFileOutputStrings.FramesPerSecond}" />
+                        <TextBlock Text="{x:Static resources:MovieFileOutputStrings.FourCc}" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding SelectedNode.MovieFileOutputFourCc}"
+                                 MaxLength="4"
+                                 AutomationProperties.Name="{x:Static resources:MovieFileOutputStrings.FourCc}" />
+                        <CheckBox Content="{x:Static resources:MovieFileOutputStrings.StartOnFlowStart}"
+                                  IsChecked="{Binding SelectedNode.MovieFileOutputStartOnFlowStart}" />
+                        <CheckBox Content="{x:Static resources:MovieFileOutputStrings.OverwriteExisting}"
+                                  IsChecked="{Binding SelectedNode.MovieFileOutputOverwriteExisting}" />
+                        <TextBlock Text="{x:Static resources:MovieFileOutputStrings.PayloadHint}"
+                                   Foreground="#526071"
+                                   FontSize="10"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="12"
+                               Text="{x:Static resources:ImageOutputStrings.SettingsHeading}"
+                               FontWeight="SemiBold"
+                               IsVisible="{Binding SelectedNode.IsImageOutputNode}" />
+                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsImageOutputNode}">
+                        <TextBlock Text="{x:Static resources:ImageOutputStrings.WindowName}" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding SelectedNode.ImageOutputWindowName}"
+                                 AutomationProperties.Name="{x:Static resources:ImageOutputStrings.WindowName}" />
+                        <TextBlock Text="{x:Static resources:ImageOutputStrings.AutomaticWindowNameHint}"
+                                   Foreground="#526071"
+                                   FontSize="10" />
+                        <TextBlock Text="{x:Static resources:ImageOutputStrings.WindowMode}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.ImageOutputWindowModes}"
+                                  SelectedItem="{Binding SelectedNode.ImageOutputWindowMode}"
+                                  AutomationProperties.Name="{x:Static resources:ImageOutputStrings.WindowMode}" />
+                        <StackPanel Spacing="5" IsVisible="{Binding SelectedNode.IsImageOutputNormalWindow}">
+                            <TextBlock Text="{x:Static resources:ImageOutputStrings.WindowWidth}" FontWeight="SemiBold" />
+                            <NumericUpDown Minimum="1"
+                                           Maximum="8192"
+                                           Value="{Binding SelectedNode.ImageOutputWindowWidth}"
+                                           AutomationProperties.Name="{x:Static resources:ImageOutputStrings.WindowWidth}" />
+                            <TextBlock Text="{x:Static resources:ImageOutputStrings.WindowHeight}" FontWeight="SemiBold" />
+                            <NumericUpDown Minimum="1"
+                                           Maximum="8192"
+                                           Value="{Binding SelectedNode.ImageOutputWindowHeight}"
+                                           AutomationProperties.Name="{x:Static resources:ImageOutputStrings.WindowHeight}" />
+                        </StackPanel>
+                        <TextBlock Text="{x:Static resources:ImageOutputStrings.NormalModeSizeHint}"
+                                   Foreground="#526071"
+                                   FontSize="10" />
                     </StackPanel>
                     <TextBlock Grid.Row="12" Text="StreamChartVector settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsStreamChartVectorNode}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsStreamChartVectorNode}">

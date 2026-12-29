@@ -1,7 +1,5 @@
 ﻿using DataProcesses.Nodes.BuiltIn.Blocks.BreathImage;
-using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
-using DataProcesses.Nodes.BuiltIn.Blocks.BleInputFS;
-using DataProcesses.Nodes.BuiltIn.Blocks.BleInputVector;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.CdTimeResolvedMethodTS;
@@ -29,7 +27,9 @@ using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartVector;
-using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputTS;
@@ -52,9 +52,7 @@ public sealed class BuiltInNodePlugin : INodePlugin
         new CsvInputNodeFactory(),
         new SerialInputTSNodeFactory(),
         new SerialInputVectorNodeFactory(),
-        new BleInputTSNodeFactory(),
-        new BleInputFSNodeFactory(),
-        new BleInputVectorNodeFactory(),
+        new BleInputNodeFactory(),
         new CameraInputImageNodeFactory(),
         new MovieInputImageNodeFactory(),
         new UVCameraInputImageNodeFactory(),
@@ -85,7 +83,9 @@ public sealed class BuiltInNodePlugin : INodePlugin
         new StreamChartVectorNodeFactory(),
         new StreamChartTSNodeFactory(),
         new StreamChartFSNodeFactory(),
-        new StreamOutputImageNodeFactory(),
+        new ImageOutputNodeFactory(),
+        new ImageFileOutputNodeFactory(),
+        new MovieFileOutputNodeFactory(),
         new PythonOutputNodeFactory(),
         new PayloadOutputNodeFactory(),
         new CsvOutputNodeFactory(),
@@ -99,11 +99,14 @@ public sealed class BuiltInNodePlugin : INodePlugin
         {
             [HeartRateTSBlock.LegacyTypeId] = HeartRateTSBlock.TypeId,
             [HeartRateImageBlock.LegacyTypeId] = HeartRateImageBlock.TypeId,
+            [BleInputBlock.LegacyTimeSeriesTypeId] = BleInputBlock.TypeId,
+            [BleInputBlock.LegacyFixedRateTypeId] = BleInputBlock.TypeId,
+            [BleInputBlock.LegacyVectorTypeId] = BleInputBlock.TypeId,
         };
 
     public string Id => "dataprocesses.built-in";
 
-    public string Version => "0.1.0";
+    public string Version => "0.4.0";
 
     public IReadOnlyCollection<INodeFactory> NodeFactories => Factories;
 }

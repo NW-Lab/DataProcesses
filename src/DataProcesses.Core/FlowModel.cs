@@ -103,6 +103,7 @@ public static class FlowValidator
         }
 
         var validConnectionEdges = new List<(string SourceNodeId, string TargetNodeId)>();
+        var resolvedOutputSchemas = new Dictionary<(string NodeId, string PortId), PortDataSchema>();
 
         foreach (var connection in document.Connections)
         {
@@ -160,7 +161,7 @@ public static class FlowValidator
 
             if (!ConnectionValidator.CanConnect(sourcePort, targetPort)
                 || connection.DataKind != sourcePort.DataKind
-                || !IsConnectionSchemaCompatible(connection.DataSchema, sourcePort.DataSchema))
+                || !IsConnectionSchemaCompatible(connection.DataSchema, sourcePort, targetPort))
             {
                 issues.Add(new FlowValidationIssue(
                     FlowValidationSeverity.Error,
@@ -169,6 +170,24 @@ public static class FlowValidator
                     connection.TargetNodeId,
                     connection));
                 continue;
+            }
+
+            if (sourcePort.SupportedDataSchemas is { Count: > 0 })
+            {
+                var outputKey = (connection.SourceNodeId, connection.SourcePortId);
+                if (resolvedOutputSchemas.TryGetValue(outputKey, out var existingSchema)
+                    && existingSchema != connection.DataSchema)
+                {
+                    issues.Add(new FlowValidationIssue(
+                        FlowValidationSeverity.Error,
+                        FlowValidationIssueCode.IncompatiblePorts,
+                        $"Output '{connection.SourceNodeId}.{connection.SourcePortId}' cannot fan out to multiple data schemas.",
+                        connection.SourceNodeId,
+                        connection));
+                    continue;
+                }
+
+                resolvedOutputSchemas[outputKey] = connection.DataSchema;
             }
 
             validConnectionEdges.Add((connection.SourceNodeId, connection.TargetNodeId));
@@ -180,26 +199,40 @@ public static class FlowValidator
         return new FlowValidationResult(issues);
     }
 
-    private static bool IsConnectionSchemaCompatible(PortDataSchema connectionSchema, PortDataSchema sourceSchema)
+    private static bool IsConnectionSchemaCompatible(
+        PortDataSchema connectionSchema,
+        PortDefinition sourcePort,
+        PortDefinition targetPort)
     {
+        if (sourcePort.SupportedDataSchemas is { Count: > 0 } supportedSchemas)
+        {
+            return connectionSchema != PortDataSchema.Unspecified
+                && supportedSchemas.Contains(connectionSchema)
+                && (targetPort.DataSchema == PortDataSchema.Unspecified
+                    || targetPort.DataSchema == connectionSchema);
+        }
+
         if (connectionSchema == PortDataSchema.Unspecified)
         {
             // Backward compatibility with existing flow files.
             return true;
         }
 
-        if (sourceSchema == PortDataSchema.Unspecified)
+        if (sourcePort.DataSchema == PortDataSchema.Unspecified)
         {
             return true;
         }
 
-        if (connectionSchema == PortDataSchema.TimeSeries1D && sourceSchema == PortDataSchema.FixedRateTimeSeries1D)
+        if (connectionSchema == PortDataSchema.TimeSeries1D
+            && sourcePort.DataSchema == PortDataSchema.FixedRateTimeSeries1D)
         {
             // Flows saved before ADR 0005 recorded FS source ports as TimeSeries1D.
             return true;
         }
 
-        return connectionSchema == sourceSchema;
+        return connectionSchema == sourcePort.DataSchema
+            && (targetPort.DataSchema == PortDataSchema.Unspecified
+                || targetPort.DataSchema == connectionSchema);
     }
 
     private static void AddMissingRequiredInputIssues(
@@ -313,17 +346,25 @@ public static class ConnectionValidator
         return source.Direction == PortDirection.Output
             && target.Direction == PortDirection.Input
             && source.DataKind == target.DataKind
-            && AreSchemasCompatible(source.DataSchema, target.DataSchema);
+            && AreSchemasCompatible(source, target);
     }
 
-    private static bool AreSchemasCompatible(PortDataSchema source, PortDataSchema target)
+    private static bool AreSchemasCompatible(PortDefinition source, PortDefinition target)
     {
-        if (source == PortDataSchema.Unspecified || target == PortDataSchema.Unspecified)
+        if (source.SupportedDataSchemas is { Count: > 0 } supportedSchemas)
+        {
+            return target.DataSchema != PortDataSchema.Unspecified
+                ? supportedSchemas.Contains(target.DataSchema)
+                : supportedSchemas.Count == 1;
+        }
+
+        if (source.DataSchema == PortDataSchema.Unspecified
+            || target.DataSchema == PortDataSchema.Unspecified)
         {
             // Keep existing flows compatible: unspecified means "family-level only".
             return true;
         }
 
-        return source == target;
+        return source.DataSchema == target.DataSchema;
     }
 }

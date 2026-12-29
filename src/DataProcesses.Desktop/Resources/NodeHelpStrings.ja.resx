@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Description" xml:space="preserve"><value>説明</value></data>
+  <data name="InformationAccessibleName" xml:space="preserve"><value>{0}の情報</value></data>
+  <data name="Inputs" xml:space="preserve"><value>入力</value></data>
+  <data name="Outputs" xml:space="preserve"><value>出力</value></data>
+  <data name="NoInputs" xml:space="preserve"><value>入力ポートはありません。</value></data>
+  <data name="NoOutputs" xml:space="preserve"><value>出力ポートはありません。</value></data>
+  <data name="Input" xml:space="preserve"><value>入力</value></data>
+  <data name="Output" xml:space="preserve"><value>出力</value></data>
+  <data name="FastStream" xml:space="preserve"><value>Fast Stream</value></data>
+  <data name="JsonMessage" xml:space="preserve"><value>JSON Message</value></data>
+  <data name="SchemaUnspecified" xml:space="preserve"><value>データファミリーのみ指定され、詳細スキーマは未指定です。</value></data>
+  <data name="SchemaTimeSeries" xml:space="preserve"><value>送信元時刻または公称周期を持つ数値サンプルです。サンプルレートは任意です。</value></data>
+  <data name="SchemaFixedRateTimeSeries" xml:space="preserve"><value>整数の固定レートでサンプリングされた数値です。各フレームにサンプルレートが必要です。</value></data>
+  <data name="SchemaSpectrum" xml:space="preserve"><value>片側の周波数領域マグニチュードです。</value></data>
+  <data name="SchemaNumericVector" xml:space="preserve"><value>名前付きの1次元数値ベクトルです。</value></data>
+  <data name="SchemaNumericMatrix" xml:space="preserve"><value>2次元数値行列です。</value></data>
+  <data name="SchemaImage" xml:space="preserve"><value>寸法、ピクセル形式、画像データを含む画像フレームです。</value></data>
+  <data name="SchemaJsonEnvelope" xml:space="preserve"><value>topic、payload、timestamp、任意のcorrelationIdを持つJSON Messageです。</value></data>
+  <data name="SelectedByInput" xml:space="preserve"><value>接続先の入力ポートがスキーマを選択します</value></data>
+  <data name="CameraDescription" xml:space="preserve"><value>ローカルカメラまたは動画からRGB24フレームを取得し、JSON制御を受けて状態をJSONで出力します。</value></data>
+  <data name="CameraControlPort" xml:space="preserve"><value>payload.Trigger=trueで現在のモードから1フレーム取得します。payload.modeはCamera|Movie、payload.playはPlay|Stop、payload.commandはgetCameraInfo|setCameraNoを指定します。setCameraNoには整数のpayload.cameraNoが必要です。payload.autoGainとpayload.WBはOn|Off、payload.whiteBalanceTemperatureは2000-10000 Kです。未認識フィールドは無視し、認識する制御の不正値はエラーになります。</value></data>
+  <data name="CameraStatusPort" xml:space="preserve"><value>現在のpayload.isMode（Camera|Movie）、payload.isPlay（boolean）、payload.cameraNo、設定されたpayload.width/heightとpayload.fps、要求中のpayload.autoGain、payload.WB、payload.whiteBalanceTemperatureを出力します。制御状態の変更時とgetCameraInfoで出力します。</value></data>
+  <data name="CameraImagePort" xml:space="preserve"><value>選択されたカメラまたは動画からのRGB24 ImageFrameです。寸法はソースから実際に返された値です。</value></data>
+  <data name="ImageOutputDescription" xml:space="preserve"><value>ImageFrameをOpenCV HighGUIウィンドウに表示し、Dashboardにもプレビューを表示します。</value></data>
+  <data name="ImageOutputImagePort" xml:space="preserve"><value>必須入力です。インターリーブ形式のGray8、RGB24、RGBA32画像を受け取り、OpenCV imshowで表示します。RGB系のチャンネル順は表示用に変換します。</value></data>
+  <data name="ImageOutputPayloadPort" xml:space="preserve"><value>任意のJSON Messageオブジェクトです。windowName、windowMode（AutoSizeまたはNormal）、windowWidth、windowHeightを更新します。設定は次の画像から反映され、幅と高さはNormalモードで使用します。</value></data>
+  <data name="ImageFileOutputDescription" xml:space="preserve"><value>OpenCV imwriteで画像フレームをファイルに保存します。連番保存または1ファイルへの繰り返し上書きを選択できます。</value></data>
+  <data name="ImageFileOutputImagePort" xml:space="preserve"><value>必須入力です。インターリーブ形式のGray8、RGB24、RGBA32 ImageFrameを受け取ります。連番モードは設定パスを基に連番ファイルを作成し、上書きモードは各フレームで指定ファイルを置き換えます。</value></data>
+  <data name="ImageFileOutputPayloadPort" xml:space="preserve"><value>任意のJSON Messageオブジェクトです。filePathに画像拡張子を含む基準パス、writeModeにSequenceまたはOverwriteを指定します。設定は後続フレームに適用されます。</value></data>
+  <data name="MovieFileOutputDescription" xml:space="preserve"><value>OpenCV VideoWriterで画像フレームを動画ファイルに記録します。録画停止時またはFlow停止時にファイルを閉じます。</value></data>
+  <data name="MovieFileOutputImagePort" xml:space="preserve"><value>必須入力です。Gray8、RGB24、RGBA32 ImageFrameを受け取ります。最初のフレームで動画寸法が決まり、後続フレームは同じ寸法である必要があります。</value></data>
+  <data name="MovieFileOutputPayloadPort" xml:space="preserve"><value>任意のJSON Messageオブジェクトです。filePath、framesPerSecond（0より大きく240以下）、fourCc（印字可能な4文字）、overwriteExistingを設定できます。commandはStartまたはStopです。Writerを開いている間は設定を変更できません。</value></data>
+</root>

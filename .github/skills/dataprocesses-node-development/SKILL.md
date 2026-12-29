@@ -21,6 +21,8 @@ For a built-in Block, create `src/DataProcesses.Nodes.BuiltIn/Blocks/<BlockName>
 
 Mirror tests under `tests/DataProcesses.Nodes.BuiltIn.Tests/Blocks/<BlockName>/`. Add the factory explicitly to `BuiltInNodePlugin`. Do not add reflection-based discovery or place implementation files directly in `DataProcesses.Nodes.BuiltIn` without an accepted ADR.
 
+For every new or changed Block, supply a clear Block description and a specific description for every port. Verify both the Node Library tooltip/information button and the placed-node information button show its purpose and exact inputs/outputs. Add localized detailed content to the application's Help view and a matching user-facing page under `docs/`, keep the Block README in sync, and test the contract/help content.
+
 ## Select the data family
 
 Use **Fast Stream** for high-rate numeric time series or spectra. Process typed frames and buffers; do not serialize frames to CSV or JSON inside the graph.

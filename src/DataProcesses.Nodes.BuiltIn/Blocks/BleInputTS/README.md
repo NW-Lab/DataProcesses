@@ -1,4 +1,6 @@
-# BleInputTS Block
+# BLE Input TS runtime adapter
+
+This is an internal adapter reused by the unified [BLE Input Block](../BleInput/README.md); it is not registered as a separate Node Library Block.
 
 BleInputTS receives Arduino-style CSV rows from a BLE GATT notify characteristic and emits them as one multi-channel Fast Stream.
 

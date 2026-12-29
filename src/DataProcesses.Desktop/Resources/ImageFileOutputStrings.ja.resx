@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="SettingsHeading" xml:space="preserve"><value>画像ファイル出力設定</value></data>
+  <data name="FilePath" xml:space="preserve"><value>画像パスと拡張子</value></data>
+  <data name="FilePathHint" xml:space="preserve"><value>連番では image_000001.png、image_000002.png のように保存し、既存ファイルはスキップします。</value></data>
+  <data name="FilePathPlaceholder" xml:space="preserve"><value>C:/data/image.png</value></data>
+  <data name="WriteMode" xml:space="preserve"><value>書き込みモード</value></data>
+  <data name="SequenceMode" xml:space="preserve"><value>連番</value></data>
+  <data name="OverwriteMode" xml:space="preserve"><value>上書き</value></data>
+</root>

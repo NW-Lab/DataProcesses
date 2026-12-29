@@ -3,6 +3,8 @@ using System.Text.Json.Serialization;
 
 using DataProcesses.Core;
 using DataProcesses.Nodes.BuiltIn;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Desktop.Services;
 
@@ -107,7 +109,8 @@ public sealed class ProjectFileService
         {
             var flowPath = Path.Combine(projectDirectory, flowReference.Path);
             var flow = await ReadJsonAsync<FlowDocument>(flowPath, cancellationToken).ConfigureAwait(false);
-            flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(flow, legacyTypeIdAliases));
+            var migratedBleFlow = MigrateLegacyBleInputs(flow);
+            flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(migratedBleFlow, legacyTypeIdAliases));
         }
 
         foreach (var dashboardReference in dashboardReferences)
@@ -118,6 +121,48 @@ public sealed class ProjectFileService
         }
 
         return new LoadedProject(project, flows, dashboards, projectDirectory);
+    }
+
+    private static FlowDocument MigrateLegacyBleInputs(FlowDocument flow)
+    {
+        Dictionary<string, PortDataSchema>? schemaByNodeId = null;
+        NodeInstance[]? migratedNodes = null;
+
+        for (var index = 0; index < flow.Nodes.Count; index++)
+        {
+            var node = flow.Nodes[index];
+            if (!BleInputBlock.LegacyTypeSchemas.TryGetValue(node.TypeId, out var schema))
+            {
+                continue;
+            }
+
+            schemaByNodeId ??= new Dictionary<string, PortDataSchema>(StringComparer.Ordinal);
+            schemaByNodeId.TryAdd(node.Id, schema);
+            migratedNodes ??= [.. flow.Nodes];
+            migratedNodes[index] = node with { TypeId = BleInputBlock.TypeId };
+        }
+
+        if (schemaByNodeId is null || migratedNodes is null)
+        {
+            return flow;
+        }
+
+        var migratedConnections = flow.Connections
+            .Select(connection => schemaByNodeId.TryGetValue(connection.SourceNodeId, out var schema)
+                ? connection with
+                {
+                    SourcePortId = BleInputBlock.DataPortId,
+                    DataKind = PortDataKind.FastStream,
+                    DataSchema = schema,
+                }
+                : connection)
+            .ToArray();
+
+        return flow with
+        {
+            Nodes = migratedNodes,
+            Connections = migratedConnections,
+        };
     }
 
     private static string CreateDashboardFileName(DashboardDocument dashboard)

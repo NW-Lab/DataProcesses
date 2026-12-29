@@ -1,4 +1,6 @@
-# BleInputVector Block
+# BLE Input Vector runtime adapter
+
+This is an internal adapter reused by the unified [BLE Input Block](../BleInput/README.md); it is not registered as a separate Node Library Block.
 
 BleInputVector receives Arduino-style IMU CSV rows from a BLE GATT notify characteristic and emits each timestamped `x,y,z` sample as one numeric vector.
 

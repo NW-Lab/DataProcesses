@@ -70,6 +70,10 @@ DataProcessesは、計測データや時系列データを、視覚的なノー�
 
 ノードパレットは、各Blockの`NodeType`でグループ化します。初期グループは`INPUT`、`Basic Process`、`OUTPUT`の三種類とし、将来のBlock追加に合わせて種類を増やせるようにします。Blockの用途説明や互換性のための既存カテゴリ文字列は保持できますが、パレットの主要な整理軸には使用しません。
 
+パレットにデータ系統・スキーマによる絞り込みは設けず、各Blockの入力・出力ポート表示で対応データを確認します。パレット項目とキャンバス上のBlockには情報ボタンを置き、Blockの説明と各入力・出力ポートのデータ系統、詳細スキーマ、用途を表示します。接続先の入力ポートが許容するスキーマに応じて、柔軟な出力ポートのスキーマを選択します。Fast StreamのTS、FS、Vectorなどの型安全性と接続検証は維持します。
+
+BLE Inputは一つのBlockとして表示し、受信側の入力スキーマに合わせてTS、FS、またはNumeric Vectorの通知処理を選択します。Flow自体をデータ系統別に分類・表示することはしません。
+
 複数フローはタブまたはプロジェクトツリーで切り替えます。MVPでは、利用者が同時に編集できるのは一つのアクティブフローとし、複数フローの並列実行は将来機能にします。
 
 ### 4.2 ダッシュボードの構造
@@ -100,7 +104,9 @@ Node-REDは、パレットへノードを追加することを主要な拡張方
 | FFT_FS | `Basic Process` | `FastStreamFrame` | `SpectrumFrame` | Fast StreamのSampleRateHertzを使い、チャンネルごとの片側振幅スペクトルと正確な周波数分解能を出力する。 | FFTサイズ、窓関数、オーバーラップの設定。 |
 | Stream Output | `OUTPUT` | `FastStreamFrame` | なし | 最新フレームからチャンネルごとに最大512点へ間引いたデバッグ用スナップショットを保持する。 | Payload Outputとの役割分離、ダッシュボード描画、表示時間幅、Y軸、色、更新頻度。 |
 | Numeric Vector Output | `Debug` | `NumericVectorFrame` | なし | 1次元ベクトルを受信し、表示用に保持する。上限内はゼロコピーで保持する。 | ベクトル可視化、統計表示、ピーク注釈。 |
-| Image Output | `Debug` | `ImageFrame` | なし | 2次元画像を受信し、表示用プレビューを保持する。上限超過時のみ切り詰める。 | 画像プレビュー、ヒートマップ、ROI表示。 |
+| Image Output | `OUTPUT` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | 2次元画像をOpenCV `imshow`ウィンドウに表示し、Dashboard用プレビューを保持する。ウィンドウ名、モード、Normalモード時のサイズはInspectorまたはPayloadで設定できる。 | 画像プレビュー、ヒートマップ、ROI表示。 |
+| Image File Output | `Output` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | OpenCV `imwrite`で画像を連番保存するか、明示設定により単一ファイルへ上書き保存する。パスと書き込みモードはInspectorまたはPayloadで設定する。 | 対応画像形式はOpenCVビルドに依存する。 |
+| Movie File Output | `Output` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | OpenCV `VideoWriter`で動画を記録する。InspectorでFlow開始時の自動開始を選択でき、PayloadのStart/Stopでも制御できる。 | コーデック／コンテナ対応はOpenCVビルドに依存し、録画中のフレーム寸法変更は不可。 |
 | Python Output | `OUTPUT` | `FastStreamFrame`またはPayload（内部契約名: JSON Message） | Payload（内部契約名: JSON Message）による状態 | 入力系統を検証し、受信記録と`deferred`状態メッセージを出力する。Pythonプロセスは起動しない。 | 実行環境、スクリプト、タイムアウト、送信方式、Pythonワーカーとの実通信。 |
 | CSV Output | `Output` | `FastStreamFrame` | なし | Fast Stream入力をCSVファイルへ追記/新規保存する。 | ローテーション、時刻形式、複数バインディング制御。 |
 
@@ -229,6 +235,8 @@ JSON系統は、Node-REDに近い `payload` 中心のメッセージモデルと
 | 将来の制御専用ポート | 紫系 | 三角形 | `C` |
 
 入力ポートはブロック左側、出力ポートは右側に配置します。マウスオーバー時には、ポート名、データ系統、詳細スキーマ、単位をツールチップ表示します。接続線もポート種別と同じ色・線種を使用し、Fast Streamは青い実線、Payloadはオレンジの破線とします。色だけに依存しないよう、ラベルと線種も必ず併用します。
+
+Blockの情報ボタンはキーボードからも操作でき、説明と入出力ポートの詳細を確認できます。
 
 接続時には系統と詳細スキーマを検査し、Fast StreamとPayloadの直接接続は拒否します。詳細スキーマは、双方が`Unspecified`以外を宣言している場合に完全一致が必要です。両者を変換する場合は、`Stream to Payload`や`Payload to Stream`など、変換内容が明示された専用ブロックを使用します。
 

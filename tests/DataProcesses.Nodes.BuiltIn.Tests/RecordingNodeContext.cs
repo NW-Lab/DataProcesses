@@ -2,13 +2,21 @@ using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Nodes.BuiltIn.Tests;
 
-internal sealed class RecordingNodeContext : INodeContext
+internal sealed class RecordingNodeContext : IOutputSchemaAwareNodeContext
 {
     private readonly List<EmittedPacket> _emittedPackets = [];
 
     public string NodeId { get; init; } = "test-node";
 
+    public PortDataSchema ResolvedOutputSchema { get; init; } = PortDataSchema.TimeSeries1D;
+
     public IReadOnlyList<EmittedPacket> EmittedPackets => _emittedPackets;
+
+    public PortDataSchema GetResolvedOutputSchema(string outputPortId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(outputPortId);
+        return ResolvedOutputSchema;
+    }
 
     public ValueTask EmitAsync(
         string outputPortId,

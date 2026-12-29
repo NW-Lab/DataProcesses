@@ -1,0 +1,194 @@
+using System.Globalization;
+using System.Resources;
+using System.Text;
+
+using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
+using DataProcesses.Plugin.Abstractions;
+
+namespace DataProcesses.Desktop.ViewModels;
+
+internal static class NodeHelpText
+{
+    private static readonly ResourceManager Strings = new(
+        "DataProcesses.Desktop.Resources.NodeHelpStrings",
+        typeof(NodeHelpText).Assembly);
+
+    public static string Create(NodeDefinition definition)
+    {
+        ArgumentNullException.ThrowIfNull(definition);
+
+        var text = new StringBuilder();
+        var description = definition.TypeId switch
+        {
+            CameraInputImageBlock.TypeId => Get("CameraDescription"),
+            ImageOutputBlock.TypeId => Get("ImageOutputDescription"),
+            ImageFileOutputBlock.TypeId => Get("ImageFileOutputDescription"),
+            MovieFileOutputBlock.TypeId => Get("MovieFileOutputDescription"),
+            _ => string.IsNullOrWhiteSpace(definition.Description)
+                ? definition.Subtitle
+                : definition.Description,
+        };
+        text.Append(Get("Description")).Append(": ")
+            .AppendLine(string.IsNullOrWhiteSpace(description)
+                ? $"{definition.DisplayName} ({definition.Category})."
+                : description);
+
+        AppendPorts(text, definition, PortDirection.Input, Get("Inputs"), Get("NoInputs"));
+        AppendPorts(text, definition, PortDirection.Output, Get("Outputs"), Get("NoOutputs"));
+        return text.ToString().TrimEnd();
+    }
+
+    public static string CreateAccessibleName(string title)
+    {
+        return string.Format(
+            CultureInfo.CurrentUICulture,
+            Get("InformationAccessibleName"),
+            title);
+    }
+
+    private static void AppendPorts(
+        StringBuilder text,
+        NodeDefinition definition,
+        PortDirection direction,
+        string heading,
+        string emptyText)
+    {
+        text.AppendLine().Append(heading).AppendLine(":");
+        var hasPorts = false;
+        foreach (var port in definition.Ports)
+        {
+            if (port.Direction != direction)
+            {
+                continue;
+            }
+
+            hasPorts = true;
+            text.Append("- ").Append(port.DisplayName).Append(" (")
+                .Append(port.DataKind == PortDataKind.FastStream ? Get("FastStream") : Get("JsonMessage"))
+                .Append(", ").Append(GetSchemaLabel(port)).Append("): ")
+                .AppendLine(GetPortDescription(definition, port));
+        }
+
+        if (!hasPorts)
+        {
+            text.Append("- ").AppendLine(emptyText);
+        }
+    }
+
+    private static string GetPortDescription(NodeDefinition definition, PortDefinition port)
+    {
+        if (definition.TypeId == CameraInputImageBlock.TypeId)
+        {
+            var cameraKey = port.Id switch
+            {
+                CameraInputImageBlock.TriggerInputPortId => "CameraControlPort",
+                CameraInputImageBlock.StatusOutputPortId => "CameraStatusPort",
+                CameraInputImageBlock.ImageOutputPortId => "CameraImagePort",
+                _ => null,
+            };
+            if (cameraKey is not null)
+            {
+                return Get(cameraKey);
+            }
+        }
+
+        if (definition.TypeId == ImageOutputBlock.TypeId)
+        {
+            var imageOutputKey = port.Id switch
+            {
+                ImageOutputBlock.InputPortId => "ImageOutputImagePort",
+                ImageOutputBlock.PayloadInputPortId => "ImageOutputPayloadPort",
+                _ => null,
+            };
+            if (imageOutputKey is not null)
+            {
+                return Get(imageOutputKey);
+            }
+        }
+
+        if (definition.TypeId == ImageFileOutputBlock.TypeId)
+        {
+            var imageFileOutputKey = port.Id switch
+            {
+                ImageFileOutputBlock.ImageInputPortId => "ImageFileOutputImagePort",
+                ImageFileOutputBlock.PayloadInputPortId => "ImageFileOutputPayloadPort",
+                _ => null,
+            };
+            if (imageFileOutputKey is not null)
+            {
+                return Get(imageFileOutputKey);
+            }
+        }
+
+        if (definition.TypeId == MovieFileOutputBlock.TypeId)
+        {
+            var movieFileOutputKey = port.Id switch
+            {
+                MovieFileOutputBlock.ImageInputPortId => "MovieFileOutputImagePort",
+                MovieFileOutputBlock.PayloadInputPortId => "MovieFileOutputPayloadPort",
+                _ => null,
+            };
+            if (movieFileOutputKey is not null)
+            {
+                return Get(movieFileOutputKey);
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(port.Description))
+        {
+            return port.Description;
+        }
+
+        if (port.SupportedDataSchemas is { Count: > 0 } supportedSchemas)
+        {
+            var supported = string.Join(", ", supportedSchemas.Select(GetSchemaBadge));
+            return $"{Get("SelectedByInput")}: {supported}.";
+        }
+
+        var key = port.DataSchema switch
+        {
+            PortDataSchema.TimeSeries1D => "SchemaTimeSeries",
+            PortDataSchema.FixedRateTimeSeries1D => "SchemaFixedRateTimeSeries",
+            PortDataSchema.Spectrum1D => "SchemaSpectrum",
+            PortDataSchema.NumericVector1D => "SchemaNumericVector",
+            PortDataSchema.NumericMatrix2D => "SchemaNumericMatrix",
+            PortDataSchema.Image2D => "SchemaImage",
+            PortDataSchema.JsonEnvelope => "SchemaJsonEnvelope",
+            _ => "SchemaUnspecified",
+        };
+        return Get(key);
+    }
+
+    private static string GetSchemaLabel(PortDefinition port)
+    {
+        if (port.SupportedDataSchemas is { Count: > 0 } supportedSchemas)
+        {
+            return string.Join("/", supportedSchemas.Select(GetSchemaBadge));
+        }
+
+        return GetSchemaBadge(port.DataSchema);
+    }
+
+    private static string GetSchemaBadge(PortDataSchema schema)
+    {
+        return schema switch
+        {
+            PortDataSchema.TimeSeries1D => "TS",
+            PortDataSchema.FixedRateTimeSeries1D => "FS",
+            PortDataSchema.Spectrum1D or PortDataSchema.NumericVector1D or PortDataSchema.NumericMatrix2D => "VEC",
+            PortDataSchema.Image2D => "IMG",
+            PortDataSchema.JsonEnvelope => "JSON",
+            _ => "Unspecified",
+        };
+    }
+
+    private static string Get(string key)
+    {
+        return Strings.GetString(key, CultureInfo.CurrentUICulture)
+            ?? Strings.GetString(key, CultureInfo.InvariantCulture)
+            ?? key;
+    }
+}

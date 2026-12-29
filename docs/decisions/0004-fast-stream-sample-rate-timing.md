@@ -15,7 +15,7 @@ For example, a 44.1 kHz stream sets `SampleRateHertz` to `44100`; the timestamp 
 
 The Flow Editor exposes `FS` as a palette filter for all Fast Stream ports. Existing detailed schemas and the ST CSV/serial input shape remain unchanged.
 
-> **Note:** ADR 0005 introduces the `FixedRateTimeSeries1D` (FS) schema, separates it from `TimeSeries1D` (TS), and redefines the `FS` palette filter to match only that schema.
+> **Note:** ADR 0005 introduces the `FixedRateTimeSeries1D` (FS) schema, separates it from `TimeSeries1D` (TS), and redefines the `FS` palette filter to match only that schema. ADR 0006 later removes palette schema filters in favor of target-selected flexible output schemas.
 
 ## Compatibility
 

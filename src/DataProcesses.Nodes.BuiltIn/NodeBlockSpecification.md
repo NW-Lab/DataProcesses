@@ -39,7 +39,9 @@ Fast Stream currently includes these concrete packet contracts:
 5. `ImageFrame` for interleaved image bytes (HxWxC).
 
 If both ports declare non-`Unspecified` schemas, those schemas must match exactly. When one side uses
-`Unspecified`, the connection is treated as schema-compatible for migration and adapter scenarios.
+`Unspecified`, the connection is treated as schema-compatible for migration and adapter scenarios. An output may
+declare multiple supported schemas; its connected input selects one of them, and all connections from that output
+must use the same schema.
 
 ## Placed Block settings
 
@@ -58,12 +60,15 @@ Block-specific settings are stored as JSON and are interpreted by the Block. Set
 
 ## Block presentation
 
-Each Block definition may provide a title, subtitle, and icon path. The title and subtitle describe the Block type in the Node Library. They are definition metadata, not per-instance settings.
+Each Block definition may provide a title, subtitle, description, and icon path. The title and subtitle describe the
+Block type in the Node Library. The description and port descriptions are available from the information button on
+the Node Library entry and placed canvas Block. They are definition metadata, not per-instance settings.
 
 | Field | Display rule |
 |---|---|
 | Title | Shown in the Node Library. Used as the default placed-Block name when a Block is added to the canvas. |
 | Subtitle | Shown only in the Node Library. Do not show it on placed canvas Blocks. |
+| Description | Shown in the Block information help with port family, schema, and port descriptions. |
 | Icon | Shown in the Node Library and on placed canvas Blocks. |
 
 Icon source files should be PNG images named `icon.png` in the Block directory. Use a 64 x 64 pixel source image. The Flow Editor should render it at 32 x 32 pixels in the Node Library and 28 x 28 pixels on placed canvas Blocks.
@@ -82,7 +87,9 @@ The Dashboard toolbar exposes an app-wide FPS limit with presets `1, 5, 10, 15, 
 ## Ports
 A Block may define multiple Fast Stream inputs, multiple Payload inputs, multiple Fast Stream outputs, and multiple Payload outputs. Each port has a stable ID, display name, direction, data family, required/optional flag, and a documented payload or frame schema.
 
-Port IDs are stable compatibility identifiers. Do not reuse the same ID for different meanings. Prefer distinct IDs for input and output ports, such as `payload-in` and `payload-out`, even when both are Payload ports.
+Port IDs are stable compatibility identifiers. Do not reuse the same ID for different meanings. Prefer distinct IDs for input and output ports, such as `payload-in` and `payload-out`, even when both are Payload ports. Port descriptions should explain the data or role beyond the port name where needed.
+
+The Node Library has no data-family or detailed-schema filters. Its `NodeType` groups remain the primary organization; port badges and Block information explain data compatibility.
 
 ## Data families
 
@@ -121,6 +128,8 @@ Block documentation must define the expected `payload` object fields, required f
 
 By default, Blocks that accept Payload input should be able to pass the incoming `JsonMessage` through to a Payload output when that behavior is appropriate for the Block. This must be configurable per Block, either in code or in Block settings. A Block README must state whether Payload pass-through is enabled and how to change it.
 
+Image and movie file output Blocks keep image samples on the typed `Image2D` Fast Stream path. Use the `Image File Output` Block for image sequences or a deliberately overwritten single image. Use `Movie File Output` with a stable frame size and a configured OpenCV codec for video recording; use its JSON Message Payload port for runtime settings and Start/Stop commands. See ADR 0009.
+
 ## Visual rules
 
 Fast Stream and Payload must be distinguishable without relying only on color.
@@ -128,15 +137,17 @@ Fast Stream and Payload must be distinguishable without relying only on color.
 | Family | Port color | Port shape | Label | Connection line |
 |---|---|---|---|---|
 | Fast Stream | Blue | Circle | `S` | Solid |
-| Payload | Red | Circle | `P` | Dashed |
+| JSON Message (user-facing Payload) | Orange | Diamond | `J` | Dashed |
 
 Tooltips should include the port name, direction, data family, and schema summary when available.
+
+Each Node Library item and placed canvas Block has an information button. It is keyboard accessible and displays the Block description plus each input and output's data family, detailed schema, and description.
 
 ## Connection rules
 
 Connections are directed from an output port to an input port. Fast Stream ports can connect only to Fast Stream ports. Payload ports can connect only to Payload ports.
 
-One output may fan out to multiple input ports on multiple downstream Blocks. The runtime delivers each emitted packet to every matching outgoing connection.
+One output may fan out to multiple input ports on multiple downstream Blocks. A flexible output may fan out only when every connection selects the same supported schema. The runtime delivers each emitted packet to every matching outgoing connection.
 
 The MVP Flow remains a directed acyclic graph. Cycles are rejected during validation.
 

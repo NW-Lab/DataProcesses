@@ -14,6 +14,7 @@ public sealed class PaletteNodeViewModel : ViewModelBase
         IconImage = NodeIconLoader.Load(Definition.IconPath);
         InputBadges = PalettePortBadgeViewModel.Create(Definition.Ports, PortDirection.Input);
         OutputBadges = PalettePortBadgeViewModel.Create(Definition.Ports, PortDirection.Output);
+        InfoText = NodeHelpText.Create(Definition);
     }
 
     public IReadOnlyList<PalettePortBadgeViewModel> InputBadges { get; }
@@ -26,9 +27,13 @@ public sealed class PaletteNodeViewModel : ViewModelBase
 
     public string PortSummary => $"In: {DescribeBadges(InputBadges)} / Out: {DescribeBadges(OutputBadges)}";
 
-    public string ToolTipText => HasSubtitle ? $"{Title}\n{Subtitle}\n{PortSummary}" : $"{Title}\n{PortSummary}";
+    public string ToolTipText => InfoText;
 
     public string AccessibleName => $"{Title}, {PortSummary}";
+
+    public string InfoText { get; }
+
+    public string InfoAccessibleName => NodeHelpText.CreateAccessibleName(Title);
 
     public INodeFactory Factory { get; }
 

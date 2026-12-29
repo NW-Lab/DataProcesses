@@ -6,6 +6,58 @@ namespace DataProcesses.Engine.Tests;
 
 public sealed class FlowRunnerTests
 {
+    [Theory]
+    [InlineData(PortDataSchema.TimeSeries1D)]
+    [InlineData(PortDataSchema.FixedRateTimeSeries1D)]
+    [InlineData(PortDataSchema.NumericVector1D)]
+    public async Task RunAsync_ResolvesFlexibleOutputSchemaFromConnectedInput(PortDataSchema schema)
+    {
+        var resolvedSchema = PortDataSchema.Unspecified;
+        var sourceDefinition = new NodeDefinition(
+            "flexible-source",
+            "Flexible Source",
+            "Sources",
+            "0.2.0",
+            [
+                new PortDefinition(
+                    "out",
+                    "Output",
+                    PortDirection.Output,
+                    PortDataKind.FastStream,
+                    SupportedDataSchemas:
+                    [
+                        PortDataSchema.TimeSeries1D,
+                        PortDataSchema.FixedRateTimeSeries1D,
+                        PortDataSchema.NumericVector1D,
+                    ]),
+            ]);
+        var receiverDefinition = new NodeDefinition(
+            "schema-receiver",
+            "Schema Receiver",
+            "Visualization",
+            "0.2.0",
+            [new PortDefinition("in", "Input", PortDirection.Input, PortDataKind.FastStream, DataSchema: schema)]);
+        INodeFactory[] factories =
+        [
+            new TestNodeFactory(sourceDefinition, _ => new SchemaAwareNode(sourceDefinition, value => resolvedSchema = value)),
+            new TestNodeFactory(receiverDefinition, _ => new NoOpNode()),
+        ];
+        var document = new FlowDocument(
+            Guid.NewGuid(),
+            "Flexible output",
+            [
+                new NodeInstance("source-1", sourceDefinition.TypeId, 0, 0, "{}"),
+                new NodeInstance("receiver-1", receiverDefinition.TypeId, 100, 0, "{}"),
+            ],
+            [new Connection("source-1", "out", "receiver-1", "in", PortDataKind.FastStream, DataSchema: schema)]);
+
+        var result = await new FlowRunner(factories).RunAsync(document, CancellationToken.None);
+
+        Assert.Equal(FlowExecutionState.Stopped, result.State);
+        Assert.Empty(result.ValidationIssues);
+        Assert.Equal(schema, resolvedSchema);
+    }
+
     [Fact]
     public async Task RunAsync_DeliversPacketsAlongConnections()
     {
@@ -408,6 +460,33 @@ public sealed class FlowRunnerTests
         public ValueTask StartAsync(CancellationToken cancellationToken)
         {
             return context!.EmitAsync("out", packet, cancellationToken);
+        }
+
+        public ValueTask StopAsync(CancellationToken cancellationToken)
+        {
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class SchemaAwareNode(NodeDefinition definition, Action<PortDataSchema> captureSchema) : INode
+    {
+        public NodeDefinition Definition { get; } = definition;
+
+        public ValueTask InitializeAsync(INodeContext context, CancellationToken cancellationToken)
+        {
+            captureSchema(Assert.IsAssignableFrom<IOutputSchemaAwareNodeContext>(context)
+                .GetResolvedOutputSchema("out"));
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask OnPacketAsync(string inputPortId, IDataPacket packet, CancellationToken cancellationToken)
+        {
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask StartAsync(CancellationToken cancellationToken)
+        {
+            return ValueTask.CompletedTask;
         }
 
         public ValueTask StopAsync(CancellationToken cancellationToken)

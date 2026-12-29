@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:resources="using:DataProcesses.Desktop.Resources"
+        x:Class="DataProcesses.Desktop.Views.CameraInputImageHelpWindow"
+        Width="760"
+        Height="760"
+        MinWidth="560"
+        MinHeight="480"
+        WindowStartupLocation="CenterOwner"
+        Title="{x:Static resources:CameraInputImageStrings.HelpTitle}">
+    <Grid RowDefinitions="*,Auto" Margin="18" RowSpacing="12">
+        <ScrollViewer Grid.Row="0">
+            <StackPanel Spacing="12">
+                <TextBlock Text="{x:Static resources:CameraInputImageStrings.HelpSummary}"
+                           TextWrapping="Wrap"
+                           FontSize="15" />
+                <TextBlock Text="{x:Static resources:CameraInputImageStrings.HelpInputHeading}"
+                           FontWeight="SemiBold"
+                           FontSize="16" />
+                <TextBlock Text="{x:Static resources:CameraInputImageStrings.HelpInputText}"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resources:CameraInputImageStrings.HelpSetCameraNoExample}"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resources:CameraInputImageStrings.HelpStatusHeading}"
+                           FontWeight="SemiBold"
+                           FontSize="16" />
+                <TextBlock Text="{x:Static resources:CameraInputImageStrings.HelpStatusText}"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resources:CameraInputImageStrings.HelpImageHeading}"
+                           FontWeight="SemiBold"
+                           FontSize="16" />
+                <TextBlock Text="{x:Static resources:CameraInputImageStrings.HelpImageText}"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resources:CameraInputImageStrings.HelpSettingsHeading}"
+                           FontWeight="SemiBold"
+                           FontSize="16" />
+                <TextBlock Text="{x:Static resources:CameraInputImageStrings.HelpSettingsText}"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resources:CameraInputImageStrings.HelpOpenCvHeading}"
+                           FontWeight="SemiBold"
+                           FontSize="16" />
+                <TextBlock Text="{x:Static resources:CameraInputImageStrings.HelpOpenCvText}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </ScrollViewer>
+        <Button Grid.Row="1"
+                Content="{x:Static resources:CameraInputImageStrings.Close}"
+                HorizontalAlignment="Right"
+                MinWidth="90"
+                IsDefault="True"
+                Click="CloseButtonClicked" />
+    </Grid>
+</Window>

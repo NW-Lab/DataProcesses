@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DataProcesses.Desktop.ViewModels"
         xmlns:views="using:DataProcesses.Desktop.Views"
+        xmlns:resources="using:DataProcesses.Desktop.Resources"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
@@ -23,7 +24,7 @@
     <DockPanel>
         <Grid RowDefinitions="Auto,*">
             <Border Grid.Row="0" Background="#0F1B2D" Padding="12,8">
-                <Grid ColumnDefinitions="Auto,Auto,20,Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="8">
+                <Grid ColumnDefinitions="Auto,Auto,20,Auto,Auto,Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
                     <Button Grid.Column="0" Content="Flow" Command="{Binding ShowFlowViewCommand}" />
                     <Button Grid.Column="1" Content="Dashboard" Command="{Binding ShowDashboardViewCommand}" />
                 <Button Grid.Column="3"
@@ -62,6 +63,13 @@
                                VerticalAlignment="Center"
                                FontWeight="SemiBold" />
                     <Button Grid.Column="8"
+                            Content="{x:Static resources:CameraInputImageStrings.HelpButton}"
+                            Click="HelpButtonClicked"
+                            Foreground="White"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            AutomationProperties.Name="{x:Static resources:CameraInputImageStrings.HelpButton}" />
+                    <Button Grid.Column="9"
                             Content="Preferences"
                             Foreground="White"
                             Background="Transparent"

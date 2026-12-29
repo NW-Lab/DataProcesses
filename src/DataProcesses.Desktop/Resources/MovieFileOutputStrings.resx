@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="SettingsHeading" xml:space="preserve"><value>Movie File Output settings</value></data>
+  <data name="FilePath" xml:space="preserve"><value>Movie path and extension</value></data>
+  <data name="FilePathPlaceholder" xml:space="preserve"><value>C:/data/recording.avi</value></data>
+  <data name="FramesPerSecond" xml:space="preserve"><value>Frames per second</value></data>
+  <data name="FourCc" xml:space="preserve"><value>FourCC codec (4 characters)</value></data>
+  <data name="StartOnFlowStart" xml:space="preserve"><value>Start recording when the Flow starts</value></data>
+  <data name="OverwriteExisting" xml:space="preserve"><value>Allow overwriting an existing movie file</value></data>
+  <data name="PayloadHint" xml:space="preserve"><value>With auto-start off, send Payload command Start/Stop. A file path is required to start.</value></data>
+</root>

@@ -1,10 +1,14 @@
 ﻿using System.Text.Json;
 using System.Reflection;
+using System.Globalization;
 
 using DataProcesses.Core;
 using DataProcesses.Desktop.Services;
+using DataProcesses.Desktop.Resources;
 using DataProcesses.Desktop.ViewModels;
 using DataProcesses.Engine;
+using DataProcesses.Nodes.BuiltIn;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
@@ -19,12 +23,14 @@ using DataProcesses.Nodes.BuiltIn.Blocks.MovingAverage;
 using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.PayloadOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartFS;
-using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalImg;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalTS;
@@ -57,6 +63,66 @@ public sealed class FlowEditorViewModelTests
         Assert.Equal(10.0, node.FilterTSUpperCutoffFrequencyHertz);
         Assert.Equal(2, node.FilterTSOrder);
         Assert.Equal(48, node.FilterTSResponsePoints.Count);
+    }
+
+    [Fact]
+    public void CanvasNodeViewModel_UpdatesImageOutputSettingsFromInspectorProperties()
+    {
+        var node = new CanvasNodeViewModel(
+            new NodeInstance("image-output", ImageOutputBlock.TypeId, 0, 0, "{}"),
+            ImageOutputBlock.Definition);
+
+        Assert.True(node.IsImageOutputNode);
+        Assert.Equal("AutoSize", node.ImageOutputWindowMode);
+        Assert.False(node.IsImageOutputNormalWindow);
+        Assert.Equal(["AutoSize", "Normal"], node.ImageOutputWindowModes);
+
+        node.ImageOutputWindowName = "  Measurement  ";
+        node.ImageOutputWindowMode = "normal";
+        node.ImageOutputWindowWidth = 1280;
+        node.ImageOutputWindowHeight = 720;
+
+        using var settings = JsonDocument.Parse(node.SettingsJson);
+        Assert.Equal("Measurement", settings.RootElement.GetProperty("windowName").GetString());
+        Assert.Equal("Normal", settings.RootElement.GetProperty("windowMode").GetString());
+        Assert.Equal(1280, settings.RootElement.GetProperty("windowWidth").GetInt32());
+        Assert.Equal(720, settings.RootElement.GetProperty("windowHeight").GetInt32());
+        Assert.True(node.IsImageOutputNormalWindow);
+        Assert.Contains("windowMode", node.InfoText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void CanvasNodeViewModel_UpdatesImageAndMovieFileOutputSettingsFromInspectorProperties()
+    {
+        var imageNode = new CanvasNodeViewModel(
+            new NodeInstance("image-file-output", ImageFileOutputBlock.TypeId, 0, 0, "{}"),
+            ImageFileOutputBlock.Definition);
+        imageNode.ImageFileOutputFilePath = "  C:/measurements/frame.png  ";
+        imageNode.ImageFileOutputWriteModeName = ImageFileOutputStrings.OverwriteMode;
+
+        using var imageSettings = JsonDocument.Parse(imageNode.SettingsJson);
+        Assert.True(imageNode.IsImageFileOutputNode);
+        Assert.Equal("C:/measurements/frame.png", imageSettings.RootElement.GetProperty("filePath").GetString());
+        Assert.Equal("Overwrite", imageSettings.RootElement.GetProperty("writeMode").GetString());
+        Assert.Contains("writeMode", imageNode.InfoText, StringComparison.Ordinal);
+
+        var movieNode = new CanvasNodeViewModel(
+            new NodeInstance("movie-file-output", MovieFileOutputBlock.TypeId, 0, 0, "{}"),
+            MovieFileOutputBlock.Definition);
+        movieNode.MovieFileOutputFilePath = "C:/measurements/run.avi";
+        movieNode.MovieFileOutputFramesPerSecond = 25;
+        movieNode.MovieFileOutputFourCc = "XVID";
+        movieNode.MovieFileOutputStartOnFlowStart = true;
+        movieNode.MovieFileOutputOverwriteExisting = true;
+
+        using var movieSettings = JsonDocument.Parse(movieNode.SettingsJson);
+        Assert.True(movieNode.IsMovieFileOutputNode);
+        Assert.Equal("C:/measurements/run.avi", movieSettings.RootElement.GetProperty("filePath").GetString());
+        Assert.Equal(25, movieSettings.RootElement.GetProperty("framesPerSecond").GetDouble());
+        Assert.Equal("XVID", movieSettings.RootElement.GetProperty("fourCc").GetString());
+        Assert.True(movieSettings.RootElement.GetProperty("startOnFlowStart").GetBoolean());
+        Assert.True(movieSettings.RootElement.GetProperty("overwriteExisting").GetBoolean());
+        Assert.Contains("command", movieNode.InfoText, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -695,12 +761,24 @@ public sealed class FlowEditorViewModelTests
         var camera = mainViewModel.FlowEditor.Palette.FilteredNodes.Single(node => node.TypeId == "dataprocesses.input.camera-image");
 
         var node = mainViewModel.FlowEditor.PlacePaletteNode(camera, 240, 220);
+        Assert.Equal("Camera", node.CameraInputImageMode);
+        Assert.Equal("Stop", node.CameraInputImagePlayState);
+        Assert.True(node.CameraInputImageAutoGain);
+        Assert.True(node.CameraWhiteBalanceAuto);
         node.CameraInputImageWidth = 3840;
         node.CameraInputImageHeight = 2160;
         node.CameraInputImageContinuousCapture = true;
         node.CameraInputImageFramesPerSecond = 30;
+        node.CameraInputImageMode = "Movie";
+        node.CameraInputImagePlayState = "Play";
+        node.CameraInputImageMoviePath = "synthetic.mp4";
+        node.CameraInputImageMovieWidth = 1280;
+        node.CameraInputImageMovieHeight = 720;
+        node.CameraInputImageAutoGain = false;
         node.CameraWhiteBalanceAuto = false;
         node.CameraWhiteBalanceTemperature = 5200;
+        Assert.True(node.IsCameraInputImageMovieMode);
+        Assert.False(node.IsCameraInputImageCameraMode);
         var widget = Assert.Single(mainViewModel.Dashboard.Widgets);
         Assert.True(widget.IsTriggerButtonContent);
         Assert.Equal("Capture", widget.Content);
@@ -714,6 +792,12 @@ public sealed class FlowEditorViewModelTests
         Assert.Equal(2160, settings.RootElement.GetProperty("height").GetInt32());
         Assert.True(settings.RootElement.GetProperty("continuousCapture").GetBoolean());
         Assert.Equal(30, settings.RootElement.GetProperty("fps").GetDouble());
+        Assert.Equal("Movie", settings.RootElement.GetProperty("mode").GetString());
+        Assert.True(settings.RootElement.GetProperty("isPlay").GetBoolean());
+        Assert.Equal("synthetic.mp4", settings.RootElement.GetProperty("moviePath").GetString());
+        Assert.Equal(1280, settings.RootElement.GetProperty("movieWidth").GetInt32());
+        Assert.Equal(720, settings.RootElement.GetProperty("movieHeight").GetInt32());
+        Assert.False(settings.RootElement.GetProperty("autoGain").GetBoolean());
         Assert.False(settings.RootElement.GetProperty("isWhiteBalanceAuto").GetBoolean());
         Assert.Equal(5200, settings.RootElement.GetProperty("whiteBalanceTemperature").GetDouble());
     }
@@ -1252,19 +1336,19 @@ public sealed class FlowEditorViewModelTests
     }
 
     [Fact]
-    public void CanvasNodeViewModel_UpdatesBleInputTSSettingsFromInspectorProperties()
+    public void CanvasNodeViewModel_UpdatesBleInputSettingsFromInspectorProperties()
     {
         var node = new CanvasNodeViewModel(
-            new NodeInstance("node-1", BleInputTSBlock.TypeId, 0, 0, "{}"),
-            BleInputTSBlock.Definition);
+            new NodeInstance("node-1", BleInputBlock.TypeId, 0, 0, "{}"),
+            BleInputBlock.Definition);
 
-        node.BleInputTSDeviceId = "ble-device-1";
-        node.BleInputTSDeviceName = "Arduino Nano 33 BLE";
-        node.BleInputTSAutoConnect = false;
-        node.BleInputTSServiceUuid = "0000180d-0000-1000-8000-00805f9b34fb";
-        node.BleInputTSNotifyCharacteristicUuid = "00002a37-0000-1000-8000-00805f9b34fb";
-        node.BleInputTSChannelCount = 3;
-        node.BleInputTSTimeoutMilliseconds = 2500;
+        node.BleInputDeviceId = "ble-device-1";
+        node.BleInputDeviceName = "Arduino Nano 33 BLE";
+        node.BleInputAutoConnect = false;
+        node.BleInputServiceUuid = "0000180d-0000-1000-8000-00805f9b34fb";
+        node.BleInputNotifyCharacteristicUuid = "00002a37-0000-1000-8000-00805f9b34fb";
+        node.BleInputChannelCount = 3;
+        node.BleInputTimeoutMilliseconds = 2500;
 
         using var document = JsonDocument.Parse(node.SettingsJson);
         Assert.Equal("ble-device-1", document.RootElement.GetProperty("deviceId").GetString());
@@ -1274,21 +1358,21 @@ public sealed class FlowEditorViewModelTests
         Assert.Equal("00002a37-0000-1000-8000-00805f9b34fb", document.RootElement.GetProperty("notifyCharacteristicUuid").GetString());
         Assert.Equal(3, document.RootElement.GetProperty("channelCount").GetInt32());
         Assert.Equal(2500, document.RootElement.GetProperty("timeoutMilliseconds").GetInt32());
-        Assert.Contains(node.BleInputTSDeviceChoices, choice => string.Equals(choice.DeviceId, "ble-device-1", StringComparison.Ordinal));
+        Assert.Contains(node.BleInputDeviceChoices, choice => string.Equals(choice.DeviceId, "ble-device-1", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void CanvasNodeViewModel_SelectsBleInputTSDeviceChoiceIntoPersistedSettings()
+    public void CanvasNodeViewModel_SelectsBleInputDeviceChoiceIntoPersistedSettings()
     {
         var node = new CanvasNodeViewModel(
-            new NodeInstance("node-1", BleInputTSBlock.TypeId, 0, 0, "{}"),
-            BleInputTSBlock.Definition)
+            new NodeInstance("node-1", BleInputBlock.TypeId, 0, 0, "{}"),
+            BleInputBlock.Definition)
         {
-            BleInputTSDeviceId = "ble-device-1",
-            BleInputTSDeviceName = "Arduino Nano 33 BLE",
+            BleInputDeviceId = "ble-device-1",
+            BleInputDeviceName = "Arduino Nano 33 BLE",
         };
 
-        node.BleInputTSSelectedDevice = node.BleInputTSDeviceChoices.Single();
+        node.BleInputSelectedDevice = node.BleInputDeviceChoices.Single();
 
         using var document = JsonDocument.Parse(node.SettingsJson);
         Assert.Equal("ble-device-1", document.RootElement.GetProperty("deviceId").GetString());
@@ -1296,17 +1380,17 @@ public sealed class FlowEditorViewModelTests
     }
 
     [Fact]
-    public void CanvasNodeViewModel_ResetBleInputTSNordicUuids_RestoresDefaultUuids()
+    public void CanvasNodeViewModel_ResetBleInputNordicUuids_RestoresDefaultUuids()
     {
         var node = new CanvasNodeViewModel(
-            new NodeInstance("node-1", BleInputTSBlock.TypeId, 0, 0, "{}"),
-            BleInputTSBlock.Definition)
+            new NodeInstance("node-1", BleInputBlock.TypeId, 0, 0, "{}"),
+            BleInputBlock.Definition)
         {
-            BleInputTSServiceUuid = "0000180d-0000-1000-8000-00805f9b34fb",
-            BleInputTSNotifyCharacteristicUuid = "00002a37-0000-1000-8000-00805f9b34fb",
+            BleInputServiceUuid = "0000180d-0000-1000-8000-00805f9b34fb",
+            BleInputNotifyCharacteristicUuid = "00002a37-0000-1000-8000-00805f9b34fb",
         };
 
-        node.BleInputTSResetNordicUuidsCommand.Execute(null);
+        node.BleInputResetUuidsCommand.Execute(null);
 
         using var document = JsonDocument.Parse(node.SettingsJson);
         Assert.Equal(BleInputTSSettings.NordicUartServiceUuid, document.RootElement.GetProperty("serviceUuid").GetString());
@@ -1317,15 +1401,16 @@ public sealed class FlowEditorViewModelTests
     public void CanvasNodeViewModel_UpdatesBleInputVectorSettingsFromInspectorProperties()
     {
         var node = new CanvasNodeViewModel(
-            new NodeInstance("node-1", BleInputVectorBlock.TypeId, 0, 0, "{}"),
-            BleInputVectorBlock.Definition);
+            new NodeInstance("node-1", BleInputBlock.TypeId, 0, 0, "{}"),
+            BleInputBlock.Definition);
+        node.SetBleInputOutputSchema(PortDataSchema.NumericVector1D);
 
-        node.BleInputTSDeviceId = "ble-vector-device-1";
-        node.BleInputTSDeviceName = "Arduino IMU BLE";
-        node.BleInputTSAutoConnect = false;
-        node.BleInputTSServiceUuid = "0000180d-0000-1000-8000-00805f9b34fb";
-        node.BleInputTSNotifyCharacteristicUuid = "00002a37-0000-1000-8000-00805f9b34fb";
-        node.BleInputTSTimeoutMilliseconds = 2500;
+        node.BleInputDeviceId = "ble-vector-device-1";
+        node.BleInputDeviceName = "Arduino IMU BLE";
+        node.BleInputAutoConnect = false;
+        node.BleInputServiceUuid = "0000180d-0000-1000-8000-00805f9b34fb";
+        node.BleInputNotifyCharacteristicUuid = "00002a37-0000-1000-8000-00805f9b34fb";
+        node.BleInputTimeoutMilliseconds = 2500;
 
         using var document = JsonDocument.Parse(node.SettingsJson);
         Assert.Equal("ble-vector-device-1", document.RootElement.GetProperty("deviceId").GetString());
@@ -1336,6 +1421,45 @@ public sealed class FlowEditorViewModelTests
         Assert.Equal(2500, document.RootElement.GetProperty("timeoutMilliseconds").GetInt32());
         Assert.True(node.IsBleInputNode);
         Assert.True(node.IsBleInputVectorNode);
+    }
+
+    [Theory]
+    [InlineData(PortDataSchema.TimeSeries1D, true, false, false)]
+    [InlineData(PortDataSchema.FixedRateTimeSeries1D, false, true, false)]
+    [InlineData(PortDataSchema.NumericVector1D, false, false, true)]
+    public void ConnectingBleInputToReceiverSelectsMatchingOutputSchema(
+        PortDataSchema schema,
+        bool isTimeSeries,
+        bool isFixedRate,
+        bool isVector)
+    {
+        var bleFactory = new BleInputNodeFactory();
+        var receiverFactory = new StaticDefinitionNodeFactory(new NodeDefinition(
+            $"receiver.{schema}",
+            "Receiver",
+            "Test",
+            "0.1.0",
+            [new PortDefinition("in", "Input", PortDirection.Input, PortDataKind.FastStream, DataSchema: schema)]));
+        INodeFactory[] factories = [bleFactory, receiverFactory];
+        var viewModel = new FlowEditorViewModel(
+            factories,
+            new FlowRunner(factories),
+            new ProjectFileService());
+        var source = viewModel.PlacePaletteNode(
+            Assert.Single(viewModel.Palette.FilteredNodes, node => node.TypeId == BleInputBlock.TypeId),
+            0,
+            0);
+        var receiver = viewModel.PlacePaletteNode(
+            Assert.Single(viewModel.Palette.FilteredNodes, node => node.TypeId == receiverFactory.Definition.TypeId),
+            220,
+            0);
+
+        viewModel.HandlePortConnection(Assert.Single(source.Outputs), Assert.Single(receiver.Inputs));
+
+        Assert.Equal(schema, Assert.Single(viewModel.Connections).Connection.DataSchema);
+        Assert.Equal(isTimeSeries, source.IsBleInputTSNode);
+        Assert.Equal(isFixedRate, source.IsBleInputFSNode);
+        Assert.Equal(isVector, source.IsBleInputVectorNode);
     }
 
     [Fact]
@@ -1604,13 +1728,13 @@ public sealed class FlowEditorViewModelTests
     }
 
     [Fact]
-    public async Task RunAsync_UpdatesDashboardWidgetContentForStreamOutputImage()
+    public async Task RunAsync_UpdatesDashboardWidgetContentForImageOutput()
     {
         IReadOnlyList<DashboardDocument> dashboards = [];
         INodeFactory[] factories =
         [
             new TestSignalImgNodeFactory(),
-            new StreamOutputImageNodeFactory(),
+            new ImageOutputNodeFactory((_, _, _, _) => { }, _ => { }),
         ];
         var viewModel = new FlowEditorViewModel(
             factories,
@@ -1620,13 +1744,13 @@ public sealed class FlowEditorViewModelTests
             documents => dashboards = documents);
 
         var testSignalImgPaletteNode = viewModel.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalImgBlock.TypeId);
-        var streamOutputImagePaletteNode = viewModel.Palette.FilteredNodes.Single(node => node.TypeId == StreamOutputImageBlock.TypeId);
+        var imageOutputPaletteNode = viewModel.Palette.FilteredNodes.Single(node => node.TypeId == ImageOutputBlock.TypeId);
 
         var testSignalImgNode = viewModel.PlacePaletteNode(testSignalImgPaletteNode, 120, 120);
-        var streamOutputImageNode = viewModel.PlacePaletteNode(streamOutputImagePaletteNode, 440, 120);
+        var imageOutputNode = viewModel.PlacePaletteNode(imageOutputPaletteNode, 440, 120);
 
         var sourcePort = testSignalImgNode.Outputs.Single(port => port.Id == TestSignalImgBlock.StreamOutputPortId);
-        var targetPort = streamOutputImageNode.Inputs.Single(port => port.Id == StreamOutputImageBlock.InputPortId);
+        var targetPort = imageOutputNode.Inputs.Single(port => port.Id == ImageOutputBlock.InputPortId);
         viewModel.StartPendingConnection(sourcePort);
         viewModel.HandlePortConnection(sourcePort, targetPort);
 
@@ -1642,7 +1766,7 @@ public sealed class FlowEditorViewModelTests
         }
 
         var dashboard = Assert.Single(dashboards);
-        var streamOutputWidget = Assert.Single(dashboard.Widgets, widget => widget.SourcePortId == streamOutputImageNode.Id);
+        var streamOutputWidget = Assert.Single(dashboard.Widgets, widget => widget.SourcePortId == imageOutputNode.Id);
 
         using var streamOutputSettings = JsonDocument.Parse(streamOutputWidget.SettingsJson);
         Assert.Equal("image", streamOutputSettings.RootElement.GetProperty("contentKind").GetString());
@@ -2090,7 +2214,6 @@ public sealed class FlowEditorViewModelTests
         palette.Groups.Single(static group => group.NodeType == NodeType.Input).IsExpanded = false;
 
         palette.SearchText = "Block";
-        Assert.True(palette.IsFilterActive);
         Assert.All(palette.Groups, static group => Assert.True(group.IsExpanded));
 
         palette.Groups.Single(static group => group.NodeType == NodeType.Output).IsExpanded = false;
@@ -2119,6 +2242,52 @@ public sealed class FlowEditorViewModelTests
 
         palette.ExpandAllCommand.Execute(null);
         Assert.All(palette.Groups, static group => Assert.True(group.IsExpanded));
+    }
+
+    [Fact]
+    public void BuiltInNodesExposeDescriptionsAndPortHelpText()
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("en");
+            foreach (var factory in new BuiltInNodePlugin().NodeFactories)
+            {
+                var definition = factory.Definition;
+                var paletteNode = new PaletteNodeViewModel(factory);
+                var helpText = paletteNode.InfoText;
+                var description = definition.TypeId == ImageFileOutputBlock.TypeId
+                    ? "Writes each incoming image frame to disk with OpenCV imwrite, either as a numbered sequence or to one repeatedly overwritten file."
+                    : definition.TypeId == MovieFileOutputBlock.TypeId
+                        ? "Records incoming image frames to one video file with OpenCV VideoWriter and closes the file when recording stops or the Flow stops."
+                : !string.IsNullOrWhiteSpace(definition.Description)
+                    ? definition.Description
+                    : !string.IsNullOrWhiteSpace(definition.Subtitle)
+                        ? definition.Subtitle
+                        : $"{definition.DisplayName} ({definition.Category}).";
+
+                Assert.Contains("Description: ", helpText, StringComparison.Ordinal);
+                Assert.Contains(description, helpText, StringComparison.Ordinal);
+                Assert.Contains("Inputs:", helpText, StringComparison.Ordinal);
+                Assert.Contains("Outputs:", helpText, StringComparison.Ordinal);
+                Assert.Equal(helpText, paletteNode.ToolTipText);
+                foreach (var port in definition.Ports)
+                {
+                    Assert.Contains(port.DisplayName, helpText, StringComparison.Ordinal);
+                }
+
+                if (definition.TypeId == "dataprocesses.input.camera-image")
+                {
+                    Assert.Contains("payload.mode accepts Camera|Movie", helpText, StringComparison.Ordinal);
+                    Assert.Contains("getCameraInfo|setCameraNo", helpText, StringComparison.Ordinal);
+                    Assert.Contains("payload.WB accept On|Off", helpText, StringComparison.Ordinal);
+                }
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
     }
 
     [Fact]
@@ -2292,7 +2461,7 @@ public sealed class FlowEditorViewModelTests
     }
 
     [Fact]
-    public void Palette_InputDataTypeFilter_MatchesJsonInputNodes()
+    public void Palette_ShowsInputNodesAcrossDataSchemas()
     {
         var factories = new INodeFactory[]
         {
@@ -2314,13 +2483,13 @@ public sealed class FlowEditorViewModelTests
             new FlowRunner(factories),
             new ProjectFileService());
 
-        viewModel.Palette.SelectedInputDataType = "JSON";
-
-        Assert.Equal("payload.input", Assert.Single(viewModel.Palette.FilteredNodes).TypeId);
+        Assert.Equal(
+            ["payload.input", "signal.input"],
+            viewModel.Palette.FilteredNodes.Select(static node => node.TypeId));
     }
 
     [Fact]
-    public void Palette_FixedRateTimeSeriesFilter_MatchesOnlyFsInputSchemas()
+    public void Palette_ShowsInputNodesAcrossFastStreamSchemas()
     {
         var factories = new INodeFactory[]
         {
@@ -2348,17 +2517,13 @@ public sealed class FlowEditorViewModelTests
             new FlowRunner(factories),
             new ProjectFileService());
 
-        viewModel.Palette.SelectedInputDataType = "FS";
-        Assert.Equal("audio.input", Assert.Single(viewModel.Palette.FilteredNodes).TypeId);
-
-        viewModel.Palette.SelectedInputDataType = "TS";
-        Assert.Equal("signal.input", Assert.Single(viewModel.Palette.FilteredNodes).TypeId);
-
-        Assert.Equal(["ALL", "JSON", "TS", "FS", "VEC", "IMG"], viewModel.Palette.DataTypeOptions);
+        Assert.Equal(
+            ["audio.input", "image.input", "signal.input"],
+            viewModel.Palette.FilteredNodes.Select(static node => node.TypeId));
     }
 
     [Fact]
-    public void Palette_OutputDataTypeFilter_MatchesVectorOutputNodes()
+    public void Palette_ShowsOutputNodesAcrossDataSchemas()
     {
         var factories = new INodeFactory[]
         {
@@ -2380,13 +2545,13 @@ public sealed class FlowEditorViewModelTests
             new FlowRunner(factories),
             new ProjectFileService());
 
-        viewModel.Palette.SelectedOutputDataType = "VEC";
-
-        Assert.Equal("vector.output", Assert.Single(viewModel.Palette.FilteredNodes).TypeId);
+        Assert.Equal(
+            ["image.output", "vector.output"],
+            viewModel.Palette.FilteredNodes.Select(static node => node.TypeId));
     }
 
     [Fact]
-    public void Palette_SearchAndPortFilter_CombineWithAndCondition()
+    public void Palette_SearchFiltersNodesWithoutDataTypeFilter()
     {
         var factories = new INodeFactory[]
         {
@@ -2409,9 +2574,10 @@ public sealed class FlowEditorViewModelTests
             new ProjectFileService());
 
         viewModel.Palette.SearchText = "Processor";
-        viewModel.Palette.SelectedOutputDataType = "IMG";
 
-        Assert.Equal("image.process", Assert.Single(viewModel.Palette.FilteredNodes).TypeId);
+        Assert.Equal(
+            ["image.process", "vector.process"],
+            viewModel.Palette.FilteredNodes.Select(static node => node.TypeId));
     }
 
     [Fact]
@@ -2721,7 +2887,7 @@ public sealed class FlowEditorViewModelTests
         var pixels = Convert.ToBase64String(new byte[] { 0, 255, 127, 64 });
         var settingsJson = JsonSerializer.Serialize(new
         {
-            title = "StreamOutputImage",
+            title = "Image Output",
             contentKind = "image",
             content = "2x2 Gray8 seq=0",
             displayData = new

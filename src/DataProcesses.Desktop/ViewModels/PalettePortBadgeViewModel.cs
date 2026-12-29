@@ -7,15 +7,23 @@ namespace DataProcesses.Desktop.ViewModels;
 /// </summary>
 public sealed class PalettePortBadgeViewModel
 {
-    public PalettePortBadgeViewModel(PortDataKind dataKind, PortDataSchema dataSchema)
+    public PalettePortBadgeViewModel(PortDefinition definition)
     {
-        DataKind = dataKind;
-        DataSchema = dataSchema;
+        ArgumentNullException.ThrowIfNull(definition);
+
+        DataKind = definition.DataKind;
+        DataSchema = definition.DataSchema;
+        SupportedDataSchemas = definition.SupportedDataSchemas ?? [];
+        PortDescription = definition.Description;
     }
 
     public PortDataKind DataKind { get; }
 
     public PortDataSchema DataSchema { get; }
+
+    public IReadOnlyList<PortDataSchema> SupportedDataSchemas { get; }
+
+    public string? PortDescription { get; }
 
     public bool IsFastStream => DataKind == PortDataKind.FastStream;
 
@@ -25,16 +33,18 @@ public sealed class PalettePortBadgeViewModel
 
     public string KindColor => IsFastStream ? PortKindColors.FastStream : PortKindColors.JsonMessage;
 
-    public string SchemaLabel => DataSchema switch
-    {
-        PortDataSchema.TimeSeries1D => "TS",
-        PortDataSchema.FixedRateTimeSeries1D => "FS",
-        PortDataSchema.Spectrum1D => "VEC",
-        PortDataSchema.NumericVector1D => "VEC",
-        PortDataSchema.NumericMatrix2D => "VEC",
-        PortDataSchema.Image2D => "IMG",
-        _ => string.Empty,
-    };
+    public string SchemaLabel => SupportedDataSchemas.Count > 1
+        ? "AUTO"
+        : DataSchema switch
+        {
+            PortDataSchema.TimeSeries1D => "TS",
+            PortDataSchema.FixedRateTimeSeries1D => "FS",
+            PortDataSchema.Spectrum1D => "VEC",
+            PortDataSchema.NumericVector1D => "VEC",
+            PortDataSchema.NumericMatrix2D => "VEC",
+            PortDataSchema.Image2D => "IMG",
+            _ => string.Empty,
+        };
 
     public bool HasSchemaLabel => SchemaLabel.Length > 0;
 
@@ -42,7 +52,17 @@ public sealed class PalettePortBadgeViewModel
     {
         get
         {
+            if (!string.IsNullOrWhiteSpace(PortDescription))
+            {
+                return PortDescription;
+            }
+
             var kind = IsFastStream ? "Fast Stream" : "JSON Message";
+            if (SupportedDataSchemas.Count > 1)
+            {
+                return $"{kind}; the connected input selects {string.Join(", ", SupportedDataSchemas.Select(GetSchemaName))}.";
+            }
+
             return HasSchemaLabel ? $"{kind} {SchemaLabel}" : kind;
         }
     }
@@ -57,7 +77,7 @@ public sealed class PalettePortBadgeViewModel
                 continue;
             }
 
-            var candidate = new PalettePortBadgeViewModel(port.DataKind, port.DataSchema);
+            var candidate = new PalettePortBadgeViewModel(port);
             var exists = false;
             foreach (var badge in badges)
             {
@@ -76,5 +96,20 @@ public sealed class PalettePortBadgeViewModel
         }
 
         return badges;
+    }
+
+    private static string GetSchemaName(PortDataSchema schema)
+    {
+        return schema switch
+        {
+            PortDataSchema.TimeSeries1D => "TS",
+            PortDataSchema.FixedRateTimeSeries1D => "FS",
+            PortDataSchema.NumericVector1D => "Vector",
+            PortDataSchema.Spectrum1D => "Spectrum",
+            PortDataSchema.NumericMatrix2D => "Matrix",
+            PortDataSchema.Image2D => "Image",
+            PortDataSchema.JsonEnvelope => "JSON Message",
+            _ => "unspecified data",
+        };
     }
 }

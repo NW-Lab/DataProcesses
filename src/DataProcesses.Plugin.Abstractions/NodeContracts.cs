@@ -39,17 +39,43 @@ public enum PortDataSchema
     FixedRateTimeSeries1D = 7,
 }
 
+/// <summary>
+/// Describes one typed input or output port exposed by a Block.
+/// </summary>
+/// <param name="Id">Stable persistence-facing port identifier.</param>
+/// <param name="DisplayName">User-facing port name.</param>
+/// <param name="Direction">Whether the port receives or emits data.</param>
+/// <param name="DataKind">The data family carried by the port.</param>
+/// <param name="IsRequired">Whether an input must be connected for the Block to be valid.</param>
+/// <param name="DataSchema">The single detailed schema, or <see cref="PortDataSchema.Unspecified"/>.</param>
+/// <param name="SupportedDataSchemas">
+/// Optional schemas for a flexible output. For a connected output, every connection must select the same schema.
+/// </param>
+/// <param name="Description">Optional user-facing explanation of this port.</param>
 public sealed record PortDefinition(
     string Id,
     string DisplayName,
     PortDirection Direction,
     PortDataKind DataKind,
     bool IsRequired = true,
-    PortDataSchema DataSchema = PortDataSchema.Unspecified);
+    PortDataSchema DataSchema = PortDataSchema.Unspecified,
+    IReadOnlyList<PortDataSchema>? SupportedDataSchemas = null,
+    string? Description = null);
 
 /// <summary>
 /// Stable metadata and port contract for a Block type.
 /// </summary>
+/// <param name="TypeId">Stable persistence-facing Block identifier.</param>
+/// <param name="DisplayName">User-facing Block name.</param>
+/// <param name="Category">Compatibility and descriptive category metadata.</param>
+/// <param name="Version">Block contract version.</param>
+/// <param name="Ports">The Block's input and output port definitions.</param>
+/// <param name="NodeType">The Node Library group containing the Block.</param>
+/// <param name="Title">Optional short title shown for the Block.</param>
+/// <param name="Subtitle">Optional short secondary label.</param>
+/// <param name="IconPath">Optional path to the Block icon.</param>
+/// <param name="DashboardWidget">Optional default Dashboard widget configuration.</param>
+/// <param name="Description">Optional user-facing Block description.</param>
 public sealed record NodeDefinition(
     string TypeId,
     string DisplayName,
@@ -60,7 +86,8 @@ public sealed record NodeDefinition(
     string? Title = null,
     string? Subtitle = null,
     string? IconPath = null,
-    DashboardWidgetDefinition? DashboardWidget = null);
+    DashboardWidgetDefinition? DashboardWidget = null,
+    string? Description = null);
 
 /// <summary>
 /// Default dashboard widget settings for newly placed Block instances.
@@ -113,6 +140,23 @@ public interface INodeContext
         string outputPortId,
         IDataPacket packet,
         CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Optional context contract for nodes whose output schema is selected by a connected input port.
+/// </summary>
+/// <remarks>
+/// The host resolves the schema from the output's saved connections. All connections from one flexible output
+/// must select one schema; an unconnected output resolves to <see cref="PortDataSchema.Unspecified"/>.
+/// </remarks>
+public interface IOutputSchemaAwareNodeContext : INodeContext
+{
+    /// <summary>
+    /// Gets the detailed schema selected for one output by its connected input ports.
+    /// </summary>
+    /// <param name="outputPortId">Stable identifier of the output port.</param>
+    /// <returns>The connected schema, or <see cref="PortDataSchema.Unspecified"/> when unconnected.</returns>
+    PortDataSchema GetResolvedOutputSchema(string outputPortId);
 }
 
 public interface INodeFactory

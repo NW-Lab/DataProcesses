@@ -135,6 +135,105 @@ public sealed class FlowModelTests
         Assert.True(ConnectionValidator.CanConnect(source, target));
     }
 
+    [Theory]
+    [InlineData(PortDataSchema.TimeSeries1D)]
+    [InlineData(PortDataSchema.FixedRateTimeSeries1D)]
+    [InlineData(PortDataSchema.NumericVector1D)]
+    public void CanConnect_UsesTargetSchemaForFlexibleOutput(PortDataSchema targetSchema)
+    {
+        var source = new PortDefinition(
+            "data",
+            "Data",
+            PortDirection.Output,
+            PortDataKind.FastStream,
+            DataSchema: PortDataSchema.Unspecified,
+            SupportedDataSchemas:
+            [
+                PortDataSchema.TimeSeries1D,
+                PortDataSchema.FixedRateTimeSeries1D,
+                PortDataSchema.NumericVector1D,
+            ]);
+        var target = new PortDefinition(
+            "in",
+            "Input",
+            PortDirection.Input,
+            PortDataKind.FastStream,
+            DataSchema: targetSchema);
+
+        Assert.True(ConnectionValidator.CanConnect(source, target));
+    }
+
+    [Fact]
+    public void CanConnect_RejectsFlexibleOutputWhenTargetDoesNotSelectASchema()
+    {
+        var source = new PortDefinition(
+            "data",
+            "Data",
+            PortDirection.Output,
+            PortDataKind.FastStream,
+            SupportedDataSchemas:
+            [
+                PortDataSchema.TimeSeries1D,
+                PortDataSchema.FixedRateTimeSeries1D,
+            ]);
+        var target = new PortDefinition("in", "Input", PortDirection.Input, PortDataKind.FastStream);
+
+        Assert.False(ConnectionValidator.CanConnect(source, target));
+    }
+
+    [Fact]
+    public void FlowValidator_RejectsMixedSchemaFanoutFromFlexibleOutput()
+    {
+        var source = new NodeDefinition(
+            "flexible-source",
+            "Flexible Source",
+            "Sources",
+            "0.2.0",
+            [
+                new PortDefinition(
+                    "data",
+                    "Data",
+                    PortDirection.Output,
+                    PortDataKind.FastStream,
+                    IsRequired: false,
+                    SupportedDataSchemas:
+                    [
+                        PortDataSchema.TimeSeries1D,
+                        PortDataSchema.FixedRateTimeSeries1D,
+                    ]),
+            ]);
+        var timeSeriesSink = new NodeDefinition(
+            "ts-sink",
+            "TS Sink",
+            "Outputs",
+            "0.1.0",
+            [new PortDefinition("in", "Input", PortDirection.Input, PortDataKind.FastStream, DataSchema: PortDataSchema.TimeSeries1D)]);
+        var fixedRateSink = new NodeDefinition(
+            "fs-sink",
+            "FS Sink",
+            "Outputs",
+            "0.1.0",
+            [new PortDefinition("in", "Input", PortDirection.Input, PortDataKind.FastStream, DataSchema: PortDataSchema.FixedRateTimeSeries1D)]);
+        var document = new FlowDocument(
+            Guid.NewGuid(),
+            "Flexible source",
+            [
+                new NodeInstance("source", source.TypeId, 0, 0, "{}"),
+                new NodeInstance("ts", timeSeriesSink.TypeId, 100, 0, "{}"),
+                new NodeInstance("fs", fixedRateSink.TypeId, 100, 100, "{}"),
+            ],
+            [
+                new Connection("source", "data", "ts", "in", PortDataKind.FastStream, DataSchema: PortDataSchema.TimeSeries1D),
+                new Connection("source", "data", "fs", "in", PortDataKind.FastStream, DataSchema: PortDataSchema.FixedRateTimeSeries1D),
+            ]);
+
+        var result = FlowValidator.Validate(document, [source, timeSeriesSink, fixedRateSink]);
+
+        Assert.Contains(result.Issues, issue =>
+            issue.Code == FlowValidationIssueCode.IncompatiblePorts
+            && issue.Message.Contains("multiple data schemas", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void FastStreamFrame_ReportsChannelAndSampleCounts()
     {

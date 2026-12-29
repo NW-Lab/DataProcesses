@@ -29,7 +29,7 @@ public partial class FlowEditorView : UserControl
 
     private void FlowEditorPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (e.Handled)
+        if (e.Handled || IsNodeInfoButton(e.Source))
         {
             return;
         }
@@ -137,6 +137,22 @@ public partial class FlowEditorView : UserControl
         }
 
         return null;
+    }
+
+    private static bool IsNodeInfoButton(object? source)
+    {
+        var current = source as Control;
+        while (current is not null)
+        {
+            if (current.Classes.Contains("node-info"))
+            {
+                return true;
+            }
+
+            current = current.Parent as Control;
+        }
+
+        return false;
     }
 
     private void FlowEditorPointerReleased(object? sender, PointerReleasedEventArgs e)
@@ -292,6 +308,11 @@ public partial class FlowEditorView : UserControl
 
     private void NodePointerPressed(object? sender, PointerPressedEventArgs e)
     {
+        if (IsNodeInfoButton(e.Source))
+        {
+            return;
+        }
+
         if (sender is not Control { DataContext: CanvasNodeViewModel node })
         {
             return;
@@ -330,6 +351,17 @@ public partial class FlowEditorView : UserControl
         Log($"Node drag started: {node.DisplayName} ({node.Id})");
         viewModel.SelectNodeCommand.Execute(node);
         e.Pointer.Capture(sender as IInputElement);
+        e.Handled = true;
+    }
+
+    private void NodeInfoButtonClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Control control)
+        {
+            return;
+        }
+
+        ToolTip.SetIsOpen(control, !ToolTip.GetIsOpen(control));
         e.Handled = true;
     }
 

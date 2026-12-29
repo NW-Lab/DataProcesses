@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Description" xml:space="preserve"><value>Description</value></data>
+  <data name="InformationAccessibleName" xml:space="preserve"><value>{0} information</value></data>
+  <data name="Inputs" xml:space="preserve"><value>Inputs</value></data>
+  <data name="Outputs" xml:space="preserve"><value>Outputs</value></data>
+  <data name="NoInputs" xml:space="preserve"><value>No inputs.</value></data>
+  <data name="NoOutputs" xml:space="preserve"><value>No outputs.</value></data>
+  <data name="Input" xml:space="preserve"><value>Input</value></data>
+  <data name="Output" xml:space="preserve"><value>Output</value></data>
+  <data name="FastStream" xml:space="preserve"><value>Fast Stream</value></data>
+  <data name="JsonMessage" xml:space="preserve"><value>JSON Message</value></data>
+  <data name="SchemaUnspecified" xml:space="preserve"><value>Family-level data; detailed schema is unspecified.</value></data>
+  <data name="SchemaTimeSeries" xml:space="preserve"><value>Timestamped or nominal-period numeric samples; sample rate is optional.</value></data>
+  <data name="SchemaFixedRateTimeSeries" xml:space="preserve"><value>Numeric samples at a fixed integer rate; every frame must provide its sample rate.</value></data>
+  <data name="SchemaSpectrum" xml:space="preserve"><value>One-sided frequency-domain magnitudes.</value></data>
+  <data name="SchemaNumericVector" xml:space="preserve"><value>A named one-dimensional numeric vector.</value></data>
+  <data name="SchemaNumericMatrix" xml:space="preserve"><value>A two-dimensional numeric matrix.</value></data>
+  <data name="SchemaImage" xml:space="preserve"><value>An image frame with dimensions, pixel format, and image data.</value></data>
+  <data name="SchemaJsonEnvelope" xml:space="preserve"><value>A JSON Message with topic, payload, timestamp, and optional correlation ID.</value></data>
+  <data name="SelectedByInput" xml:space="preserve"><value>The connected input selects the schema</value></data>
+  <data name="CameraDescription" xml:space="preserve"><value>Captures RGB24 frames from a local camera or movie, accepts JSON controls, and emits source status.</value></data>
+  <data name="CameraControlPort" xml:space="preserve"><value>payload.Trigger=true captures one frame. payload.mode accepts Camera|Movie; payload.play accepts Play|Stop; payload.command accepts getCameraInfo|setCameraNo; setCameraNo requires integer payload.cameraNo. payload.autoGain and payload.WB accept On|Off; payload.whiteBalanceTemperature accepts 2000-10000 K. Unrecognized fields are ignored; invalid values for recognized controls are rejected.</value></data>
+  <data name="CameraStatusPort" xml:space="preserve"><value>Emits current payload.isMode (Camera|Movie), payload.isPlay (boolean), payload.cameraNo, configured payload.width/height and payload.fps, plus requested payload.autoGain, payload.WB, and payload.whiteBalanceTemperature. Emitted after control changes and getCameraInfo.</value></data>
+  <data name="CameraImagePort" xml:space="preserve"><value>RGB24 ImageFrame from the selected camera or movie source; dimensions are the dimensions returned by the source.</value></data>
+  <data name="ImageOutputDescription" xml:space="preserve"><value>Displays incoming ImageFrame data using an OpenCV HighGUI window and also provides a Dashboard preview.</value></data>
+  <data name="ImageOutputImagePort" xml:space="preserve"><value>Required interleaved Gray8, RGB24, or RGBA32 image frames. Images are displayed with OpenCV imshow; RGB channels are converted to OpenCV's display order.</value></data>
+  <data name="ImageOutputPayloadPort" xml:space="preserve"><value>Optional JSON Message object that updates windowName, windowMode (AutoSize or Normal), windowWidth, and windowHeight. Changes apply to the next image; dimensions are used in Normal mode.</value></data>
+  <data name="ImageFileOutputDescription" xml:space="preserve"><value>Writes each incoming image frame to disk with OpenCV imwrite, either as a numbered sequence or to one repeatedly overwritten file.</value></data>
+  <data name="ImageFileOutputImagePort" xml:space="preserve"><value>Required interleaved Gray8, RGB24, or RGBA32 ImageFrame input. Sequence mode creates numbered files based on the configured path; Overwrite mode replaces the configured file for each frame.</value></data>
+  <data name="ImageFileOutputPayloadPort" xml:space="preserve"><value>Optional JSON Message object. filePath sets the base path including an image extension; writeMode accepts Sequence or Overwrite. Settings apply to subsequent frames.</value></data>
+  <data name="MovieFileOutputDescription" xml:space="preserve"><value>Records incoming image frames to one video file with OpenCV VideoWriter and closes the file when recording stops or the Flow stops.</value></data>
+  <data name="MovieFileOutputImagePort" xml:space="preserve"><value>Required Gray8, RGB24, or RGBA32 ImageFrame input. The first frame fixes the movie dimensions; later frames must match.</value></data>
+  <data name="MovieFileOutputPayloadPort" xml:space="preserve"><value>Optional JSON Message object. Configure filePath, framesPerSecond (0-240 exclusive of 0), fourCc (four printable characters), and overwriteExisting; command accepts Start or Stop. Settings cannot change while the writer is open.</value></data>
+</root>

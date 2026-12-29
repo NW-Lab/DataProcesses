@@ -1,8 +1,6 @@
 ﻿using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.BreathImage;
-using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
-using DataProcesses.Nodes.BuiltIn.Blocks.BleInputFS;
-using DataProcesses.Nodes.BuiltIn.Blocks.BleInputVector;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
@@ -26,7 +24,9 @@ using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartVector;
-using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovingAverage;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
@@ -51,15 +51,14 @@ public sealed class BuiltInNodePluginTests
         var plugin = new BuiltInNodePlugin();
         var typeIds = plugin.NodeFactories.Select(static factory => factory.Definition.TypeId).ToArray();
 
+        Assert.Equal("0.4.0", plugin.Version);
         Assert.Equal(
             new[]
             {
                 CsvInputBlock.TypeId,
                 SerialInputTSBlock.TypeId,
                 SerialInputVectorBlock.TypeId,
-                BleInputTSBlock.TypeId,
-                BleInputFSBlock.TypeId,
-                BleInputVectorBlock.TypeId,
+                BleInputBlock.TypeId,
                 CameraInputImageBlock.TypeId,
                 MovieInputImageBlock.TypeId,
                 UVCameraInputImageBlock.TypeId,
@@ -90,7 +89,9 @@ public sealed class BuiltInNodePluginTests
                 StreamChartVectorBlock.TypeId,
                 StreamChartTSBlock.TypeId,
                 StreamChartFSBlock.TypeId,
-                StreamOutputImageBlock.TypeId,
+                ImageOutputBlock.TypeId,
+                ImageFileOutputBlock.TypeId,
+                MovieFileOutputBlock.TypeId,
                 PythonOutputBlock.TypeId,
                 PayloadOutputBlock.TypeId,
                 CsvOutputBlock.TypeId,
@@ -126,8 +127,7 @@ public sealed class BuiltInNodePluginTests
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[CsvInputBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[SerialInputTSBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[SerialInputVectorBlock.TypeId]);
-        Assert.Equal(NodeType.Input, nodeTypesByTypeId[BleInputTSBlock.TypeId]);
-        Assert.Equal(NodeType.Input, nodeTypesByTypeId[BleInputVectorBlock.TypeId]);
+        Assert.Equal(NodeType.Input, nodeTypesByTypeId[BleInputBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[CameraInputImageBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[MovieInputImageBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[UVCameraInputImageBlock.TypeId]);
@@ -154,7 +154,9 @@ public sealed class BuiltInNodePluginTests
         Assert.Equal(NodeType.Debug, nodeTypesByTypeId[StreamOutputVectorBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[StreamChartTSBlock.TypeId]);
             Assert.Equal(NodeType.Output, nodeTypesByTypeId[StreamChartFSBlock.TypeId]);
-        Assert.Equal(NodeType.Debug, nodeTypesByTypeId[StreamOutputImageBlock.TypeId]);
+        Assert.Equal(NodeType.Output, nodeTypesByTypeId[ImageOutputBlock.TypeId]);
+        Assert.Equal(NodeType.Output, nodeTypesByTypeId[ImageFileOutputBlock.TypeId]);
+        Assert.Equal(NodeType.Output, nodeTypesByTypeId[MovieFileOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[PythonOutputBlock.TypeId]);
         Assert.Equal(NodeType.Debug, nodeTypesByTypeId[PayloadOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[CsvOutputBlock.TypeId]);

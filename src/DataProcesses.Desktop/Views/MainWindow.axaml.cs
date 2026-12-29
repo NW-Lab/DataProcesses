@@ -8,4 +8,14 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
     }
+
+
+    private async void HelpButtonClicked(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        var helpWindow = new CameraInputImageHelpWindow
+        {
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+        };
+        await helpWindow.ShowDialog(this);
+    }
 }

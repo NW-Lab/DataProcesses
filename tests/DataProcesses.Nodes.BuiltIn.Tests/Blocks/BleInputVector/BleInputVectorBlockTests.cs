@@ -1,6 +1,7 @@
 using System.Text;
 
 using DataProcesses.Nodes.BuiltIn;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputVector;
 using DataProcesses.Plugin.Abstractions;
@@ -89,11 +90,12 @@ public sealed class BleInputVectorBlockTests
     }
 
     [Fact]
-    public void BuiltInCatalog_RegistersBleInputVectorBlock()
+    public void BuiltInCatalog_DoesNotRegisterLegacyVectorBlock()
     {
         var plugin = new BuiltInNodePlugin();
 
-        Assert.Contains(plugin.NodeFactories, factory => factory.Definition.TypeId == BleInputVectorBlock.TypeId);
+        Assert.Contains(plugin.NodeFactories, factory => factory.Definition.TypeId == BleInputBlock.TypeId);
+        Assert.DoesNotContain(plugin.NodeFactories, factory => factory.Definition.TypeId == BleInputVectorBlock.TypeId);
     }
 
     private static async IAsyncEnumerable<ReadOnlyMemory<byte>> CreateNotificationSource(IEnumerable<string> notifications)

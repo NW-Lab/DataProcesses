@@ -18,6 +18,10 @@ public sealed class CanvasPortViewModel(CanvasNodeViewModel node, PortDefinition
 
     public PortDataSchema DataSchema => Definition.DataSchema;
 
+    public IReadOnlyList<PortDataSchema> SupportedDataSchemas => Definition.SupportedDataSchemas ?? [];
+
+    public bool SelectsSchemaFromInput => IsOutput && SupportedDataSchemas.Count > 1;
+
     public bool IsInput => Direction == PortDirection.Input;
 
     public bool IsOutput => Direction == PortDirection.Output;
@@ -30,33 +34,37 @@ public sealed class CanvasPortViewModel(CanvasNodeViewModel node, PortDefinition
 
     public string DataFamilyLabel => DataKind == PortDataKind.FastStream ? "Fast Stream" : "Payload";
 
-    public bool HasDetailedSchema => DataSchema != PortDataSchema.Unspecified;
+    public bool HasDetailedSchema => DataSchema != PortDataSchema.Unspecified || SelectsSchemaFromInput;
 
-    public string SchemaLabel => DataSchema switch
-    {
-        PortDataSchema.Unspecified => "Unspecified",
-        PortDataSchema.TimeSeries1D => "Time Series (1D)",
-        PortDataSchema.FixedRateTimeSeries1D => "Fixed-Rate Time Series (1D)",
-        PortDataSchema.Spectrum1D => "Spectrum (1D)",
-        PortDataSchema.NumericVector1D => "Numeric Vector (1D)",
-        PortDataSchema.NumericMatrix2D => "Numeric Matrix (2D)",
-        PortDataSchema.Image2D => "Image (2D)",
-        PortDataSchema.JsonEnvelope => "JSON Envelope",
-        _ => "Unknown Schema",
-    };
+    public string SchemaLabel => SelectsSchemaFromInput
+        ? $"Selected by connected input ({string.Join(", ", SupportedDataSchemas.Select(GetSchemaBadge))})"
+        : DataSchema switch
+        {
+            PortDataSchema.Unspecified => "Unspecified",
+            PortDataSchema.TimeSeries1D => "Time Series (1D)",
+            PortDataSchema.FixedRateTimeSeries1D => "Fixed-Rate Time Series (1D)",
+            PortDataSchema.Spectrum1D => "Spectrum (1D)",
+            PortDataSchema.NumericVector1D => "Numeric Vector (1D)",
+            PortDataSchema.NumericMatrix2D => "Numeric Matrix (2D)",
+            PortDataSchema.Image2D => "Image (2D)",
+            PortDataSchema.JsonEnvelope => "JSON Envelope",
+            _ => "Unknown Schema",
+        };
 
-    public string SchemaBadge => DataSchema switch
-    {
-        PortDataSchema.Unspecified => string.Empty,
-        PortDataSchema.TimeSeries1D => "TS",
-        PortDataSchema.FixedRateTimeSeries1D => "FS",
-        PortDataSchema.Spectrum1D => "VEC",
-        PortDataSchema.NumericVector1D => "VEC",
-        PortDataSchema.NumericMatrix2D => "VEC",
-        PortDataSchema.Image2D => "IMG",
-        PortDataSchema.JsonEnvelope => "JSON",
-        _ => "?",
-    };
+    public string SchemaBadge => SelectsSchemaFromInput
+        ? "AUTO"
+        : DataSchema switch
+        {
+            PortDataSchema.Unspecified => string.Empty,
+            PortDataSchema.TimeSeries1D => "TS",
+            PortDataSchema.FixedRateTimeSeries1D => "FS",
+            PortDataSchema.Spectrum1D => "VEC",
+            PortDataSchema.NumericVector1D => "VEC",
+            PortDataSchema.NumericMatrix2D => "VEC",
+            PortDataSchema.Image2D => "IMG",
+            PortDataSchema.JsonEnvelope => "JSON",
+            _ => "?",
+        };
 
     public string KindBadgeBackground => IsFastStream ? PortKindColors.FastStream : PortKindColors.JsonMessage;
 
@@ -77,4 +85,15 @@ public sealed class CanvasPortViewModel(CanvasNodeViewModel node, PortDefinition
     public string ToolTipText => HasDetailedSchema
         ? $"{AccessibleName} [{SchemaBadge}]"
         : AccessibleName;
+
+    private static string GetSchemaBadge(PortDataSchema schema)
+    {
+        return schema switch
+        {
+            PortDataSchema.TimeSeries1D => "TS",
+            PortDataSchema.FixedRateTimeSeries1D => "FS",
+            PortDataSchema.NumericVector1D => "VEC",
+            _ => schema.ToString(),
+        };
+    }
 }

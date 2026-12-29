@@ -16,6 +16,8 @@ Each built-in Block has one self-contained directory under `Blocks/<BlockName>/`
 
 Mirror the same structure under `tests/DataProcesses.Nodes.BuiltIn.Tests/Blocks/<BlockName>/`. Keep tests deterministic and use synthetic data only.
 
+When adding or changing a Block, write a user-facing Block description and a specific description for every port. Verify these descriptions appear in the Node Library tooltip and information button and on the placed node's information button. Add localized, detailed instructions to the application's Help view and a matching page under `docs/`; keep the Block-local README synchronized and cover the contract/help content in tests.
+
 For time-series Blocks, use the `TS` suffix for `TimeSeries1D` (timestamp or nominal-period timing, such as Arduino `millis,data` input) and the `FS` suffix for `FixedRateTimeSeries1D` (exact `SampleRateHertz`, such as 44.1 kHz audio). TS and FS ports do not connect to each other; see ADR 0005. Keep existing type IDs such as `dataprocesses.filter.filter-st` unchanged when renaming. If a persisted type ID itself must change, such as the spelling fix from `hart-rate` to `heart-rate`, keep the old ID as a `LegacyTypeId` constant and register it in `BuiltInNodePlugin.LegacyTypeIdAliases`; `ProjectFileService` rewrites aliased IDs when a project is loaded, and the next save persists the current ID.
 
 ## README Template
@@ -75,11 +77,9 @@ Block-specific settings use this JSON shape:
 | `CsvInput/` | `dataprocesses.input.csv` | CSV source that reads `millis,CH1...` records from file or COM input and emits per-channel Fast Stream outputs as `millis,value`. |
 | `SerialInputTS/` | `dataprocesses.input.serial-st` | Arduino USB serial source that reads `millis,data1,data2,...` rows and emits one multi-channel Fast Stream output. |
 | `SerialInputVector/` | `dataprocesses.input.serial-vector` | Arduino USB serial source that reads contemporaneous IMU `millis,x,y,z` rows and emits one numeric vector per row. |
-| `BleInputTS/` | `dataprocesses.input.ble-st` | Arduino BLE GATT source that receives Nordic UART CSV notifications and emits one multi-channel Fast Stream output. |
-| `BleInputFS/` | `dataprocesses.input.ble-fs` | BLE GATT source with Inspector-selectable CSV or binary input, numeric type, byte order and exact sample rate. |
-| `BleInputVector/` | `dataprocesses.input.ble-vector` | Arduino BLE GATT source that receives Nordic UART `millis,x,y,z` IMU notifications and emits one timestamped numeric vector per row. |
-| `CameraInputImage/` | `dataprocesses.input.camera-image` | Local camera source that captures one RGB24 `ImageFrame` for a JSON `Trigger: true` message or Dashboard Capture action. |
-| `MovieInputImage/` | `dataprocesses.input.movie-image` | Movie source that emits RGB24 `ImageFrame` values at a configured FPS while JSON `isPlay` is true. |
+| `BleInput/` | `dataprocesses.input.ble` | Single BLE GATT source. The connected receiver selects TS, fixed-rate FS, or Numeric Vector output; the Block retains common device settings and the selected mode's format settings. |
+| `CameraInputImage/` | `dataprocesses.input.camera-image` | Camera/Movie source with JSON `mode`, `play`, `getCameraInfo`, `setCameraNo`, AutoGain/WB controls, status JSON, and RGB24 image output. |
+| `MovieInputImage/` | `dataprocesses.input.movie-image` | Standalone movie source that emits RGB24 `ImageFrame` values at a configured FPS while JSON `isPlay` is true; retained alongside the Camera/Movie source. |
 | `UVCameraInputImage/` | `dataprocesses.input.uv-camera-image` | UV camera source that emits RGB24 `ImageFrame` values while JSON `isPlay` is true. |
 | `MicInputFS/` | `dataprocesses.input.mic-fs` | Windows default microphone source with configurable sample rate and Stereo/Left/Right Fast Stream output. |
 | `AudioOutFS/` | `dataprocesses.output.audio-fs` | WASAPI Fast Stream audio playback with Dashboard mute/record controls and Inspector-selected WAV folder/prefix. |
@@ -106,10 +106,16 @@ Block-specific settings use this JSON shape:
 | `StreamChartVector/` | `dataprocesses.output.vector-chart` | Debug-oriented Fast Stream vector sink that renders a color-mapped intensity chart over a millisecond time axis. |
 | `StreamChartTS/` | `dataprocesses.output.stream-chart-st` | `StreamChartTS`: interactive multi-channel Fast Stream time-series chart sink (up to 4 channels) with configurable time alignment and channel names. |
 | `StreamChartFS/` | `dataprocesses.output.stream-chart-fs` | Dashboard chart for up to four channels in one Fast Stream frame, using exact sample-rate timing when available. |
-| `StreamOutputImage/` | `dataprocesses.output.image` | Debug-oriented Fast Stream image sink for `ImageFrame` previews. |
+| `ImageOutput/` | `dataprocesses.output.image` | OpenCV `imshow` image sink with window settings, optional JSON Message controls, and a Dashboard preview. |
+| `ImageFileOutput/` | `dataprocesses.output.image-file` | OpenCV `imwrite` sink with numbered image-sequence output or explicit single-file overwrite mode. |
+| `MovieFileOutput/` | `dataprocesses.output.movie-file` | OpenCV `VideoWriter` sink with Inspector auto-start, Payload Start/Stop control, and explicit overwrite protection. |
 | `PythonOutput/` | `dataprocesses.output.python` | Typed Fast Stream/JSON boundary that emits deferred-delivery status; it does not launch Python yet. |
 | `PayloadOutput/` | `dataprocesses.output.payload` | Debug-oriented Payload sink that appends timestamped entries for dashboard inspection. |
 | `CsvOutput/` | `dataprocesses.output.csv` | Fast Stream CSV sink that writes configured spans and tagged channels. |
+
+`BleInputTS/`, `BleInputFS/`, and `BleInputVector/` contain the established typed runtime adapters reused internally by the unified `BleInput` node. Their retired type IDs are migrated when a saved project is loaded and are not registered as separate Node Library entries.
+
+`MovieInputImage/` and `UVCameraInputImage/` remain separate selectable Blocks for existing Flows and direct use. `CameraInputImage/` additionally offers camera and movie source modes through one node.
 
 ## Adding a Block
 

@@ -20,7 +20,7 @@ Define two distinct time-series schemas within the Fast Stream family. Both use 
 
 TS and FS ports are strictly incompatible in both directions. Crossing between them requires an explicit conversion Block such as a resampler. Generic processors (FastFourierTransform, LowPassFilter, MovingAverage, CsvInput, CsvOutput) remain TS.
 
-The Flow Editor uses `TS` and `FS` as port badges and palette filters for these two schemas. The palette no longer offers a filter for the entire Fast Stream family; the blue circular `S` port remains the family cue.
+The Flow Editor uses `TS` and `FS` as port badges for these schemas; the blue circular `S` port remains the family cue. The Node Library no longer filters Blocks by schema. Flexible output schemas are selected by the connected input while retaining the same graph-validation rules. See ADR 0006.
 
 Built-in TS Blocks use the `TS` suffix in display names, directories, and C# type names (for example, `FilterTS`, `SerialInputTS`). Their type IDs, port IDs, settings keys, and JSON Message topics are unchanged.
 

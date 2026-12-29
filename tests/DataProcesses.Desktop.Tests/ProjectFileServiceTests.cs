@@ -1,5 +1,6 @@
 using DataProcesses.Core;
 using DataProcesses.Desktop.Services;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Plugin.Abstractions;
 using System.Text.Json;
 
@@ -204,6 +205,44 @@ public sealed class ProjectFileServiceTests : IDisposable
             Directory.EnumerateFiles(Path.Combine(projectDirectory, "flows"), "*.flow.json").Single(),
             CancellationToken.None);
         Assert.DoesNotContain("hart-rate", savedJson, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(BleInputBlock.LegacyTimeSeriesTypeId, "stream", PortDataSchema.TimeSeries1D)]
+    [InlineData(BleInputBlock.LegacyFixedRateTypeId, "stream", PortDataSchema.FixedRateTimeSeries1D)]
+    [InlineData(BleInputBlock.LegacyVectorTypeId, "vector", PortDataSchema.NumericVector1D)]
+    public async Task LoadAsync_MigratesLegacyBleTypesAndConnections(
+        string legacyTypeId,
+        string legacyPortId,
+        PortDataSchema expectedSchema)
+    {
+        var service = new ProjectFileService();
+        var flow = new FlowDocument(
+            Guid.NewGuid(),
+            "Legacy BLE",
+            [
+                new NodeInstance("ble-1", legacyTypeId, 0, 0, "{}"),
+                new NodeInstance("receiver-1", "receiver", 200, 0, "{}"),
+            ],
+            [new Connection("ble-1", legacyPortId, "receiver-1", "input", PortDataKind.FastStream)]);
+        await service.SaveAsync(projectDirectory, "Legacy BLE", [flow], [], CancellationToken.None);
+
+        var loadedFlow = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+
+        Assert.Equal(
+            BleInputBlock.TypeId,
+            Assert.Single(loadedFlow.Nodes, static node => node.Id == "ble-1").TypeId);
+        var connection = Assert.Single(loadedFlow.Connections);
+        Assert.Equal(BleInputBlock.DataPortId, connection.SourcePortId);
+        Assert.Equal(PortDataKind.FastStream, connection.DataKind);
+        Assert.Equal(expectedSchema, connection.DataSchema);
+
+        await service.SaveAsync(projectDirectory, "Migrated BLE", [loadedFlow], [], CancellationToken.None);
+        var savedJson = await File.ReadAllTextAsync(
+            Directory.EnumerateFiles(Path.Combine(projectDirectory, "flows"), "*.flow.json").Single(),
+            CancellationToken.None);
+        Assert.DoesNotContain(legacyTypeId, savedJson, StringComparison.Ordinal);
+        Assert.Contains(BleInputBlock.DataPortId, savedJson, StringComparison.Ordinal);
     }
 
     public void Dispose()

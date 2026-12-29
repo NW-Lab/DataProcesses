@@ -34,6 +34,8 @@ All five Blocks are registered by `BuiltInNodePlugin` and have mirrored contract
 
 The full discussion draft is available in [docs/initial-specification.md](docs/initial-specification.md). Architectural decisions are tracked in [docs/decisions](docs/decisions). Local setup, Visual Studio startup, bug diagnosis, and validation are documented in [docs/development-workflow.md](docs/development-workflow.md). The external Add-in model is a documented future direction; its loader, package format, trust model, and distribution workflow are intentionally deferred in [ADR 0003](docs/decisions/0003-future-external-add-ins.md).
 
+The Camera/Movie node's controls, status output, and OpenCV limitations are documented in [docs/camera-movie-node-help.md](docs/camera-movie-node-help.md) and can also be opened from **Help** in the application toolbar.
+
 ## Repository structure
 
 ```text
