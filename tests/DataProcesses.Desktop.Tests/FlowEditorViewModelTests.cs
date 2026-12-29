@@ -12,7 +12,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
-using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.CsvInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
@@ -50,6 +50,92 @@ namespace DataProcesses.Desktop.Tests;
 
 public sealed class FlowEditorViewModelTests
 {
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
+    public void Wave2Breath_HelpMatchesPaletteAndPlacedNode(string culture)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var factory = new Wave2BreathNodeFactory();
+            var palette = new PaletteNodeViewModel(factory);
+            var placed = new CanvasNodeViewModel(new NodeInstance("breath", factory.Definition.TypeId, 0, 0, "{}"), factory.Definition);
+            Assert.Equal("Wave2Breath", palette.Title);
+            Assert.Equal(palette.InfoText, palette.ToolTipText);
+            Assert.Equal(palette.InfoText, placed.InfoText);
+            Assert.Contains("Wave2Breath", placed.InfoText, StringComparison.Ordinal);
+            Assert.Contains("breathRateBpm", placed.InfoText, StringComparison.Ordinal);
+            Assert.All(factory.Definition.Ports, port => Assert.Contains(port.DisplayName, placed.InfoText, StringComparison.Ordinal));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
+    public void Wave2Breath_ModeChangeReportsInactiveConnectedOutput()
+    {
+        var editor = new MainViewModel().FlowEditor;
+        var source = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == TestSignalOutputBlock.TypeId), 0, 0);
+        var breath = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == Wave2BreathBlock.TypeId), 200, 0);
+        var sink = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == TextOutputBlock.TypeId), 400, 0);
+        editor.HandlePortConnection(source.Outputs.Single(port => port.Id == TestSignalOutputBlock.StreamPortId),
+            breath.Inputs.Single(port => port.Id == Wave2BreathBlock.InputPortId));
+        editor.HandlePortConnection(breath.Outputs.Single(port => port.Id == Wave2BreathBlock.RateOutputPortId),
+            sink.Inputs.Single(port => port.Id == TextOutputBlock.InputPortId));
+        editor.HandlePortConnection(breath.Outputs.Single(port => port.Id == Wave2BreathBlock.EventOutputPortId),
+            sink.Inputs.Single(port => port.Id == TextOutputBlock.PayloadInputPortId));
+        Assert.Empty(editor.ValidationIssues);
+        breath.Wave2BreathOutputModeIndex = 0;
+        Assert.Equal(Wave2BreathStrings.InactiveOutput, Assert.Single(editor.ValidationIssues).Message);
+        breath.Wave2BreathOutputModeIndex = 1;
+        Assert.Empty(editor.ValidationIssues);
+    }
+
+    [Theory]
+    [InlineData("rate-stream", Wave2BreathBlock.RateOutputPortId)]
+    [InlineData("rate-json", Wave2BreathBlock.JsonRateOutputPortId)]
+    public async Task Wave2Breath_FlowRunnerPreservesSingleSampleHistory(string mode, string expectedPort)
+    {
+        var index = -1;
+        var source = new TestNodeFactory("synthetic.wave", "Synthetic", NodeType.Input,
+            packetFactory: () =>
+            {
+                var sequence = ++index;
+                var value = sequence is 1 or 6 ? 1.0 : 0.0;
+                return new FastStreamFrame(sequence * 500_000_000L, 500_000_000, ["signal"], [new[] { value }.AsMemory()], sequence);
+            },
+            ports: [new PortDefinition("out", "Wave", PortDirection.Output, PortDataKind.FastStream,
+                DataSchema: PortDataSchema.TimeSeries1D)]);
+        INodeFactory[] factories = [source, new Wave2BreathNodeFactory()];
+        var flow = new FlowDocument(Guid.NewGuid(), "Wave2Breath",
+            [new NodeInstance("source", source.Definition.TypeId, 0, 0, "{}"),
+             new NodeInstance("breath", Wave2BreathBlock.TypeId, 0, 0, $"{{\"outputMode\":\"{mode}\",\"emitAnomalyEvents\":false}}")],
+            [new Connection("source", "out", "breath", Wave2BreathBlock.InputPortId,
+                PortDataKind.FastStream, DataSchema: PortDataSchema.TimeSeries1D)]);
+        using var session = new FlowExecutionSession();
+        var runner = new FlowRunner(factories);
+        FlowRunResult? last = null;
+        for (var step = 0; step <= 10; step++)
+        {
+            last = await runner.RunAsync(flow, session, CancellationToken.None);
+            Assert.Equal(FlowExecutionState.Stopped, last.State);
+        }
+
+        var output = Assert.Single(last!.OutputPackets, item => item.NodeId == "breath");
+        Assert.Equal(expectedPort, output.OutputPortId);
+        var rate = output.Packet switch
+        {
+            JsonMessage json => json.Payload.GetProperty("breathRateBpm").GetDouble(),
+            FastStreamFrame stream => stream.Samples[0].Span[0],
+            _ => throw new InvalidOperationException("Unexpected output packet."),
+        };
+        Assert.Equal(24, rate, 6);
+    }
+
     [Theory]
     [InlineData("ja")]
     [InlineData("en")]
@@ -1447,10 +1533,10 @@ public sealed class FlowEditorViewModelTests
     }
 
     [Fact]
-    public void PlacePaletteNode_BreathTSInitializesInspectableDefaults()
+    public void PlacePaletteNode_Wave2BreathInitializesInspectableDefaults()
     {
         var mainViewModel = new MainViewModel();
-        var breathSt = mainViewModel.FlowEditor.Palette.FilteredNodes.Single(node => node.TypeId == BreathTSBlock.TypeId);
+        var breathSt = mainViewModel.FlowEditor.Palette.FilteredNodes.Single(node => node.TypeId == Wave2BreathBlock.TypeId);
 
         var node = mainViewModel.FlowEditor.PlacePaletteNode(breathSt, 260, 220);
 
@@ -1752,19 +1838,19 @@ public sealed class FlowEditorViewModelTests
     }
 
     [Fact]
-    public void CanvasNodeViewModel_UpdatesBreathTSSettingsJsonFromTypedInspectorProperties()
+    public void CanvasNodeViewModel_UpdatesWave2BreathSettingsJsonFromTypedInspectorProperties()
     {
         var node = new CanvasNodeViewModel(
-            new NodeInstance("node-1", BreathTSBlock.TypeId, 0, 0, "{}"),
-            BreathTSBlock.Definition);
+            new NodeInstance("node-1", Wave2BreathBlock.TypeId, 0, 0, "{}"),
+            Wave2BreathBlock.Definition);
 
-        node.BreathTSDetectionMethod = "ledOxygen";
-        node.BreathTSEmitAnomalyEvents = false;
+        node.Wave2BreathDetectionMethod = "ledOxygen";
+        node.Wave2BreathEmitAnomalyEvents = false;
 
         using var document = JsonDocument.Parse(node.SettingsJson);
         Assert.Equal("ledOxygen", document.RootElement.GetProperty("method").GetString());
         Assert.False(document.RootElement.GetProperty("emitAnomalyEvents").GetBoolean());
-        Assert.Equal(["breathBelt", "ledOxygen"], node.BreathTSDetectionMethods);
+        Assert.Equal(["breathBelt", "ledOxygen"], node.Wave2BreathDetectionMethods);
     }
 
     [Fact]

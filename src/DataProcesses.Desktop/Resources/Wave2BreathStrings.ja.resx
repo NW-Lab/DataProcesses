@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Settings" xml:space="preserve"><value>Wave2Breathの設定</value></data>
+  <data name="OutputMode" xml:space="preserve"><value>呼吸数の出力</value></data>
+  <data name="RateJson" xml:space="preserve"><value>5秒ごとの呼吸数（JSON）</value></data>
+  <data name="RateStream" xml:space="preserve"><value>5秒ごとの呼吸数（Stream 1D）</value></data>
+  <data name="PortHint" xml:space="preserve"><value>選択した呼吸数ポートのみを接続してください。Eventsは別に出力できます。</value></data>
+  <data name="DetectionMethod" xml:space="preserve"><value>検出方法</value></data>
+  <data name="EmitEvents" xml:space="preserve"><value>異常イベントを出力</value></data>
+  <data name="InactiveOutput" xml:space="preserve"><value>Wave2Breathで選択中の形式では使用しない呼吸数ポートに接続されています。</value></data>
+  <data name="HelpText" xml:space="preserve"><value>Wave2Breath（旧BreathTS）は呼吸に関連する時系列の先頭チャンネルの山の間隔から呼吸数を推定します。LED酸素モードは谷を検出します。Inspectorで5秒ごとのJSONまたはStream 1Dを選び、対応する呼吸数ポートのみ接続してください。推定不能・古い値はJSONでnull、StreamでNaNです。入力が途切れた間の出力はありません。旧BreathTSから出力頻度が変更されています。任意のEventsは信号急変を別途出力しますが、1サンプルのフレームでは検出できません。実験用であり、医療診断には使用できません。</value></data>
+</root>

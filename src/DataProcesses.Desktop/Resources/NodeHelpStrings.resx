@@ -49,6 +49,11 @@
   <data name="SerialInputDataPort" xml:space="preserve"><value>Inspector format TS: millis and 1–16 channels. Vector: millis,x,y,z. Outputs typed Fast Stream data.</value></data>
   <data name="TestSignalOutputDescription" xml:space="preserve"><value>Generates a configurable test signal as TS, FS, Vector or Image.</value></data>
   <data name="Image2BreathDescription" xml:space="preserve"><value>Image2Breath (formerly BreathImage) experimentally estimates respiration from image color changes. Not for medical diagnosis.</value></data>
+  <data name="Wave2BreathDescription" xml:space="preserve"><value>Wave2Breath (formerly BreathTS) experimentally estimates respiration from waveform peaks. Not for medical diagnosis.</value></data>
+  <data name="Wave2BreathInput" xml:space="preserve"><value>Timed TS waveform. Only the first channel is analyzed; breathBelt detects peaks and ledOxygen detects troughs.</value></data>
+  <data name="Wave2BreathStream" xml:space="preserve"><value>When selected, emits breaths per minute every 5 seconds; NaN means unavailable or stale.</value></data>
+  <data name="Wave2BreathJson" xml:space="preserve"><value>When selected, emits payload.breathRateBpm every 5 seconds; null means unavailable or stale.</value></data>
+  <data name="Wave2BreathEvents" xml:space="preserve"><value>Optional cough-like signal spike events, independent of the selected rate output; not a diagnosis.</value></data>
   <data name="Image2BreathInput" xml:space="preserve"><value>Image frames; RGB or RGBA color is needed for central-region Cg changes. Grayscale has no Cg variation.</value></data>
   <data name="Image2BreathStream" xml:space="preserve"><value>Inspector selects breath rate every 5 seconds (breaths/minute, NaN if unavailable) or the filtered Cg waveform for each image.</value></data>
   <data name="Image2BreathJson" xml:space="preserve"><value>When selected, emits payload.breathRateBpm every 5 seconds; null means unavailable. Connect only the active output.</value></data>

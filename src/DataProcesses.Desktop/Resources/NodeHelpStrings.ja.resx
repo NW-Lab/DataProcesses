@@ -49,6 +49,11 @@
   <data name="SerialInputDataPort" xml:space="preserve"><value>InspectorでTS（millisと1～16チャンネル）またはVector（millis,x,y,z）を選択し、Fast Streamとして出力します。</value></data>
   <data name="TestSignalOutputDescription" xml:space="preserve"><value>TS・FS・Vector・Imageのテスト信号を生成します。</value></data>
   <data name="Image2BreathDescription" xml:space="preserve"><value>Image2Breath（旧BreathImage）は画像の色変化から呼吸を実験的に推定します。医療診断には使用できません。</value></data>
+  <data name="Wave2BreathDescription" xml:space="preserve"><value>Wave2Breath（旧BreathTS）は波形のピークから呼吸数を実験的に推定します。医療診断には使用できません。</value></data>
+  <data name="Wave2BreathInput" xml:space="preserve"><value>時刻付きTS波形を入力します。先頭チャンネルのみを解析し、breathBeltは山、ledOxygenは谷を検出します。</value></data>
+  <data name="Wave2BreathStream" xml:space="preserve"><value>選択時に呼吸数を5秒ごとに回/分で出力します。推定不能または古い値はNaNです。</value></data>
+  <data name="Wave2BreathJson" xml:space="preserve"><value>選択時にpayload.breathRateBpmを5秒ごとに出力します。推定不能または古い値はnullです。</value></data>
+  <data name="Wave2BreathEvents" xml:space="preserve"><value>任意の咳様の信号急変イベントです。呼吸数出力とは独立しており、診断結果ではありません。</value></data>
   <data name="Image2BreathInput" xml:space="preserve"><value>画像フレームを入力します。中央領域のCg色変化にはRGBまたはRGBAカラー画像が必要です。グレースケールにはCg色変化がありません。</value></data>
   <data name="Image2BreathStream" xml:space="preserve"><value>Inspectorで、5秒ごとの呼吸数（回/分、推定不能時NaN）または各画像に対応するフィルター済みCg波形を選びます。</value></data>
   <data name="Image2BreathJson" xml:space="preserve"><value>選択時にpayload.breathRateBpmを5秒ごとに出力します。推定不能時はnullです。選択中の出力のみ接続してください。</value></data>

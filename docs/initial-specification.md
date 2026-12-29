@@ -102,6 +102,7 @@ Node-REDは、パレットへノードを追加することを主要な拡張方
 | FFT | `Basic Process` | `FastStreamFrame` | `SpectrumFrame` | 実数入力の片側振幅スペクトルを計算し、周波数分解能と入力の時刻・シーケンス情報を保持する。 | FFTサイズ、窓関数、オーバーラップ、振幅表現、最適化済みアルゴリズム。 |
 | FFT_FS | `Basic Process` | `FastStreamFrame` | `SpectrumFrame` | Fast StreamのSampleRateHertzを使い、チャンネルごとの片側振幅スペクトルと正確な周波数分解能を出力する。 | FFTサイズ、窓関数、オーバーラップの設定。 |
 | Image2Breath | `Basic Process` | `ImageFrame` | JSON MessageまたはTS | 画像中央のCg色変化から実験的に呼吸を推定し、5秒ごとの呼吸数または画像ごとの帯域制限波形を選択できる。詳細は[Image2Breath](image2breath.md)。 | 推定精度は未検証であり医療診断には使用しない。 |
+| Wave2Breath | `Basic Process` | TS | JSON MessageまたはTS | 呼吸に関連する波形から実験的に呼吸数を推定し、5秒ごとのJSONまたはStream出力を選択できる。詳細は[Wave2Breath](wave2breath.md)。 | 推定精度は未検証であり医療診断には使用しない。 |
 | TextOutput | `Debug` | TS、FS、Vector、任意のPayload | なし | 数値フレームをDashboardに表示し、開始・停止、フレーム数と時間の上限を設定できる。旧StreamOutput系を統合する。 | Dashboardは表示用のデータ量と更新頻度を制限する。 |
 | TextFileOutput | `Output` | TS、FS、Vector、任意のPayload | なし | 数値フレームをUTF-8テキストへ追記または新規保存し、開始・停止、フレーム数と時間の上限を設定できる。 | 新規モードは既存ファイルを上書きする。 |
 | HeatmapOutput | `Output` | `NumericVectorFrame` | `ImageFrame` | ベクトルの時間変化をDashboardにヒートマップ表示し、入力ごとにRGB24画像を出力する。 | 画像出力の履歴は1回のFlowRunner実行に限定される。長時間・高レート実行時は出力画像の蓄積に注意。 |

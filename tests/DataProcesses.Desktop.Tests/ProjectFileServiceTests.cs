@@ -3,6 +3,7 @@ using DataProcesses.Desktop.Services;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
@@ -16,6 +17,23 @@ namespace DataProcesses.Desktop.Tests;
 public sealed class ProjectFileServiceTests : IDisposable
 {
     private readonly string projectDirectory = Path.Combine(Path.GetTempPath(), "DataProcesses.Tests", Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public async Task LoadAsync_RenamesOnlyDefaultBreathTSNameAndPreservesConnection()
+    {
+        var service = new ProjectFileService();
+        var flow = new FlowDocument(Guid.NewGuid(), "Legacy",
+            [new NodeInstance("old", Wave2BreathBlock.TypeId, 0, 0, "{}", Name: "BreathTS"),
+             new NodeInstance("custom", Wave2BreathBlock.TypeId, 0, 0, "{}", Name: "My sensor")],
+            [new Connection("old", Wave2BreathBlock.RateOutputPortId, "sink", "in", PortDataKind.FastStream,
+                DataSchema: PortDataSchema.TimeSeries1D)]);
+        await service.SaveAsync(projectDirectory, "Legacy", [flow], [], CancellationToken.None);
+        var loaded = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+        Assert.Equal("Wave2Breath", loaded.Nodes[0].Name);
+        Assert.Equal("My sensor", loaded.Nodes[1].Name);
+        Assert.Equal(Wave2BreathBlock.RateOutputPortId, Assert.Single(loaded.Connections).SourcePortId);
+        Assert.Equal(Wave2BreathOutputMode.RateStream, Wave2BreathSettings.FromJson(loaded.Nodes[0].SettingsJson).OutputMode);
+    }
 
     [Fact]
     public async Task LoadAsync_RenamesOnlyDefaultBreathImageName()

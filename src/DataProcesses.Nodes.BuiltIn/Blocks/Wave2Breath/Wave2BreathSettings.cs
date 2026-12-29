@@ -1,28 +1,35 @@
 using System.Text.Json;
 
-namespace DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
+namespace DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 
-public enum BreathTSDetectionMethod
+public enum Wave2BreathDetectionMethod
 {
     BreathBelt,
     LedOxygen,
 }
 
+public enum Wave2BreathOutputMode
+{
+    RateStream,
+    RateJson,
+}
+
 /// <summary>
-/// Immutable configuration for the BreathTS Block.
+/// Immutable configuration for the Wave2Breath Block.
 /// </summary>
-public sealed record BreathTSSettings(
-    BreathTSDetectionMethod Method = BreathTSDetectionMethod.BreathBelt,
+public sealed record Wave2BreathSettings(
+    Wave2BreathDetectionMethod Method = Wave2BreathDetectionMethod.BreathBelt,
     bool EmitAnomalyEvents = true,
     double PeakThresholdFraction = 0.55,
     double CoughSpikeThresholdFraction = 0.75,
     double MinimumBreathIntervalMilliseconds = 1_500.0,
     double MaximumBreathIntervalMilliseconds = 10_000.0,
-    double CoughRefractoryMilliseconds = 1_000.0)
+    double CoughRefractoryMilliseconds = 1_000.0,
+    Wave2BreathOutputMode OutputMode = Wave2BreathOutputMode.RateStream)
 {
-    public static BreathTSSettings Default { get; } = new();
+    public static Wave2BreathSettings Default { get; } = new();
 
-    public static BreathTSSettings FromJson(string settingsJson)
+    public static Wave2BreathSettings FromJson(string settingsJson)
     {
         if (string.IsNullOrWhiteSpace(settingsJson))
         {
@@ -32,20 +39,35 @@ public sealed record BreathTSSettings(
         using var document = JsonDocument.Parse(settingsJson);
         if (document.RootElement.ValueKind != JsonValueKind.Object)
         {
-            throw new ArgumentException("BreathTS settings must be a JSON object.", nameof(settingsJson));
+            throw new ArgumentException("Wave2Breath settings must be a JSON object.", nameof(settingsJson));
         }
 
         return Default.ApplyPayload(document.RootElement);
     }
 
-    public BreathTSSettings ApplyPayload(JsonElement payload)
+    public Wave2BreathSettings ApplyPayload(JsonElement payload)
     {
         if (payload.ValueKind != JsonValueKind.Object)
         {
-            throw new ArgumentException("BreathTS payload must be a JSON object.", nameof(payload));
+            throw new ArgumentException("Wave2Breath payload must be a JSON object.", nameof(payload));
         }
 
         var settings = this;
+
+        if (payload.TryGetProperty("outputMode", out var outputMode))
+        {
+            settings = settings with
+            {
+                OutputMode = outputMode.ValueKind == JsonValueKind.String
+                    ? outputMode.GetString() switch
+                    {
+                        "rate-stream" => Wave2BreathOutputMode.RateStream,
+                        "rate-json" => Wave2BreathOutputMode.RateJson,
+                        _ => throw new ArgumentException("Wave2Breath outputMode must be rate-stream or rate-json.", nameof(payload)),
+                    }
+                    : throw new ArgumentException("Wave2Breath outputMode must be a string.", nameof(payload)),
+            };
+        }
 
         if (payload.TryGetProperty("method", out var methodElement)
             || payload.TryGetProperty("detectionMethod", out methodElement))
@@ -89,6 +111,11 @@ public sealed record BreathTSSettings(
 
     public void Validate()
     {
+        if (!Enum.IsDefined(OutputMode))
+        {
+            throw new ArgumentOutOfRangeException(nameof(OutputMode));
+        }
+
         if (!double.IsFinite(PeakThresholdFraction) || PeakThresholdFraction <= 0.0 || PeakThresholdFraction >= 1.0)
         {
             throw new ArgumentOutOfRangeException(
@@ -111,6 +138,7 @@ public sealed record BreathTSSettings(
         }
 
         if (!double.IsFinite(MaximumBreathIntervalMilliseconds)
+            || MaximumBreathIntervalMilliseconds >= long.MaxValue / 1_000_000.0
             || MaximumBreathIntervalMilliseconds <= MinimumBreathIntervalMilliseconds)
         {
             throw new ArgumentOutOfRangeException(
@@ -118,7 +146,8 @@ public sealed record BreathTSSettings(
                 "MaximumBreathIntervalMilliseconds must be greater than MinimumBreathIntervalMilliseconds.");
         }
 
-        if (!double.IsFinite(CoughRefractoryMilliseconds) || CoughRefractoryMilliseconds < 0.0)
+        if (!double.IsFinite(CoughRefractoryMilliseconds) || CoughRefractoryMilliseconds < 0.0
+            || CoughRefractoryMilliseconds >= long.MaxValue / 1_000_000.0)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(CoughRefractoryMilliseconds),
@@ -126,22 +155,22 @@ public sealed record BreathTSSettings(
         }
     }
 
-    private static BreathTSDetectionMethod ParseMethod(JsonElement element)
+    private static Wave2BreathDetectionMethod ParseMethod(JsonElement element)
     {
         if (element.ValueKind == JsonValueKind.Number && element.TryGetInt32(out var numericValue))
         {
             return numericValue switch
             {
-                1 => BreathTSDetectionMethod.LedOxygen,
-                _ => BreathTSDetectionMethod.BreathBelt,
+                1 => Wave2BreathDetectionMethod.LedOxygen,
+                _ => Wave2BreathDetectionMethod.BreathBelt,
             };
         }
 
         var text = ReadString(element, "method");
         return text.ToLowerInvariant() switch
         {
-            "led" or "ledoxygen" or "led_oxygen" or "oxygen" or "spo2" or "bloodoxygen" or "blood_oxygen" => BreathTSDetectionMethod.LedOxygen,
-            _ => BreathTSDetectionMethod.BreathBelt,
+            "led" or "ledoxygen" or "led_oxygen" or "oxygen" or "spo2" or "bloodoxygen" or "blood_oxygen" => Wave2BreathDetectionMethod.LedOxygen,
+            _ => Wave2BreathDetectionMethod.BreathBelt,
         };
     }
 
@@ -149,7 +178,7 @@ public sealed record BreathTSSettings(
     {
         if (element.ValueKind != JsonValueKind.String)
         {
-            throw new ArgumentException($"BreathTS setting '{propertyName}' must be a string.", propertyName);
+            throw new ArgumentException($"Wave2Breath setting '{propertyName}' must be a string.", propertyName);
         }
 
         return element.GetString() ?? string.Empty;
@@ -161,7 +190,7 @@ public sealed record BreathTSSettings(
         {
             JsonValueKind.True => true,
             JsonValueKind.False => false,
-            _ => throw new ArgumentException($"BreathTS setting '{propertyName}' must be a boolean.", propertyName),
+            _ => throw new ArgumentException($"Wave2Breath setting '{propertyName}' must be a boolean.", propertyName),
         };
     }
 
@@ -169,7 +198,7 @@ public sealed record BreathTSSettings(
     {
         if (element.ValueKind != JsonValueKind.Number || !element.TryGetDouble(out var value))
         {
-            throw new ArgumentException($"BreathTS setting '{propertyName}' must be a number.", propertyName);
+            throw new ArgumentException($"Wave2Breath setting '{propertyName}' must be a number.", propertyName);
         }
 
         return value;

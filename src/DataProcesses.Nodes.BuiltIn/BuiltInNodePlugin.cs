@@ -1,7 +1,7 @@
 ﻿using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
-using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.CdTimeResolvedMethodTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FastFourierTransform;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
@@ -78,7 +78,7 @@ public sealed class BuiltInNodePlugin : INodePlugin
         new HeartRateImageNodeFactory(),
         new HumansImageNodeFactory(),
         new Image2BreathNodeFactory(),
-        new BreathTSNodeFactory(),
+        new Wave2BreathNodeFactory(),
         new TextOutputNodeFactory(),
         new TextFileOutputNodeFactory(),
         new HeatmapOutputNodeFactory(),

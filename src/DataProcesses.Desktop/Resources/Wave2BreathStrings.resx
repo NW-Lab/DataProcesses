@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Settings" xml:space="preserve"><value>Wave2Breath settings</value></data>
+  <data name="OutputMode" xml:space="preserve"><value>Breath rate output</value></data>
+  <data name="RateJson" xml:space="preserve"><value>Breath rate every 5 seconds (JSON)</value></data>
+  <data name="RateStream" xml:space="preserve"><value>Breath rate every 5 seconds (Stream 1D)</value></data>
+  <data name="PortHint" xml:space="preserve"><value>Connect only the selected rate output. Events are independent.</value></data>
+  <data name="DetectionMethod" xml:space="preserve"><value>Detection method</value></data>
+  <data name="EmitEvents" xml:space="preserve"><value>Emit anomaly events</value></data>
+  <data name="InactiveOutput" xml:space="preserve"><value>Wave2Breath has a connection to a rate output inactive in the selected mode.</value></data>
+  <data name="HelpText" xml:space="preserve"><value>Wave2Breath (formerly BreathTS) estimates breaths per minute from peaks in the first channel of a respiratory waveform; LED oxygen mode detects troughs. Select JSON or Stream (1D) rate output every five seconds and connect only that rate port. An unavailable or stale rate is JSON null or Stream NaN. No output is produced while input is absent. The reporting frequency differs from the old BreathTS. Optional Events report signal spikes independently, but cannot detect them in single-sample frames. This experimental detector is not for medical diagnosis.</value></data>
+</root>

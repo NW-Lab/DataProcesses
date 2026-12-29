@@ -13,7 +13,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
-using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Desktop.Resources;
@@ -633,7 +633,28 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
     public bool IsStreamChartTSNode => string.Equals(TypeId, StreamChartTSBlock.TypeId, StringComparison.Ordinal);
 
-    public bool IsBreathTSNode => string.Equals(TypeId, BreathTSBlock.TypeId, StringComparison.Ordinal);
+    public bool IsWave2BreathNode => string.Equals(TypeId, Wave2BreathBlock.TypeId, StringComparison.Ordinal);
+
+    public IReadOnlyList<string> Wave2BreathOutputModes { get; } =
+        [Wave2BreathStrings.RateJson, Wave2BreathStrings.RateStream];
+
+    public int Wave2BreathOutputModeIndex
+    {
+        get => ReadSettingsString("outputMode", "rate-stream") switch
+        {
+            "rate-json" => 0,
+            "rate-stream" => 1,
+            _ => -1,
+        };
+        set
+        {
+            var mode = value switch { 0 => "rate-json", 1 => "rate-stream", _ => null };
+            if (mode is not null && value != Wave2BreathOutputModeIndex)
+            {
+                UpdateSettingsString("outputMode", mode);
+            }
+        }
+    }
 
     public bool IsMicInputFSNode => string.Equals(TypeId, MicInputFSTypeId, StringComparison.Ordinal);
     public bool IsAudioOutFSNode => string.Equals(TypeId, AudioOutFSTypeId, StringComparison.Ordinal);
@@ -674,7 +695,7 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
     public IReadOnlyList<string> CsvOutputWriteModes { get; } = ["append", "new"];
 
-    public IReadOnlyList<string> BreathTSDetectionMethods { get; } = ["breathBelt", "ledOxygen"];
+    public IReadOnlyList<string> Wave2BreathDetectionMethods { get; } = ["breathBelt", "ledOxygen"];
 
     public IReadOnlyList<string> FilterTSTypes { get; } = ["lowPass", "highPass", "bandPass", "bandStop"];
 
@@ -696,13 +717,13 @@ public sealed class CanvasNodeViewModel : ViewModelBase
         set => UpdateSettingsString("waveType", NormalizeTestSignalWaveType(value));
     }
 
-    public string BreathTSDetectionMethod
+    public string Wave2BreathDetectionMethod
     {
-        get => NormalizeBreathTSDetectionMethod(ReadSettingsString("method", "breathBelt"));
-        set => UpdateSettingsString("method", NormalizeBreathTSDetectionMethod(value));
+        get => NormalizeWave2BreathDetectionMethod(ReadSettingsString("method", "breathBelt"));
+        set => UpdateSettingsString("method", NormalizeWave2BreathDetectionMethod(value));
     }
 
-    public bool BreathTSEmitAnomalyEvents
+    public bool Wave2BreathEmitAnomalyEvents
     {
         get => ReadSettingsBoolean("emitAnomalyEvents", true);
         set => UpdateSettingsBoolean("emitAnomalyEvents", value);
@@ -1749,8 +1770,9 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
                 OnPropertyChanged(nameof(TestSignalWaveType));
                 OnPropertyChanged(nameof(Image2BreathOutputModeIndex));
-                OnPropertyChanged(nameof(BreathTSDetectionMethod));
-                OnPropertyChanged(nameof(BreathTSEmitAnomalyEvents));
+                OnPropertyChanged(nameof(Wave2BreathOutputModeIndex));
+                OnPropertyChanged(nameof(Wave2BreathDetectionMethod));
+                OnPropertyChanged(nameof(Wave2BreathEmitAnomalyEvents));
                 OnPropertyChanged(nameof(MovingAverageWindowMode));
                 OnPropertyChanged(nameof(MovingAverageWindowSize));
                 OnPropertyChanged(nameof(MovingAverageWindowDurationMilliseconds));
@@ -2372,7 +2394,7 @@ public sealed class CanvasNodeViewModel : ViewModelBase
         return string.Equals(value, "square", StringComparison.OrdinalIgnoreCase) ? "square" : "sine";
     }
 
-    private static string NormalizeBreathTSDetectionMethod(string? value)
+    private static string NormalizeWave2BreathDetectionMethod(string? value)
     {
         return value?.Trim().ToLowerInvariant() switch
         {

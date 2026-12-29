@@ -6,6 +6,7 @@ using DataProcesses.Core;
 using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Plugin.Abstractions;
@@ -119,7 +120,9 @@ public sealed class ProjectFileService
             {
                 Nodes = migratedChartFlow.Nodes.Select(node =>
                     node.TypeId == Image2BreathBlock.TypeId && node.Name == "BreathImage"
-                        ? node with { Name = "Image2Breath" } : node).ToArray(),
+                        ? node with { Name = "Image2Breath" }
+                        : node.TypeId == Wave2BreathBlock.TypeId && node.Name == "BreathTS"
+                            ? node with { Name = "Wave2Breath" } : node).ToArray(),
             };
             flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(migratedNames, legacyTypeIdAliases));
         }

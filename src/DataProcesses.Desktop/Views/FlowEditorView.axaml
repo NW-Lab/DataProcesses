@@ -1072,13 +1072,19 @@
                                        Increment="500"
                                        Value="{Binding SelectedNode.StreamChartVectorTimeSpanMilliseconds}" />
                     </StackPanel>
-                    <TextBlock Grid.Row="12" Text="BreathTS settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsBreathTSNode}" />
-                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsBreathTSNode}">
-                        <TextBlock Text="Detection method" FontWeight="SemiBold" />
-                        <ComboBox ItemsSource="{Binding SelectedNode.BreathTSDetectionMethods}"
-                                  SelectedItem="{Binding SelectedNode.BreathTSDetectionMethod}" />
-                        <CheckBox Content="Emit anomaly events"
-                                  IsChecked="{Binding SelectedNode.BreathTSEmitAnomalyEvents}" />
+                    <TextBlock Grid.Row="12" Text="{x:Static resources:Wave2BreathStrings.Settings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsWave2BreathNode}" />
+                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsWave2BreathNode}">
+                        <TextBlock Text="{x:Static resources:Wave2BreathStrings.OutputMode}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.Wave2BreathOutputModes}"
+                                  SelectedIndex="{Binding SelectedNode.Wave2BreathOutputModeIndex}"
+                                  AutomationProperties.Name="{x:Static resources:Wave2BreathStrings.OutputMode}" />
+                        <TextBlock Text="{x:Static resources:Wave2BreathStrings.PortHint}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Static resources:Wave2BreathStrings.DetectionMethod}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.Wave2BreathDetectionMethods}"
+                                  SelectedItem="{Binding SelectedNode.Wave2BreathDetectionMethod}"
+                                  AutomationProperties.Name="{x:Static resources:Wave2BreathStrings.DetectionMethod}" />
+                        <CheckBox Content="{x:Static resources:Wave2BreathStrings.EmitEvents}"
+                                  IsChecked="{Binding SelectedNode.Wave2BreathEmitAnomalyEvents}" />
                     </StackPanel>
                     <TextBlock Grid.Row="12" Text="FilterTS settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsFilterTSNode}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsFilterTSNode}">

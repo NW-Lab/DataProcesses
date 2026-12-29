@@ -13,7 +13,7 @@ using DataProcesses.Desktop.Resources;
 using DataProcesses.Engine;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
-using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
@@ -736,7 +736,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
             });
         }
 
-        if (string.Equals(nodeTypeId, BreathTSBlock.TypeId, StringComparison.Ordinal))
+        if (string.Equals(nodeTypeId, Wave2BreathBlock.TypeId, StringComparison.Ordinal))
         {
             return JsonSerializer.Serialize(new
             {
@@ -1077,6 +1077,15 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 ValidationIssues.Add(new ValidationIssueViewModel(new FlowValidationIssue(
                     FlowValidationSeverity.Error, FlowValidationIssueCode.IncompatiblePorts,
                     Image2BreathStrings.InactiveOutput, source.Id, connection.Connection)));
+            }
+
+            if (source.IsWave2BreathNode
+                && ((source.Wave2BreathOutputModeIndex == 0 && connection.SourcePort.Id == Wave2BreathBlock.RateOutputPortId)
+                    || (source.Wave2BreathOutputModeIndex != 0 && connection.SourcePort.Id == Wave2BreathBlock.JsonRateOutputPortId)))
+            {
+                ValidationIssues.Add(new ValidationIssueViewModel(new FlowValidationIssue(
+                    FlowValidationSeverity.Error, FlowValidationIssueCode.IncompatiblePorts,
+                    Wave2BreathStrings.InactiveOutput, source.Id, connection.Connection)));
             }
 
             if (source.IsSerialInputNode && connection.Connection.DataSchema != source.SelectedSerialInputSchema)
@@ -1751,6 +1760,10 @@ public sealed class FlowEditorViewModel : ViewModelBase
             MarkCurrentFlowDirty();
         }
         else if (e.PropertyName == nameof(CanvasNodeViewModel.Image2BreathOutputModeIndex) && node.IsImage2BreathNode)
+        {
+            Validate();
+        }
+        else if (e.PropertyName == nameof(CanvasNodeViewModel.Wave2BreathOutputModeIndex) && node.IsWave2BreathNode)
         {
             Validate();
         }
