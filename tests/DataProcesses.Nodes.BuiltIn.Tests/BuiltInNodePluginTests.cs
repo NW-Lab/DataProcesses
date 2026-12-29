@@ -7,6 +7,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.CdTimeResolvedMethodTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.CsvInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.CsvOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
@@ -54,7 +55,7 @@ public sealed class BuiltInNodePluginTests
         var plugin = new BuiltInNodePlugin();
         var typeIds = plugin.NodeFactories.Select(static factory => factory.Definition.TypeId).ToArray();
 
-        Assert.Equal("0.5.0", plugin.Version);
+        Assert.Equal("0.6.0", plugin.Version);
         Assert.Equal(
             new[]
             {
@@ -89,8 +90,7 @@ public sealed class BuiltInNodePluginTests
                 TextOutputBlock.TypeId,
                 TextFileOutputBlock.TypeId,
                 HeatmapOutputBlock.TypeId,
-                StreamChartTSBlock.TypeId,
-                StreamChartFSBlock.TypeId,
+                ChartOutputBlock.TypeId,
                 ImageOutputBlock.TypeId,
                 ImageFileOutputBlock.TypeId,
                 MovieFileOutputBlock.TypeId,
@@ -154,8 +154,7 @@ public sealed class BuiltInNodePluginTests
         Assert.Equal(NodeType.Debug, nodeTypesByTypeId[TextOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[TextFileOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[HeatmapOutputBlock.TypeId]);
-        Assert.Equal(NodeType.Output, nodeTypesByTypeId[StreamChartTSBlock.TypeId]);
-            Assert.Equal(NodeType.Output, nodeTypesByTypeId[StreamChartFSBlock.TypeId]);
+        Assert.Equal(NodeType.Output, nodeTypesByTypeId[ChartOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[ImageOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[ImageFileOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[MovieFileOutputBlock.TypeId]);

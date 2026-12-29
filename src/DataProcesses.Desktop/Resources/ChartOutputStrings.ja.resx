@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="SettingsHeading" xml:space="preserve"><value>ChartOutputの設定</value></data>
+  <data name="InputSchema" xml:space="preserve"><value>複数形式に対応する接続元の形式</value></data>
+  <data name="SchemaHint" xml:space="preserve"><value>固定形式の接続元は自動判別します。FSは系列1に接続し、TSとFSは混在できません。</value></data>
+  <data name="TimeSpan" xml:space="preserve"><value>表示時間幅（ミリ秒）</value></data>
+  <data name="Series" xml:space="preserve"><value>表示する系列</value></data>
+  <data name="DashboardSelection" xml:space="preserve"><value>Dashboardでも系列を選択可能にする</value></data>
+  <data name="HelpText" xml:space="preserve"><value>CsvInputの各出力など最大16系列のTS、または系列1に1つの複数チャンネルFSを接続します。TSとFSは混在できません。Inspectorで表示系列を選択し、必要に応じてDashboardでも選択できます。複数形式の接続元ではInspectorでTSまたはFSを選びます。系列ごとの履歴には上限があります。</value></data>
+</root>

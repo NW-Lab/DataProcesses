@@ -5,6 +5,57 @@ namespace DataProcesses.Core.Tests;
 
 public sealed class FlowModelTests
 {
+    [Fact]
+    public void Validate_InputSchemaGroupRejectsMixedFormatsAndDuplicateConnections()
+    {
+        var ts = new NodeDefinition("ts", "TS", "Test", "1",
+            [new PortDefinition("out", "Out", PortDirection.Output, PortDataKind.FastStream, DataSchema: PortDataSchema.TimeSeries1D)]);
+        var fs = new NodeDefinition("fs", "FS", "Test", "1",
+            [new PortDefinition("out", "Out", PortDirection.Output, PortDataKind.FastStream, DataSchema: PortDataSchema.FixedRateTimeSeries1D)]);
+        var target = new NodeDefinition("chart", "Chart", "Test", "1",
+            [
+                new PortDefinition("one", "One", PortDirection.Input, PortDataKind.FastStream, IsRequired: false,
+                    SupportedDataSchemas: [PortDataSchema.TimeSeries1D, PortDataSchema.FixedRateTimeSeries1D])
+                    { InputSchemaGroup = "chart", MaximumConnections = 1 },
+                new PortDefinition("two", "Two", PortDirection.Input, PortDataKind.FastStream, IsRequired: false,
+                    DataSchema: PortDataSchema.TimeSeries1D) { InputSchemaGroup = "chart", MaximumConnections = 1 },
+            ]);
+        var nodes = new[] { new NodeInstance("ts", "ts", 0, 0, "{}"), new NodeInstance("fs", "fs", 0, 0, "{}"),
+            new NodeInstance("chart", "chart", 0, 0, "{}") };
+        var first = new Connection("fs", "out", "chart", "one", PortDataKind.FastStream,
+            DataSchema: PortDataSchema.FixedRateTimeSeries1D);
+        var mixed = new Connection("ts", "out", "chart", "two", PortDataKind.FastStream, DataSchema: PortDataSchema.TimeSeries1D);
+        var flow = new FlowDocument(Guid.NewGuid(), "Chart", nodes, [first, mixed]);
+        Assert.False(FlowValidator.Validate(flow, [ts, fs, target]).IsValid);
+
+        var duplicate = flow with { Connections = [mixed, mixed] };
+        Assert.False(FlowValidator.Validate(duplicate, [ts, fs, target]).IsValid);
+        Assert.True(FlowValidator.Validate(flow with { Connections = [mixed] }, [ts, fs, target]).IsValid);
+    }
+
+    [Fact]
+    public void Validate_RejectedFanOutDoesNotReserveAnInputSchemaGroup()
+    {
+        var flexible = new NodeDefinition("flex", "Flexible", "Test", "1",
+            [new PortDefinition("out", "Out", PortDirection.Output, PortDataKind.FastStream,
+                SupportedDataSchemas: [PortDataSchema.TimeSeries1D, PortDataSchema.FixedRateTimeSeries1D])]);
+        var source = new NodeDefinition("ts", "TS", "Test", "1",
+            [new PortDefinition("out", "Out", PortDirection.Output, PortDataKind.FastStream, DataSchema: PortDataSchema.TimeSeries1D)]);
+        var target = new NodeDefinition("chart", "Chart", "Test", "1",
+            [new PortDefinition("in", "In", PortDirection.Input, PortDataKind.FastStream, IsRequired: false,
+                SupportedDataSchemas: [PortDataSchema.TimeSeries1D, PortDataSchema.FixedRateTimeSeries1D])
+                { InputSchemaGroup = "chart" }]);
+        var flow = new FlowDocument(Guid.NewGuid(), "Chart",
+            [new NodeInstance("flex", "flex", 0, 0, "{}"), new NodeInstance("ts", "ts", 0, 0, "{}"),
+                new NodeInstance("first", "chart", 0, 0, "{}"), new NodeInstance("second", "chart", 0, 0, "{}")],
+            [new Connection("flex", "out", "first", "in", PortDataKind.FastStream, DataSchema: PortDataSchema.TimeSeries1D),
+                new Connection("flex", "out", "second", "in", PortDataKind.FastStream, DataSchema: PortDataSchema.FixedRateTimeSeries1D),
+                new Connection("ts", "out", "second", "in", PortDataKind.FastStream, DataSchema: PortDataSchema.TimeSeries1D)]);
+
+        var issue = Assert.Single(FlowValidator.Validate(flow, [flexible, source, target]).Issues);
+        Assert.Contains("cannot fan out", issue.Message);
+    }
+
     [Theory]
     [InlineData(PortDataSchema.TimeSeries1D, true)]
     [InlineData(PortDataSchema.FixedRateTimeSeries1D, true)]

@@ -14,6 +14,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.CsvInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
@@ -46,6 +47,156 @@ namespace DataProcesses.Desktop.Tests;
 
 public sealed class FlowEditorViewModelTests
 {
+    [Fact]
+    public async Task ChartOutput_CsvSeriesCanBeSelectedFromInspectorAndDashboard()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"dataprocesses-chart-{Guid.NewGuid():N}.csv");
+        try
+        {
+            await File.WriteAllTextAsync(path, "millis,ch1,ch2\n0,1,100\n1,2,200\n");
+            IReadOnlyList<DashboardDocument> dashboards = [];
+            INodeFactory[] factories = [new CsvInputNodeFactory(), new ChartOutputNodeFactory()];
+            var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService(),
+                () => dashboards, documents => dashboards = documents);
+            var input = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == CsvInputBlock.TypeId), 0, 0);
+            input.CsvInputOutputCount = 2;
+            input.CsvInputFilePath = path;
+            var chart = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == ChartOutputBlock.TypeId), 200, 0);
+            chart.ChartDashboardSelectionEnabled = true;
+            chart.StreamChartTSChannel1Name = "Temperature";
+            for (var index = 1; index <= 2; index++)
+            {
+                editor.HandlePortConnection(input.Outputs.Single(port => port.Id == CsvInputBlock.GetStreamPortId(index)),
+                    chart.Inputs.Single(port => port.Id == ChartOutputBlock.GetInputPortId(index)));
+            }
+
+            Assert.Equal(2, chart.ChartSeries.Count(series => series.IsAvailable));
+            Assert.Equal("Temperature", chart.ChartSeries[0].Name);
+            var run = editor.StartExecutionAsync(debugMode: false);
+            try
+            {
+                await WaitForDashboardContentAsync(() => dashboards, "chartSelectionEnabled");
+                var widget = Assert.Single(Assert.Single(dashboards).Widgets, item => item.SourcePortId == chart.Id);
+                using (var parsed = JsonDocument.Parse(widget.SettingsJson))
+                {
+                    var data = parsed.RootElement.GetProperty("displayData");
+                    Assert.True(data.GetProperty("chartSelectionEnabled").GetBoolean());
+                    Assert.Equal(2, data.GetProperty("chartSeries").GetArrayLength());
+                    Assert.True(data.GetProperty("maximumValue").GetDouble() > 200);
+                }
+
+                editor.SetChartSeriesFromDashboard(chart.Id, 2, false);
+                widget = Assert.Single(Assert.Single(dashboards).Widgets, item => item.SourcePortId == chart.Id);
+                using var updated = JsonDocument.Parse(widget.SettingsJson);
+                Assert.True(updated.RootElement.GetProperty("displayData").GetProperty("maximumValue").GetDouble() < 3);
+                Assert.False(chart.ChartSeries[1].IsSelected);
+            }
+            finally
+            {
+                editor.StopExecution();
+                await run;
+            }
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [Fact]
+    public void ChartOutput_SelectsSchemaForFlexibleSource()
+    {
+        var editor = new MainViewModel().FlowEditor;
+        var source = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == BleInputBlock.TypeId), 0, 0);
+        var chart = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == ChartOutputBlock.TypeId), 200, 0);
+        editor.HandlePortConnection(source.Outputs.Single(port => port.Id == BleInputBlock.DataPortId),
+            chart.Inputs.Single(port => port.Id == ChartOutputBlock.GetInputPortId(1)));
+        Assert.True(chart.ChartInputSchemaCanChange);
+        Assert.Equal(PortDataSchema.TimeSeries1D, Assert.Single(editor.Connections).Connection.DataSchema);
+
+        chart.ChartInputSchema = "FS";
+        Assert.Equal(PortDataSchema.FixedRateTimeSeries1D, Assert.Single(editor.Connections).Connection.DataSchema);
+        Assert.Equal("FS", chart.ChartInputSchema);
+    }
+
+    [Fact]
+    public async Task ChartOutput_DisplaysFixedRateSource()
+    {
+        IReadOnlyList<DashboardDocument> dashboards = [];
+        INodeFactory[] factories = [new TestSignalFSNodeFactory(), new ChartOutputNodeFactory()];
+        var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService(),
+            () => dashboards, documents => dashboards = documents);
+        var source = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalFSBlock.TypeId), 0, 0);
+        var chart = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == ChartOutputBlock.TypeId), 200, 0);
+        editor.HandlePortConnection(source.Outputs.Single(port => port.Id == TestSignalFSBlock.StreamOutputPortId),
+            chart.Inputs.Single(port => port.Id == ChartOutputBlock.GetInputPortId(1)));
+        Assert.Equal("FS", chart.ChartInputSchema);
+        Assert.False(chart.ChartInputSchemaCanChange);
+        chart.ChartInputSchema = "TS";
+        Assert.Equal("FS", chart.ChartInputSchema);
+
+        var run = editor.StartExecutionAsync(debugMode: false);
+        try
+        {
+            await WaitForDashboardContentAsync(() => dashboards, "\"maximumValue\":");
+            var widget = Assert.Single(Assert.Single(dashboards).Widgets, item => item.SourcePortId == chart.Id);
+            using var settings = JsonDocument.Parse(widget.SettingsJson);
+            var display = settings.RootElement.GetProperty("displayData");
+            Assert.True(display.GetProperty("maximumValue").GetDouble() > 0);
+            Assert.False(string.IsNullOrEmpty(display.GetProperty("image").GetProperty("pixelsBase64").GetString()));
+        }
+        finally
+        {
+            editor.StopExecution();
+            await run;
+        }
+    }
+
+    [Fact]
+    public async Task ChartOutput_UpdatesWhileCsvPlaybackIsStillRunning()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"dataprocesses-chart-live-{Guid.NewGuid():N}.csv");
+        try
+        {
+            await File.WriteAllTextAsync(path, "millis,value\n0,100\n5000,200\n");
+            IReadOnlyList<DashboardDocument> dashboards = [];
+            INodeFactory[] factories = [new CsvInputNodeFactory(), new ChartOutputNodeFactory()];
+            var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService(),
+                () => dashboards, documents => dashboards = documents);
+            var input = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == CsvInputBlock.TypeId), 0, 0);
+            input.CsvInputOutputCount = 1;
+            input.CsvInputFilePath = path;
+            input.CsvInputFilePlaybackMode = "millis";
+            var chart = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == ChartOutputBlock.TypeId), 200, 0);
+            editor.HandlePortConnection(input.Outputs.Single(port => port.Id == CsvInputBlock.GetStreamPortId(1)),
+                chart.Inputs.Single(port => port.Id == ChartOutputBlock.GetInputPortId(1)));
+
+            var run = editor.StartExecutionAsync(debugMode: false);
+            try
+            {
+                await WaitForDashboardContentAsync(() => dashboards, "\"maximumValue\":", timeoutMilliseconds: 2_000);
+                var widget = Assert.Single(Assert.Single(dashboards).Widgets, item => item.SourcePortId == chart.Id);
+                using var settings = JsonDocument.Parse(widget.SettingsJson);
+                Assert.True(settings.RootElement.GetProperty("displayData").GetProperty("maximumValue").GetDouble() > 100);
+            }
+            finally
+            {
+                editor.StopExecution();
+                await run;
+            }
+        }
+        finally
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
     [Fact]
     public async Task TextOutput_FrameLimitPersistsAcrossFlowRunnerSteps()
     {
@@ -2485,6 +2636,31 @@ public sealed class FlowEditorViewModelTests
                     Assert.Contains("payload.WB accept On|Off", helpText, StringComparison.Ordinal);
                 }
             }
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("ja")]
+    public void ChartOutput_HelpIsAvailableOnPaletteAndPlacedNode(string culture)
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var factory = new ChartOutputNodeFactory();
+            var palette = new PaletteNodeViewModel(factory);
+            var placed = new CanvasNodeViewModel(new NodeInstance("chart", factory.Definition.TypeId, 0, 0, "{}"), factory.Definition);
+
+            Assert.Equal(palette.InfoText, palette.ToolTipText);
+            Assert.Equal(palette.InfoText, placed.InfoText);
+            Assert.Contains("TS", palette.InfoText, StringComparison.Ordinal);
+            Assert.Contains("FS", palette.InfoText, StringComparison.Ordinal);
+            Assert.All(factory.Definition.Ports, port => Assert.Contains(port.DisplayName, palette.InfoText, StringComparison.Ordinal));
         }
         finally
         {

@@ -23,6 +23,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.PayloadOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.PythonOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.CsvInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.CsvOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartTS;
@@ -83,8 +84,7 @@ public sealed class BuiltInNodePlugin : INodePlugin
         new TextOutputNodeFactory(),
         new TextFileOutputNodeFactory(),
         new HeatmapOutputNodeFactory(),
-        new StreamChartTSNodeFactory(),
-        new StreamChartFSNodeFactory(),
+        new ChartOutputNodeFactory(),
         new ImageOutputNodeFactory(),
         new ImageFileOutputNodeFactory(),
         new MovieFileOutputNodeFactory(),
@@ -106,11 +106,12 @@ public sealed class BuiltInNodePlugin : INodePlugin
             [BleInputBlock.LegacyVectorTypeId] = BleInputBlock.TypeId,
             [StreamOutputFSBlock.TypeId] = TextOutputBlock.TypeId,
             [StreamOutputVectorBlock.TypeId] = TextOutputBlock.TypeId,
+            [StreamChartFSBlock.TypeId] = ChartOutputBlock.TypeId,
         };
 
     public string Id => "dataprocesses.built-in";
 
-    public string Version => "0.5.0";
+    public string Version => "0.6.0";
 
     public IReadOnlyCollection<INodeFactory> NodeFactories => Factories;
 }

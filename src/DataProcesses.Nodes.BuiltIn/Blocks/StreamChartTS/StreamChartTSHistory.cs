@@ -16,7 +16,7 @@ public sealed record StreamChartTSImage(
     double MaximumValue);
 
 /// <summary>
-/// Maintains rolling history buffers for up to 4 Fast Stream channels and renders
+/// Maintains bounded rolling history buffers for Fast Stream channels and renders
 /// a multi-channel time-series graph image.
 /// </summary>
 public sealed class StreamChartTSHistory
@@ -24,6 +24,7 @@ public sealed class StreamChartTSHistory
     public const int DefaultPixelWidth = 480;
     public const int DefaultPixelHeight = 240;
     public const int MaxPointsPerChannel = 4096;
+    public const int MaximumChannels = 16;
 
     private static readonly (byte R, byte G, byte B)[] ChannelColors =
     [
@@ -31,14 +32,38 @@ public sealed class StreamChartTSHistory
         (251, 146, 60),   // CH2: Orange
         (74, 222, 128),   // CH3: Green
         (244, 63, 94),    // CH4: Rose/Red
+        (167, 139, 250),
+        (250, 204, 21),
+        (45, 212, 191),
+        (251, 113, 133),
+        (96, 165, 250),
+        (163, 230, 53),
+        (232, 121, 249),
+        (253, 186, 116),
+        (34, 211, 238),
+        (190, 242, 100),
+        (192, 132, 252),
+        (252, 165, 165),
     ];
 
-    private readonly List<SamplePoint>[] channelPoints = new List<SamplePoint>[StreamChartTSBlock.MaxStreamInputs];
-    private readonly long?[] channelFirstTimestampNano = new long?[StreamChartTSBlock.MaxStreamInputs];
+    private readonly List<SamplePoint>[] channelPoints;
+    private readonly long?[] channelFirstTimestampNano;
     private long? firstStreamTimestampNano;
 
     public StreamChartTSHistory()
+        : this(StreamChartTSBlock.MaxStreamInputs)
     {
+    }
+
+    public StreamChartTSHistory(int channelCount)
+    {
+        if (channelCount is < 1 or > MaximumChannels)
+        {
+            throw new ArgumentOutOfRangeException(nameof(channelCount));
+        }
+
+        channelPoints = new List<SamplePoint>[channelCount];
+        channelFirstTimestampNano = new long?[channelCount];
         for (var i = 0; i < channelPoints.Length; i++)
         {
             channelPoints[i] = [];
@@ -47,9 +72,19 @@ public sealed class StreamChartTSHistory
 
     private readonly record struct SamplePoint(double Millis, double Value);
 
+    public static (byte R, byte G, byte B) GetChannelColor(int channelIndex)
+    {
+        if (channelIndex is < 1 or > MaximumChannels)
+        {
+            throw new ArgumentOutOfRangeException(nameof(channelIndex));
+        }
+
+        return ChannelColors[channelIndex - 1];
+    }
+
     public int GetPointCount(int channelIndex)
     {
-        if (channelIndex < 1 || channelIndex > StreamChartTSBlock.MaxStreamInputs) return 0;
+        if (channelIndex < 1 || channelIndex > channelPoints.Length) return 0;
         return channelPoints[channelIndex - 1].Count;
     }
 
@@ -75,7 +110,7 @@ public sealed class StreamChartTSHistory
         int? sampleRateHertz = null)
     {
         ArgumentNullException.ThrowIfNull(settings);
-        if (channelIndex < 1 || channelIndex > StreamChartTSBlock.MaxStreamInputs)
+        if (channelIndex < 1 || channelIndex > channelPoints.Length)
         {
             throw new ArgumentOutOfRangeException(nameof(channelIndex));
         }
@@ -101,15 +136,15 @@ public sealed class StreamChartTSHistory
             : channelFirstTimestampNano[zeroIdx]!.Value;
 
         var points = channelPoints[zeroIdx];
-        var step = Math.Max(1, samples.Length / 512);
-
-        for (var i = 0; i < samples.Length; i += step)
+        var displayCount = Math.Min(samples.Length, 512);
+        for (var i = 0; i < displayCount; i++)
         {
+            var sourceIndex = displayCount == 1 ? 0 : (int)((long)i * (samples.Length - 1) / (displayCount - 1));
             var sampleTimeNano = sampleRateHertz is > 0
-                ? frameStartTimeNano + (i * 1_000_000_000L / sampleRateHertz.Value)
-                : frameStartTimeNano + (i * samplePeriodNano);
+                ? frameStartTimeNano + (sourceIndex * 1_000_000_000L / sampleRateHertz.Value)
+                : frameStartTimeNano + (sourceIndex * samplePeriodNano);
             var millis = (sampleTimeNano - baseTimeNano) / 1_000_000.0;
-            points.Add(new SamplePoint(millis, samples[i]));
+            points.Add(new SamplePoint(millis, samples[sourceIndex]));
         }
 
         // Trim older than window
@@ -176,9 +211,30 @@ public sealed class StreamChartTSHistory
     public StreamChartTSImage Render(
         StreamChartTSSettings settings,
         int width = DefaultPixelWidth,
+        int height = DefaultPixelHeight) => RenderCore(settings, width, height, null);
+
+    public StreamChartTSImage Render(
+        StreamChartTSSettings settings,
+        IReadOnlyList<bool> visibleChannels,
+        int width = DefaultPixelWidth,
         int height = DefaultPixelHeight)
     {
+        ArgumentNullException.ThrowIfNull(visibleChannels);
+        return RenderCore(settings, width, height, visibleChannels);
+    }
+
+    private StreamChartTSImage RenderCore(
+        StreamChartTSSettings settings,
+        int width,
+        int height,
+        IReadOnlyList<bool>? visibleChannels)
+    {
         ArgumentNullException.ThrowIfNull(settings);
+        if (visibleChannels is not null && visibleChannels.Count != channelPoints.Length)
+        {
+            throw new ArgumentException("Visibility must be specified for every channel.", nameof(visibleChannels));
+        }
+
         width = Math.Max(64, width);
         height = Math.Max(64, height);
 
@@ -192,7 +248,7 @@ public sealed class StreamChartTSHistory
             pixels[i * 3 + 2] = 42;
         }
 
-        var (minY, maxY) = CalculateYRange();
+        var (minY, maxY) = CalculateYRange(visibleChannels);
         var ySpan = maxY - minY;
         if (ySpan < 1e-6)
         {
@@ -287,6 +343,7 @@ public sealed class StreamChartTSHistory
 
         for (var ch = 0; ch < channelPoints.Length; ch++)
         {
+            if (visibleChannels is not null && !visibleChannels[ch]) continue;
             var points = channelPoints[ch];
             if (points.Count == 0) continue;
 
@@ -319,8 +376,9 @@ public sealed class StreamChartTSHistory
 
         // Draw Legend / channel indicators at top
         var legendX = marginLeft;
-        for (var ch = 0; ch < StreamChartTSBlock.MaxStreamInputs; ch++)
+        for (var ch = 0; ch < channelPoints.Length; ch++)
         {
+            if (visibleChannels is not null && !visibleChannels[ch]) continue;
             var color = ChannelColors[ch % ChannelColors.Length];
             // Draw a small colored badge
             for (var by = 8; by <= 16; by++)
@@ -337,13 +395,14 @@ public sealed class StreamChartTSHistory
         return new StreamChartTSImage(width, height, pixels, minY, maxY);
     }
 
-    private (double MinY, double MaxY) CalculateYRange()
+    private (double MinY, double MaxY) CalculateYRange(IReadOnlyList<bool>? visibleChannels)
     {
         double? min = null;
         double? max = null;
 
         for (var i = 0; i < channelPoints.Length; i++)
         {
+            if (visibleChannels is not null && !visibleChannels[i]) continue;
             var points = channelPoints[i];
             foreach (var pt in points)
             {

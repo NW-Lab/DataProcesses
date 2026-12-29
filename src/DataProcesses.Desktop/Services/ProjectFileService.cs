@@ -110,7 +110,8 @@ public sealed class ProjectFileService
             var flowPath = Path.Combine(projectDirectory, flowReference.Path);
             var flow = await ReadJsonAsync<FlowDocument>(flowPath, cancellationToken).ConfigureAwait(false);
             var migratedBleFlow = MigrateLegacyBleInputs(flow);
-            flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(migratedBleFlow, legacyTypeIdAliases));
+            var migratedChartFlow = MigrateLegacyCharts(migratedBleFlow);
+            flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(migratedChartFlow, legacyTypeIdAliases));
         }
 
         foreach (var dashboardReference in dashboardReferences)
@@ -162,6 +163,30 @@ public sealed class ProjectFileService
         {
             Nodes = migratedNodes,
             Connections = migratedConnections,
+        };
+    }
+
+    private static FlowDocument MigrateLegacyCharts(FlowDocument flow)
+    {
+        var oldFixedRateIds = flow.Nodes
+            .Where(node => node.TypeId == DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput.ChartOutputBlock.LegacyFixedRateTypeId)
+            .Select(node => node.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        if (oldFixedRateIds.Count == 0)
+        {
+            return flow;
+        }
+
+        return flow with
+        {
+            Connections = flow.Connections.Select(connection =>
+                oldFixedRateIds.Contains(connection.TargetNodeId) && connection.TargetPortId == "input"
+                    ? connection with
+                    {
+                        TargetPortId = "stream-1",
+                        DataSchema = PortDataSchema.FixedRateTimeSeries1D,
+                    }
+                    : connection).ToArray(),
         };
     }
 

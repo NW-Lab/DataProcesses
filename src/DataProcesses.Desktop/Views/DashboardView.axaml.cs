@@ -47,6 +47,21 @@ public partial class DashboardView : UserControl
         BuildGridLines();
     }
 
+    private void ChartSeriesClicked(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox { DataContext: ChartSeriesViewModel series } checkbox
+            || DataContext is not DashboardViewModel dashboard)
+        {
+            return;
+        }
+
+        var widget = checkbox.GetVisualAncestors().OfType<Control>()
+            .Select(static control => control.DataContext)
+            .OfType<DashboardWidgetViewModel>()
+            .FirstOrDefault();
+        dashboard.RequestChartSeriesSelection(widget?.SourcePortId, series.Index, checkbox.IsChecked == true);
+    }
+
     private void BuildGridLines()
     {
         GridCanvas.Children.Clear();

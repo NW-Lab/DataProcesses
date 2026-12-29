@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Collections.ObjectModel;
 
 using Avalonia;
 using Avalonia.Media.Imaging;
@@ -37,6 +38,16 @@ public sealed class DashboardWidgetViewModel : ViewModelBase
     private Bitmap? imageContentBitmap;
     private bool isAudioOutputMuted;
     private bool isAudioOutputRecording;
+    private bool chartSelectionVisible;
+
+    public ObservableCollection<ChartSeriesViewModel> ChartSeries { get; } = new(
+        Enumerable.Range(1, 16).Select(index => new ChartSeriesViewModel(index, static (_, _) => { })));
+
+    public bool ChartSelectionVisible
+    {
+        get => chartSelectionVisible;
+        private set => SetProperty(ref chartSelectionVisible, value);
+    }
 
     public DashboardWidgetViewModel(
         Guid id,
@@ -374,6 +385,8 @@ public sealed class DashboardWidgetViewModel : ViewModelBase
         var parsedSupportsAutoScroll = false;
         var parsedSupportsAutoScrollFallback = false;
         var parsedIsAutoScrollEnabled = true;
+        var parsedChartSelectionVisible = false;
+        var chartSeries = new Dictionary<int, (string? Name, bool Selected)>();
 
         using var document = JsonDocument.Parse(value);
         if (document.RootElement.ValueKind == JsonValueKind.Object)
@@ -401,6 +414,29 @@ public sealed class DashboardWidgetViewModel : ViewModelBase
             if (document.RootElement.TryGetProperty("displayData", out var displayDataElement))
             {
                 parsedDisplayDataJson = displayDataElement.GetRawText();
+                if (displayDataElement.ValueKind == JsonValueKind.Object)
+                {
+                    parsedChartSelectionVisible = displayDataElement.TryGetProperty("chartSelectionEnabled", out var enabled)
+                        && enabled.ValueKind == JsonValueKind.True;
+                    if (displayDataElement.TryGetProperty("chartSeries", out var seriesElement)
+                        && seriesElement.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var item in seriesElement.EnumerateArray())
+                        {
+                            if (item.ValueKind == JsonValueKind.Object
+                                && item.TryGetProperty("index", out var indexElement)
+                                && indexElement.TryGetInt32(out var index)
+                                && index is >= 1 and <= 16)
+                            {
+                                var name = item.TryGetProperty("name", out var nameElement) && nameElement.ValueKind == JsonValueKind.String
+                                    ? nameElement.GetString() : null;
+                                var selected = !item.TryGetProperty("selected", out var selectedElement)
+                                    || selectedElement.ValueKind != JsonValueKind.False;
+                                chartSeries[index] = (name, selected);
+                            }
+                        }
+                    }
+                }
                 IsAudioOutputMuted = displayDataElement.ValueKind == JsonValueKind.Object
                     && displayDataElement.TryGetProperty("isMuted", out var audioMutedElement)
                     && audioMutedElement.ValueKind is JsonValueKind.True or JsonValueKind.False
@@ -467,6 +503,12 @@ public sealed class DashboardWidgetViewModel : ViewModelBase
         SupportsAutoScroll = parsedSupportsAutoScroll;
         SupportsAutoScrollFallback = parsedSupportsAutoScrollFallback;
         IsAutoScrollEnabled = parsedIsAutoScrollEnabled;
+        ChartSelectionVisible = parsedChartSelectionVisible;
+        foreach (var series in ChartSeries)
+        {
+            var available = chartSeries.TryGetValue(series.Index, out var item);
+            series.Update(item.Name, available, available && item.Selected);
+        }
     }
 
     private JsonObject ReadSettingsObject()

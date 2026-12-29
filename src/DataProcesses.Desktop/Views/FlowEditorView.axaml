@@ -900,6 +900,38 @@
                                        Value="{Binding SelectedNode.CsvOutputSpanMilliseconds}" />
                     </StackPanel>
                     <TextBlock Grid.Row="12"
+                               Text="{x:Static resources:ChartOutputStrings.SettingsHeading}"
+                               FontWeight="SemiBold"
+                               IsVisible="{Binding SelectedNode.IsChartOutputNode}" />
+                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsChartOutputNode}">
+                        <TextBlock Text="{x:Static resources:ChartOutputStrings.InputSchema}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.ChartInputSchemas}"
+                                  SelectedItem="{Binding SelectedNode.ChartInputSchema}"
+                                  IsEnabled="{Binding SelectedNode.ChartInputSchemaCanChange}"
+                                  AutomationProperties.Name="{x:Static resources:ChartOutputStrings.InputSchema}" />
+                        <TextBlock Text="{x:Static resources:ChartOutputStrings.SchemaHint}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Static resources:ChartOutputStrings.TimeSpan}" FontWeight="SemiBold" />
+                        <NumericUpDown Minimum="1" Increment="100"
+                                       Value="{Binding SelectedNode.ChartTimeSpanMilliseconds}"
+                                       AutomationProperties.Name="{x:Static resources:ChartOutputStrings.TimeSpan}" />
+                        <CheckBox Content="{x:Static resources:ChartOutputStrings.DashboardSelection}"
+                                  IsChecked="{Binding SelectedNode.ChartDashboardSelectionEnabled}" />
+                        <TextBlock Text="{x:Static resources:ChartOutputStrings.Series}" FontWeight="SemiBold" />
+                        <ItemsControl ItemsSource="{Binding SelectedNode.ChartSeries}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <CheckBox IsChecked="{Binding IsSelected}"
+                                              IsVisible="{Binding IsAvailable}" AutomationProperties.Name="{Binding Name}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Border Width="12" Height="12" Background="{Binding Color}" />
+                                            <TextBlock Text="{Binding Name}" />
+                                        </StackPanel>
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <TextBlock Grid.Row="12"
                                Text="{x:Static resources:TextOutputStrings.SettingsHeading}"
                                FontWeight="SemiBold"
                                IsVisible="{Binding SelectedNode.IsTextOutputSettingsNode}" />

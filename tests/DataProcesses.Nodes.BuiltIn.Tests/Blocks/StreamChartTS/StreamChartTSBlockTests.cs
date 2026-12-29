@@ -184,6 +184,40 @@ public sealed class StreamChartTSBlockTests
     }
 
     [Fact]
+    public void History_RendersSixteenChannelsAndExcludesHiddenValuesFromRange()
+    {
+        var history = new StreamChartTSHistory(16);
+        var settings = StreamChartTSSettings.Default;
+        history.Append(1, 0, 1_000_000, [1.0, 2.0], settings);
+        history.Append(16, 0, 1_000_000, [100.0, 200.0], settings);
+        var visible = Enumerable.Repeat(true, 16).ToArray();
+
+        var all = history.Render(settings, visibleChannels: visible);
+        visible[15] = false;
+        var filtered = history.Render(settings, visibleChannels: visible);
+
+        Assert.Equal(2, history.GetPointCount(16));
+        Assert.True(all.MaximumValue > 200.0);
+        Assert.True(filtered.MaximumValue < 3.0);
+        Assert.NotEqual(all.PixelsRgb24.ToArray(), filtered.PixelsRgb24.ToArray());
+        Assert.Throws<ArgumentException>(() => history.Render(settings, visibleChannels: [true]));
+    }
+
+    [Theory]
+    [InlineData(513)]
+    [InlineData(1024)]
+    public void History_LimitsFramePointsAndIncludesLastSample(int sampleCount)
+    {
+        var history = new StreamChartTSHistory();
+        var samples = new double[sampleCount];
+        samples[^1] = 100;
+        history.Append(1, 0, 1_000_000, samples, StreamChartTSSettings.Default);
+
+        Assert.Equal(512, history.GetPointCount(1));
+        Assert.True(history.Render(StreamChartTSSettings.Default).MaximumValue > 100);
+    }
+
+    [Fact]
     public void GenerateIconPngIfMissingOrSmall()
     {
         var current = new DirectoryInfo(AppContext.BaseDirectory);

@@ -35,6 +35,15 @@ public sealed class DashboardViewModel : ViewModelBase
     public event Action<string>? AudioOutputMuteToggleRequested;
 
     public event Action<string>? AudioOutputRecordingToggleRequested;
+    public event Action<string, int, bool>? ChartSeriesSelectionRequested;
+
+    public void RequestChartSeriesSelection(string? nodeId, int index, bool selected)
+    {
+        if (!string.IsNullOrWhiteSpace(nodeId))
+        {
+            ChartSeriesSelectionRequested?.Invoke(nodeId, index, selected);
+        }
+    }
 
     public DashboardViewModel()
     {

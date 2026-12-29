@@ -103,8 +103,7 @@ Block-specific settings use this JSON shape:
 | `TextOutput/` | `dataprocesses.output.stream` | Unified TS, FS, or Vector Dashboard text sink with Payload-controlled output limits. |
 | `TextFileOutput/` | `dataprocesses.output.text-file` | UTF-8 text file sink with Append/New and Payload-controlled output limits. |
 | `HeatmapOutput/` | `dataprocesses.output.vector-chart` | Fast Stream vector heatmap with a Dashboard display and RGB24 image output. |
-| `StreamChartTS/` | `dataprocesses.output.stream-chart-st` | `StreamChartTS`: interactive multi-channel Fast Stream time-series chart sink (up to 4 channels) with configurable time alignment and channel names. |
-| `StreamChartFS/` | `dataprocesses.output.stream-chart-fs` | Dashboard chart for up to four channels in one Fast Stream frame, using exact sample-rate timing when available. |
+| `ChartOutput/` | `dataprocesses.output.stream-chart-st` | Unified TS/FS chart with up to 16 series, selectable in the Inspector and optionally on the Dashboard. |
 | `ImageOutput/` | `dataprocesses.output.image` | OpenCV `imshow` image sink with window settings, optional JSON Message controls, and a Dashboard preview. |
 | `ImageFileOutput/` | `dataprocesses.output.image-file` | OpenCV `imwrite` sink with numbered image-sequence output or explicit single-file overwrite mode. |
 | `MovieFileOutput/` | `dataprocesses.output.movie-file` | OpenCV `VideoWriter` sink with Inspector auto-start, Payload Start/Stop control, and explicit overwrite protection. |
@@ -116,6 +115,9 @@ Block-specific settings use this JSON shape:
 
 The retired `StreamOutputFS` and `StreamOutputVector` type IDs migrate to
 `TextOutput`; its retained type ID was previously used by StreamOutputTS.
+
+The retired `StreamChartFS` type ID migrates to `ChartOutput`; the former
+`StreamChartTS` type ID is retained by ChartOutput.
 
 `MovieInputImage/` and `UVCameraInputImage/` remain separate selectable Blocks for existing Flows and direct use. `CameraInputImage/` additionally offers camera and movie source modes through one node.
 

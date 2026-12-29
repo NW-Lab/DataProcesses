@@ -104,6 +104,8 @@ public static class FlowValidator
 
         var validConnectionEdges = new List<(string SourceNodeId, string TargetNodeId)>();
         var resolvedOutputSchemas = new Dictionary<(string NodeId, string PortId), PortDataSchema>();
+        var resolvedInputGroups = new Dictionary<(string NodeId, string Group), PortDataSchema>();
+        var inputConnectionCounts = new Dictionary<(string NodeId, string PortId), int>();
 
         foreach (var connection in document.Connections)
         {
@@ -172,6 +174,34 @@ public static class FlowValidator
                 continue;
             }
 
+            var inputKey = (connection.TargetNodeId, connection.TargetPortId);
+            var inputCount = inputConnectionCounts.GetValueOrDefault(inputKey) + 1;
+            if (targetPort.MaximumConnections is int maximum && inputCount > maximum)
+            {
+                issues.Add(new FlowValidationIssue(
+                    FlowValidationSeverity.Error, FlowValidationIssueCode.IncompatiblePorts,
+                    $"Input '{connection.TargetNodeId}.{connection.TargetPortId}' accepts at most {maximum} connections.",
+                    connection.TargetNodeId, connection));
+                continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(targetPort.InputSchemaGroup))
+            {
+                var schema = sourcePort.SupportedDataSchemas is { Count: > 0 }
+                    ? connection.DataSchema : sourcePort.DataSchema;
+                var groupKey = (connection.TargetNodeId, targetPort.InputSchemaGroup);
+                if (schema == PortDataSchema.Unspecified
+                    || (resolvedInputGroups.TryGetValue(groupKey, out var existingInputSchema) && existingInputSchema != schema))
+                {
+                    issues.Add(new FlowValidationIssue(
+                        FlowValidationSeverity.Error, FlowValidationIssueCode.IncompatiblePorts,
+                        $"Input group '{targetPort.InputSchemaGroup}' on node '{connection.TargetNodeId}' must use one schema.",
+                        connection.TargetNodeId, connection));
+                    continue;
+                }
+
+            }
+
             if (sourcePort.SupportedDataSchemas is { Count: > 0 })
             {
                 var outputKey = (connection.SourceNodeId, connection.SourcePortId);
@@ -190,6 +220,13 @@ public static class FlowValidator
                 resolvedOutputSchemas[outputKey] = connection.DataSchema;
             }
 
+            if (!string.IsNullOrWhiteSpace(targetPort.InputSchemaGroup))
+            {
+                resolvedInputGroups[(connection.TargetNodeId, targetPort.InputSchemaGroup)] =
+                    sourcePort.SupportedDataSchemas is { Count: > 0 } ? connection.DataSchema : sourcePort.DataSchema;
+            }
+
+            inputConnectionCounts[inputKey] = inputCount;
             validConnectionEdges.Add((connection.SourceNodeId, connection.TargetNodeId));
         }
 

@@ -42,4 +42,7 @@
   <data name="TextFileOutputDescription" xml:space="preserve"><value>数値フレームをUTF-8テキストファイルへ追記または新規保存します。新規は既存ファイルを上書きします。</value></data>
   <data name="TextOutputDataPort" xml:space="preserve"><value>TS、固定レートFS、またはVectorのフレームを入力します。1フレームを出力1回として数えます。</value></data>
   <data name="TextOutputPayloadPort" xml:space="preserve"><value>commandにStartまたはStop、maxFramesに回数、durationSecondsに秒数を指定します。0は無制限です。TextFileOutputではfilePathとwriteMode（Append/New）も指定できます。</value></data>
+  <data name="ChartOutputDescription" xml:space="preserve"><value>最大16系列の数値時系列をDashboardのグラフに表示します。</value></data>
+  <data name="ChartOutputFirstPort" xml:space="preserve"><value>最初のTS系列、または複数チャンネルの固定レートFSを入力します。TSとFSは混在できません。</value></data>
+  <data name="ChartOutputAdditionalPort" xml:space="preserve"><value>追加のTS系列を入力します。各入力には1つの接続元を接続します。</value></data>
 </root>

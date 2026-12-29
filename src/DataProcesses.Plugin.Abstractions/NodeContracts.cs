@@ -61,7 +61,14 @@ public sealed record PortDefinition(
     bool IsRequired = true,
     PortDataSchema DataSchema = PortDataSchema.Unspecified,
     IReadOnlyList<PortDataSchema>? SupportedDataSchemas = null,
-    string? Description = null);
+    string? Description = null)
+{
+    /// <summary>Optional input group whose connected ports must resolve to the same schema.</summary>
+    public string? InputSchemaGroup { get; init; }
+
+    /// <summary>Maximum incoming connections, or null when unrestricted.</summary>
+    public int? MaximumConnections { get; init; }
+}
 
 /// <summary>
 /// Stable metadata and port contract for a Block type.

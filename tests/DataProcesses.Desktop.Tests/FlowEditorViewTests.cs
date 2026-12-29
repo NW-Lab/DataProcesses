@@ -4,13 +4,18 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Headless;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
+using Avalonia.Interactivity;
+using Avalonia.Themes.Fluent;
 
+using DataProcesses.Core;
 using DataProcesses.Desktop.Resources;
 using DataProcesses.Desktop.Services;
 using DataProcesses.Desktop.ViewModels;
 using DataProcesses.Desktop.Views;
 using DataProcesses.Engine;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
@@ -29,6 +34,61 @@ public static class TestApplication
 
 public sealed class FlowEditorViewTests
 {
+    [Fact]
+    public async Task ChartInspector_ExposesLocalizedControls()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            var factory = new ChartOutputNodeFactory();
+            var editor = new FlowEditorViewModel([factory], new FlowRunner([factory]), new ProjectFileService());
+            editor.SelectedNode = editor.PlacePaletteNode(Assert.Single(editor.Palette.FilteredNodes), 0, 0);
+            var view = new FlowEditorView { DataContext = editor };
+            Dispatcher.UIThread.RunJobs();
+            var controls = view.GetLogicalDescendants().ToArray();
+            Assert.Contains(controls.OfType<TextBlock>(), control => control.Text == ChartOutputStrings.SettingsHeading);
+            Assert.Contains(controls.OfType<CheckBox>(), control => Equals(control.Content, ChartOutputStrings.DashboardSelection));
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task ChartDashboard_CheckboxRaisesSeriesSelection()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            Application.Current!.Styles.Add(new FluentTheme());
+            var dashboard = new DashboardViewModel();
+            var settings = """
+                {"title":"Chart","contentKind":"image","displayData":{"chartSelectionEnabled":true,
+                "chartSeries":[{"index":1,"name":"Signal","selected":true}]}}
+                """;
+            dashboard.LoadDocuments([new DashboardDocument(Guid.NewGuid(), "Test",
+                [new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 0, 0, 4, 3,
+                    SourcePortId: "chart", SettingsJson: settings)])]);
+            (string Id, int Index, bool Selected)? requested = null;
+            dashboard.ChartSeriesSelectionRequested += (id, index, selected) => requested = (id, index, selected);
+            Assert.True(Assert.Single(dashboard.Widgets).ChartSelectionVisible);
+            var window = new Window { Width = 900, Height = 700, Content = new DashboardView { DataContext = dashboard } };
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var descendants = window.GetVisualDescendants().ToArray();
+                var checkbox = Assert.Single(descendants.OfType<CheckBox>(),
+                    item => item.DataContext is ChartSeriesViewModel { Index: 1 });
+                checkbox.IsChecked = false;
+                checkbox.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(("chart", 1, false), requested);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public async Task TextFileOutputInspector_ExposesLocalizedControls()
     {

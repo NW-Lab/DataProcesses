@@ -1,6 +1,7 @@
 using DataProcesses.Core;
 using DataProcesses.Desktop.Services;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
@@ -12,6 +13,25 @@ namespace DataProcesses.Desktop.Tests;
 public sealed class ProjectFileServiceTests : IDisposable
 {
     private readonly string projectDirectory = Path.Combine(Path.GetTempPath(), "DataProcesses.Tests", Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public async Task LoadAsync_MigratesFixedRateChartPortAndPreservesSettings()
+    {
+        var service = new ProjectFileService();
+        var flow = new FlowDocument(Guid.NewGuid(), "Legacy",
+            [new NodeInstance("source", "source", 0, 0, "{}"),
+             new NodeInstance("chart", ChartOutputBlock.LegacyFixedRateTypeId, 100, 0, "{\"timeSpanMillis\":1000}")],
+            [new Connection("source", "out", "chart", "input", PortDataKind.FastStream,
+                DataSchema: PortDataSchema.TimeSeries1D)]);
+        await service.SaveAsync(projectDirectory, "Legacy", [flow], [], CancellationToken.None);
+        var migrated = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+
+        Assert.Equal(ChartOutputBlock.TypeId, migrated.Nodes[1].TypeId);
+        Assert.Equal("{\"timeSpanMillis\":1000}", migrated.Nodes[1].SettingsJson);
+        var connection = Assert.Single(migrated.Connections);
+        Assert.Equal(ChartOutputBlock.GetInputPortId(1), connection.TargetPortId);
+        Assert.Equal(PortDataSchema.FixedRateTimeSeries1D, connection.DataSchema);
+    }
 
     [Theory]
     [InlineData(StreamOutputFSBlock.TypeId, PortDataSchema.FixedRateTimeSeries1D)]

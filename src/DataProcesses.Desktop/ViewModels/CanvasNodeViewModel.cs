@@ -10,6 +10,7 @@ using CommunityToolkit.Mvvm.Input;
 
 using DataProcesses.Core;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
@@ -70,6 +71,8 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     private int dashboardGridHeight;
     private PortDataSchema bleInputOutputSchema = PortDataSchema.TimeSeries1D;
     private PortDataSchema resolvedTextOutputSchema = PortDataSchema.TimeSeries1D;
+    private PortDataSchema resolvedChartInputSchema = PortDataSchema.TimeSeries1D;
+    private bool chartInputSchemaFixed;
     private long triggerManualTriggerNonce;
     private readonly IReadOnlyList<PortDefinition> inputDefinitions;
     private readonly IReadOnlyList<PortDefinition> outputDefinitions;
@@ -100,6 +103,16 @@ public sealed class CanvasNodeViewModel : ViewModelBase
         Outputs = new ObservableCollection<CanvasPortViewModel>(
             outputDefinitions.Select(port => new CanvasPortViewModel(this, port)));
 
+        if (IsChartOutputNode)
+        {
+            for (var index = 1; index <= ChartOutputBlock.MaximumSeries; index++)
+            {
+                var series = new ChartSeriesViewModel(index, SetChartSeriesSelected);
+                series.Update(null, false, ReadSettingsBoolean($"chartSeries{index}Visible", true));
+                ChartSeries.Add(series);
+            }
+        }
+
         if (IsCsvInputNode)
         {
             RefreshCsvInputOutputPorts();
@@ -129,6 +142,88 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     public string InfoText { get; }
 
     public string InfoAccessibleName => NodeHelpText.CreateAccessibleName(Title);
+
+    public bool IsChartOutputNode => TypeId == ChartOutputBlock.TypeId
+        && Definition.Ports.Count == ChartOutputBlock.MaximumSeries;
+
+    public ObservableCollection<ChartSeriesViewModel> ChartSeries { get; } = [];
+
+    public IReadOnlyList<string> ChartInputSchemas { get; } = ["TS", "FS"];
+
+    public string ChartInputSchema
+    {
+        get => chartInputSchemaFixed
+            ? resolvedChartInputSchema == PortDataSchema.FixedRateTimeSeries1D ? "FS" : "TS"
+            : ReadSettingsString("chartInputSchema",
+                resolvedChartInputSchema == PortDataSchema.FixedRateTimeSeries1D ? "FS" : "TS");
+        set
+        {
+            if (!chartInputSchemaFixed && value is ("TS" or "FS") && value != ChartInputSchema)
+            {
+                UpdateSettingsString("chartInputSchema", value);
+                OnPropertyChanged(nameof(SelectedChartInputSchema));
+            }
+        }
+    }
+
+    public bool ChartInputSchemaCanChange => !chartInputSchemaFixed;
+
+    public PortDataSchema SelectedChartInputSchema => ChartInputSchema == "FS"
+        ? PortDataSchema.FixedRateTimeSeries1D : PortDataSchema.TimeSeries1D;
+
+    public void SetResolvedChartInputSchema(PortDataSchema schema, bool isFixed = false)
+    {
+        if (schema is PortDataSchema.TimeSeries1D or PortDataSchema.FixedRateTimeSeries1D
+            && (resolvedChartInputSchema != schema || chartInputSchemaFixed != isFixed))
+        {
+            resolvedChartInputSchema = schema;
+            chartInputSchemaFixed = isFixed;
+            OnPropertyChanged(nameof(ChartInputSchema));
+            OnPropertyChanged(nameof(ChartInputSchemaCanChange));
+        }
+    }
+
+    public bool ChartDashboardSelectionEnabled
+    {
+        get => ReadSettingsBoolean("chartDashboardSelectionEnabled", false);
+        set => UpdateSettingsBoolean("chartDashboardSelectionEnabled", value);
+    }
+
+    public double ChartTimeSpanMilliseconds
+    {
+        get => ReadSettingsDouble("timeSpanMillis", StreamChartTSSettings.DefaultTimeSpanMilliseconds);
+        set => UpdateSettingsDouble("timeSpanMillis", Math.Max(StreamChartTSSettings.MinimumTimeSpanMilliseconds, value), minimumExclusive: 0);
+    }
+
+    public void SetChartSeriesSelected(int index, bool selected)
+    {
+        if (index is < 1 or > ChartOutputBlock.MaximumSeries)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        UpdateSettingsBoolean($"chartSeries{index}Visible", selected);
+    }
+
+    public void UpdateChartSeries(int index, string? name, bool available)
+    {
+        if (IsChartOutputNode && index is >= 1 and <= ChartOutputBlock.MaximumSeries)
+        {
+            if (index <= StreamChartTSSettings.MaxChannels)
+            {
+                var legacyName = StreamChartTSSettings.FromJson(SettingsJson).GetChannelName(index);
+                if (!string.Equals(legacyName, $"CH{index}", StringComparison.Ordinal))
+                {
+                    name = legacyName;
+                }
+            }
+
+            ChartSeries[index - 1].Update(name, available, ReadSettingsBoolean($"chartSeries{index}Visible", true));
+        }
+    }
+
+    public bool[] GetChartSeriesVisibility() =>
+        ChartSeries.Select(series => ReadSettingsBoolean($"chartSeries{series.Index}Visible", true)).ToArray();
 
     public bool IsTestSignal => string.Equals(TypeId, TestSignalTypeId, StringComparison.Ordinal);
     public bool IsTestSignalFSNode => string.Equals(TypeId, TestSignalFSTypeId, StringComparison.Ordinal);
@@ -1656,6 +1751,13 @@ public sealed class CanvasNodeViewModel : ViewModelBase
                 OnPropertyChanged(nameof(TextOutputDurationSeconds));
                 OnPropertyChanged(nameof(TextOutputFilePath));
                 OnPropertyChanged(nameof(TextOutputWriteMode));
+                OnPropertyChanged(nameof(ChartInputSchema));
+                OnPropertyChanged(nameof(ChartDashboardSelectionEnabled));
+                OnPropertyChanged(nameof(ChartTimeSpanMilliseconds));
+                foreach (var series in ChartSeries)
+                {
+                    series.Update(series.Name, series.IsAvailable, ReadSettingsBoolean($"chartSeries{series.Index}Visible", true));
+                }
                 OnPropertyChanged(nameof(DashboardTextWrapEnabled));
             }
         }

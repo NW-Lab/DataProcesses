@@ -46,6 +46,11 @@
                            FontSize="16" />
                 <TextBlock Text="{x:Static resources:HeatmapOutputStrings.HelpText}"
                            TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resources:ChartOutputStrings.SettingsHeading}"
+                           FontWeight="SemiBold"
+                           FontSize="16" />
+                <TextBlock Text="{x:Static resources:ChartOutputStrings.HelpText}"
+                           TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:TextOutputStrings.HelpHeading}"
                            FontWeight="SemiBold"
                            FontSize="16" />

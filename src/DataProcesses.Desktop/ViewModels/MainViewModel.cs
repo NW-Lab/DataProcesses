@@ -38,6 +38,7 @@ public partial class MainViewModel : ViewModelBase
         Dashboard.TriggerRequested += FlowEditor.TriggerNodeById;
         Dashboard.AudioOutputMuteToggleRequested += FlowEditor.ToggleAudioOutputMuteByNodeId;
         Dashboard.AudioOutputRecordingToggleRequested += FlowEditor.ToggleAudioOutputRecordingByNodeId;
+        Dashboard.ChartSeriesSelectionRequested += FlowEditor.SetChartSeriesFromDashboard;
 
         ShowFlowViewCommand = new RelayCommand(() => IsFlowViewSelected = true);
         ShowDashboardViewCommand = new RelayCommand(() => IsFlowViewSelected = false);

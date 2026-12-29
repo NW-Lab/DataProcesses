@@ -96,8 +96,7 @@ Node-REDは、パレットへノードを追加することを主要な拡張方
 | Audio Output (FS) | `OUTPUT` | `FastStreamFrame` | なし | Windows既定再生デバイスへFast Stream音声を出力する。DashboardのMuteは再生のみを一時停止し、録音は継続する。DashboardのRecordボタンでWAV録音を開始/停止し、保存フォルダとprefixはInspectorで設定する。 | 出力デバイス選択、複数出力、録音形式設定。 |
 | MQTT_In | `INPUT` | なし | JSON Message (`JsonMessage`) | MQTT brokerを購読し、UTF-8 JSON payloadを`JsonMessage`として出力する。受信topicを`topic`に、JSON本文を`payload`に設定し、実行中は切断後に再接続する。 | WebSocket transport、client証明書、secret store連携。 |
 | MQTT_Out | `OUTPUT` | JSON Message (`JsonMessage`) | なし | `payload`のみをUTF-8 JSONでMQTT publishする。Inspector topicが空なら入力messageのtopicを使用し、QoSとretainを選択できる。 | WebSocket transport、client証明書、secret store連携。 |
-| StreamChartFS | `OUTPUT` | `FastStreamFrame` | なし | 1フレーム内の最大4チャンネルを、正確なサンプルレートに基づく時間軸でDashboardへ描画する。 | 表示時間幅、Y軸、チャンネル表示名の設定。 |
-| StreamChartFS | `OUTPUT` | `FastStreamFrame` | なし | 1フレーム内の最大4チャンネルを、正確なサンプルレートに基づく時間軸でDashboardへ描画する。 | 表示時間幅・Y軸・チャンネル表示名の設定。 |
+| ChartOutput | `OUTPUT` | TSまたはFSの`FastStreamFrame` | なし | 最大16系列をDashboardへ描画する。TSとFSは混在不可。 | 表示時間幅、Inspectorでの系列選択、任意のDashboard系列選択。 |
 | Low-pass Filter | `Basic Process` | `FastStreamFrame` | `FastStreamFrame` | チャンネルごとに状態を保持する一次平滑化（固定係数0.25）を適用する。 | カットオフ・次数設定、High-passを含む追加フィルター。 |
 | FilterFS | `Basic Process` | `FastStreamFrame` | `FastStreamFrame` | InspectorでLPF、HPF、バンドパス、バンド阻止、ノッチを選択し、カットオフ周波数と次数を設定できる。Notchは中心周波数と帯域幅を指定する。 | フィルター応答の可視化、係数設計方式の選択。 |
 | FFT | `Basic Process` | `FastStreamFrame` | `SpectrumFrame` | 実数入力の片側振幅スペクトルを計算し、周波数分解能と入力の時刻・シーケンス情報を保持する。 | FFTサイズ、窓関数、オーバーラップ、振幅表現、最適化済みアルゴリズム。 |

@@ -42,4 +42,7 @@
   <data name="TextFileOutputDescription" xml:space="preserve"><value>Appends or writes numeric frames to a UTF-8 text file. New overwrites an existing file.</value></data>
   <data name="TextOutputDataPort" xml:space="preserve"><value>Receives TS, fixed-rate FS or numeric Vector frames. Each frame counts as one output.</value></data>
   <data name="TextOutputPayloadPort" xml:space="preserve"><value>Set command to Start or Stop, maxFrames to a count, and durationSeconds to seconds. Zero means unlimited. TextFileOutput also accepts filePath and writeMode (Append/New).</value></data>
+  <data name="ChartOutputDescription" xml:space="preserve"><value>Displays time-series or fixed-rate numeric data as a chart.</value></data>
+  <data name="ChartOutputFirstPort" xml:space="preserve"><value>First TS series or one multi-channel fixed-rate FS frame. TS and FS inputs cannot be mixed.</value></data>
+  <data name="ChartOutputAdditionalPort" xml:space="preserve"><value>Additional TS series. Connect one source per input.</value></data>
 </root>

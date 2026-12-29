@@ -12,6 +12,7 @@ using DataProcesses.Desktop.Services;
 using DataProcesses.Desktop.Resources;
 using DataProcesses.Engine;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
@@ -76,6 +77,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
     private readonly Dictionary<string, StreamChartTSHistory> streamChartStHistoryByNodeId = new(StringComparer.Ordinal);
     private readonly Dictionary<string, StreamChartTSHistory> streamChartFSHistoryByNodeId = new(StringComparer.Ordinal);
     private readonly Dictionary<string, long> textOutputDashboardRevisions = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ChartOutputSessionState> chartOutputStates = new(StringComparer.Ordinal);
     private Guid flowId = Guid.NewGuid();
     private FlowListItemViewModel? selectedFlow;
     private bool isLoadingFlows;
@@ -1025,6 +1027,11 @@ public sealed class FlowEditorViewModel : ViewModelBase
     {
         if (source.SupportedDataSchemas is { Count: > 0 } supportedSchemas)
         {
+            if (target.SupportedDataSchemas is { Count: > 0 } && targetNode.IsChartOutputNode)
+            {
+                return targetNode.SelectedChartInputSchema;
+            }
+
             if (target.SupportedDataSchemas is { Count: > 0 } && targetNode.IsTextOutputSettingsNode)
             {
                 return targetNode.SelectedTextOutputSchema;
@@ -1068,13 +1075,34 @@ public sealed class FlowEditorViewModel : ViewModelBase
         streamChartStHistoryByNodeId.Clear();
         streamChartFSHistoryByNodeId.Clear();
         textOutputDashboardRevisions.Clear();
+        chartOutputStates.Clear();
         using var session = new FlowExecutionSession();
 
         try
         {
             while (!cancellationToken.IsCancellationRequested)
             {
-                var result = await runner.RunAsync(GetRuntimeDocument(), session, cancellationToken).ConfigureAwait(true);
+                var runTask = runner.RunAsync(GetRuntimeDocument(), session, cancellationToken).AsTask();
+                while (!runTask.IsCompleted && Nodes.Any(static node => node.IsChartOutputNode))
+                {
+                    var framesPerSecond = Math.Clamp(getDashboardFramesPerSecond(), 1, 60);
+                    await Task.WhenAny(runTask, Task.Delay(TimeSpan.FromSeconds(1.0 / framesPerSecond))).ConfigureAwait(true);
+                    if (!runTask.IsCompleted)
+                    {
+                        CaptureChartStates(session);
+                        if (chartOutputStates.Count > 0
+                            && Nodes.Any(static node => node.IsChartOutputNode && node.ShowOnDashboard)
+                            && ShouldUpdateDashboard())
+                        {
+                            foreach (var chart in Nodes.Where(static node => node.IsChartOutputNode && node.ShowOnDashboard))
+                            {
+                                UpdateChartOutputWidget(chart);
+                            }
+                        }
+                    }
+                }
+
+                var result = await runTask.ConfigureAwait(true);
                 ApplyRunResult(result, session);
 
                 if (result.State == FlowExecutionState.Faulted)
@@ -1121,7 +1149,28 @@ public sealed class FlowEditorViewModel : ViewModelBase
             ExecutionLogs.Add(new ExecutionLogEntryViewModel(log));
         }
 
+        CaptureChartStates(session);
         UpdateDashboardWidgetsFromRunResult(result, session);
+    }
+
+    private void CaptureChartStates(FlowExecutionSession session)
+    {
+        foreach (var chart in Nodes.Where(static node => node.IsChartOutputNode))
+        {
+            if (session.TryGetState<ChartOutputSessionState>(chart.Id, out var state) && state is not null)
+            {
+                chartOutputStates[chart.Id] = state;
+                var names = state.GetSeriesNames();
+                for (var index = 0; index < names.Count; index++)
+                {
+                    if (names[index] is { } name)
+                    {
+                        var existing = chart.ChartSeries[index];
+                        chart.UpdateChartSeries(index + 1, existing.IsAvailable ? existing.Name : name, true);
+                    }
+                }
+            }
+        }
     }
 
     private void StopRun()
@@ -1431,6 +1480,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
 
     private void LoadFlow(FlowDocument flow)
     {
+        chartOutputStates.Clear();
         isApplyingFlowState = true;
 
         try
@@ -1562,6 +1612,15 @@ public sealed class FlowEditorViewModel : ViewModelBase
     private void RebuildConnections(IEnumerable<Connection> connections)
     {
         Connections.Clear();
+        foreach (var chart in Nodes.Where(static node => node.IsChartOutputNode))
+        {
+            chart.SetResolvedChartInputSchema(PortDataSchema.TimeSeries1D);
+            foreach (var series in chart.ChartSeries)
+            {
+                chart.UpdateChartSeries(series.Index, null, false);
+            }
+        }
+
         foreach (var node in Nodes.Where(static node => node.IsBleInputNode))
         {
             node.SetBleInputOutputSchema(PortDataSchema.TimeSeries1D);
@@ -1581,6 +1640,16 @@ public sealed class FlowEditorViewModel : ViewModelBase
                         ? connection with { DataSchema = PortDataSchema.FixedRateTimeSeries1D }
                         : connection;
                 Connections.Add(new CanvasConnectionViewModel(normalizedConnection, sourceNode, sourcePort, targetNode, targetPort));
+                if (targetNode.IsChartOutputNode && ChartOutputBlock.TryGetInputIndex(targetPort.Id, out var chartIndex))
+                {
+                    targetNode.UpdateChartSeries(chartIndex, $"{sourceNode.DisplayName} / {sourcePort.DisplayName}", true);
+                    if (chartIndex == 1)
+                    {
+                        var isFixed = sourcePort.Definition.SupportedDataSchemas is not { Count: > 0 };
+                        var schema = isFixed ? sourcePort.Definition.DataSchema : normalizedConnection.DataSchema;
+                        targetNode.SetResolvedChartInputSchema(schema, isFixed);
+                    }
+                }
                 if (targetNode.IsTextOutputSettingsNode
                     && sourcePort.Definition.SupportedDataSchemas is { Count: > 0 })
                 {
@@ -1635,7 +1704,28 @@ public sealed class FlowEditorViewModel : ViewModelBase
             or nameof(CanvasNodeViewModel.DashboardTextWrapEnabled))
         {
             SynchronizeDashboardWidgetForNode(node);
+            if (node.IsChartOutputNode)
+            {
+                UpdateChartOutputWidget(node);
+            }
             MarkCurrentFlowDirty();
+        }
+        else if (e.PropertyName == nameof(CanvasNodeViewModel.SelectedChartInputSchema) && node.IsChartOutputNode)
+        {
+            var updated = Connections.Select(static item => item.Connection).Select(connection =>
+            {
+                if (connection.TargetNodeId != node.Id || connection.TargetPortId != ChartOutputBlock.GetInputPortId(1))
+                {
+                    return connection;
+                }
+
+                var source = Nodes.FirstOrDefault(candidate => candidate.Id == connection.SourceNodeId);
+                var output = source?.Outputs.FirstOrDefault(port => port.Id == connection.SourcePortId);
+                return output?.Definition.SupportedDataSchemas is { Count: > 0 }
+                    ? connection with { DataSchema = node.SelectedChartInputSchema } : connection;
+            }).ToArray();
+            RebuildConnections(updated);
+            Validate();
         }
         else if (e.PropertyName == nameof(CanvasNodeViewModel.SelectedTextOutputSchema) && node.IsTextOutputSettingsNode)
         {
@@ -1671,6 +1761,11 @@ public sealed class FlowEditorViewModel : ViewModelBase
             if (node.IsDashboardActionNode)
             {
                 SynchronizeDashboardWidgetForNode(node);
+            }
+
+            if (node.IsChartOutputNode)
+            {
+                UpdateChartOutputWidget(node);
             }
 
             MarkCurrentFlowDirty();
@@ -1746,7 +1841,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
                     : contentKindOverride ?? existingContentKind;
                 var displayData = shouldFreezeStreamContent
                     ? existingDisplayData
-                    : displayDataOverride;
+                    : displayDataOverride ?? (contentOverride is null ? existingDisplayData : null);
 
                 if (shouldFreezeStreamContent)
                 {
@@ -1790,6 +1885,11 @@ public sealed class FlowEditorViewModel : ViewModelBase
         if (!ShouldUpdateDashboard())
         {
             return;
+        }
+
+        foreach (var chart in Nodes.Where(static node => node.IsChartOutputNode && node.ShowOnDashboard))
+        {
+            UpdateChartOutputWidget(chart);
         }
 
         foreach (var node in Nodes.Where(static node => node.IsTextOutputSettingsNode && !node.IsTextFileOutputNode && node.ShowOnDashboard))
@@ -1890,7 +1990,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
                     continue;
                 }
 
-                if (string.Equals(targetNode.TypeId, StreamChartTSBlock.TypeId, StringComparison.Ordinal))
+                if (!targetNode.IsChartOutputNode && string.Equals(targetNode.TypeId, StreamChartTSBlock.TypeId, StringComparison.Ordinal))
                 {
                     UpdateStreamChartTSWidget(targetNode, output.OutputPortId, frame);
                     continue;
@@ -2137,6 +2237,45 @@ public sealed class FlowEditorViewModel : ViewModelBase
             $"{vector.Name} rows={image.Height} span={settings.TimeSpanMilliseconds:0}ms range=[{image.MinimumValue:0.0###}, {image.MaximumValue:0.0###}]");
 
         SynchronizeDashboardWidgetForNode(node, summary, ImageContentKind, BuildStreamChartVectorDisplayData(image, summary));
+    }
+
+    public void SetChartSeriesFromDashboard(string nodeId, int index, bool selected)
+    {
+        var node = Nodes.FirstOrDefault(candidate => candidate.Id == nodeId && candidate.IsChartOutputNode);
+        if (node is not null && node.ChartDashboardSelectionEnabled)
+        {
+            node.SetChartSeriesSelected(index, selected);
+        }
+    }
+
+    private void UpdateChartOutputWidget(CanvasNodeViewModel node)
+    {
+        if (!node.ShowOnDashboard || !chartOutputStates.TryGetValue(node.Id, out var state))
+        {
+            return;
+        }
+
+        var settings = StreamChartTSSettings.FromJson(node.SettingsJson);
+        var snapshot = state.Render(settings, node.GetChartSeriesVisibility());
+        var image = snapshot.Image;
+        var summary = "ChartOutput";
+        var data = JsonSerializer.SerializeToElement(new
+        {
+            image = new
+            {
+                width = image.Width,
+                height = image.Height,
+                pixelFormat = nameof(ImagePixelFormat.Rgb24),
+                pixelsBase64 = Convert.ToBase64String(image.PixelsRgb24.Span),
+            },
+            summary,
+            minimumValue = image.MinimumValue,
+            maximumValue = image.MaximumValue,
+            chartSelectionEnabled = node.ChartDashboardSelectionEnabled,
+            chartSeries = node.ChartSeries.Where(static series => series.IsAvailable)
+                .Select(static series => new { index = series.Index, name = series.Name, selected = series.IsSelected }),
+        });
+        SynchronizeDashboardWidgetForNode(node, summary, ImageContentKind, data);
     }
 
     private void UpdateStreamChartTSWidget(CanvasNodeViewModel node, string sourcePortId, FastStreamFrame frame)
