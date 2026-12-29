@@ -6,6 +6,7 @@ using DataProcesses.Core;
 using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
@@ -114,7 +115,7 @@ public sealed class ProjectFileService
         {
             var flowPath = Path.Combine(projectDirectory, flowReference.Path);
             var flow = await ReadJsonAsync<FlowDocument>(flowPath, cancellationToken).ConfigureAwait(false);
-            var migratedBleFlow = MigrateLegacyBleInputs(flow);
+            var migratedBleFlow = MigrateLegacyBleInputs(MigrateLegacyFft(flow));
             var migratedChartFlow = MigrateLegacyCharts(MigrateLegacyTestSignals(MigrateLegacySerialInputs(migratedBleFlow)));
             var migratedNames = migratedChartFlow with
             {
@@ -135,6 +136,23 @@ public sealed class ProjectFileService
         }
 
         return new LoadedProject(project, flows, dashboards, projectDirectory);
+    }
+
+    private static FlowDocument MigrateLegacyFft(FlowDocument flow)
+    {
+        var oldIds = flow.Nodes.Where(node => node.TypeId == FftTSBlock.LegacySpectrumTypeId)
+            .Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
+        return flow with
+        {
+            Nodes = flow.Nodes.Select(node =>
+                (node.TypeId == FftTSBlock.TypeId && node.Name == "FFT_TS")
+                    ? node with { Name = "FFT" }
+                    : node).ToArray(),
+            Connections = flow.Connections.Select(connection =>
+                oldIds.Contains(connection.TargetNodeId) && connection.TargetPortId == "input"
+                    ? connection with { TargetPortId = FftTSBlock.InputPortId, DataSchema = PortDataSchema.TimeSeries1D }
+                    : connection).ToArray(),
+        };
     }
 
     private static FlowDocument MigrateLegacyTestSignals(FlowDocument flow)

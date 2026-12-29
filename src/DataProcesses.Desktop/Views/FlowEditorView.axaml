@@ -623,6 +623,26 @@
                                  IsVisible="{Binding SelectedNode.IsTriggerNumberArrayEditorVisible}" />
                     </StackPanel>
                     <TextBlock Grid.Row="10" Text="Moving Average settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMovingAverageNode}" />
+                    <TextBlock Grid.Row="10" Text="{x:Static resources:FftStrings.Settings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsFftNode}" />
+                    <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsFftNode}">
+                        <TextBlock Text="{x:Static resources:FftStrings.InputMode}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.FftInputModes}" SelectedIndex="{Binding SelectedNode.FftInputModeIndex}"
+                                  AutomationProperties.Name="{x:Static resources:FftStrings.InputMode}" />
+                        <StackPanel Spacing="5" IsVisible="{Binding SelectedNode.IsFftWave}">
+                            <TextBlock Text="{x:Static resources:FftStrings.SampleCount}" FontWeight="SemiBold" />
+                            <ComboBox ItemsSource="{Binding SelectedNode.FftSampleCounts}" SelectedItem="{Binding SelectedNode.FftSampleCount}"
+                                      AutomationProperties.Name="{x:Static resources:FftStrings.SampleCount}" />
+                            <TextBlock Text="{x:Static resources:FftStrings.Timing}" FontWeight="SemiBold" />
+                            <ComboBox ItemsSource="{Binding SelectedNode.FftTimingModes}" SelectedIndex="{Binding SelectedNode.FftTimingModeIndex}"
+                                      AutomationProperties.Name="{x:Static resources:FftStrings.Timing}" />
+                            <StackPanel Spacing="5" IsVisible="{Binding SelectedNode.IsFftResample}">
+                                <TextBlock Text="{x:Static resources:FftStrings.Interval}" FontWeight="SemiBold" />
+                                <NumericUpDown Minimum="0.000001" Maximum="86400000" Increment="1"
+                                               Value="{Binding SelectedNode.FftResampleIntervalMilliseconds}"
+                                               AutomationProperties.Name="{x:Static resources:FftStrings.Interval}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
                     <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsMovingAverageNode}">
                         <TextBlock Text="Window mode" FontWeight="SemiBold" />
                         <ComboBox ItemsSource="{Binding SelectedNode.MovingAverageWindowModes}"

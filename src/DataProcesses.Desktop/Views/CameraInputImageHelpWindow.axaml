@@ -59,6 +59,8 @@
                 <TextBlock Text="{x:Static resources:Image2BreathStrings.HelpText}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:Wave2BreathStrings.Settings}" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:Wave2BreathStrings.HelpText}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resources:FftStrings.Settings}" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:FftStrings.HelpText}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:TextOutputStrings.HelpHeading}"
                            FontWeight="SemiBold"
                            FontSize="16" />

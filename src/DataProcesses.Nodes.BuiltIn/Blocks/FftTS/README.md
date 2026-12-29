@@ -1,36 +1,16 @@
-# FFT_TS Block
+# FFT Block
 
-Converts a one-dimensional Fast Stream frame into a dashboard-friendly FFT magnitude vector.
+FFT combines the former FFT_TS and FFT nodes. Inspector selects a timed Wave, 1D numeric vector, or 2D numeric matrix.
 
-## Presentation
+| Port | Schema | Behavior |
+|---|---|---|
+| `stream-in` | TimeSeries1D / NumericVector1D / NumericMatrix2D | Input schema must match the selected mode. |
+| `fft-vector` | NumericVector1D | One-sided magnitude of the first Wave data channel or vector. |
+| `spectrum` | Spectrum1D | One-sided Wave spectra for all data channels, with timing and frequency resolution. |
+| `fft-matrix` | NumericMatrix2D | Full 2D magnitude, DC at row 0, column 0. |
 
-| Field | Value |
-|---|---|
-| Title | `FFT_TS` |
-| Subtitle | `Dashboard spectrum vector` |
-| Icon | `icon.png`, 64 x 64 PNG source rendered at 32 x 32 in the Node Library and 28 x 28 on the canvas. |
+Wave uses non-overlapping windows of 256, 512, 1024, or 2048 samples. A leading `millis` channel is metadata and is not transformed. Timestamps come from the Fast Stream frame, including source `millis` where available. Strict timing requires positive, equally spaced timestamps (1 ns tolerance). Linear interpolation instead uses the Inspector's positive millisecond interval; it does not extrapolate or apply an anti-alias filter. An input gap spanning more than 65,536 interpolation intervals is rejected. Timing and sample history last for the Flow session; incomplete windows do not emit.
 
-## Dashboard
+Vector and Wave magnitudes are normalized by sample count and doubled for non-DC, non-Nyquist bins. Matrix magnitudes are normalized by row count times column count, with both axes in standard unshifted order. Vector and matrix packets do not contain sampling spacing, so their bin indices are not hertz. Empty vectors/matrices yield empty outputs. Values must be finite.
 
-FFT_TS is shown on the dashboard by default as an equalizer-style magnitude bar image. It also emits `NumericVectorFrame` values so the result can be connected to `StreamChartVector` for a scrolling vector-chart dashboard display. Each vector index is one frequency bin; bin 0 is DC and subsequent bins advance by `sampleRate / sampleCount` hertz.
-
-| Setting | Default |
-|---|---:|
-| Show on Dashboard | `true` |
-| Dashboard width | `3` grid cells |
-| Dashboard height | `2` grid cells |
-
-## Ports
-
-| ID | Direction | Family | Required | Schema |
-|---|---|---|---:|---|
-| `stream-in` | Input | Fast Stream | Yes | `TimeSeries1D` (`FastStreamFrame`) |
-| `fft-vector` | Output | Fast Stream | Yes | `NumericVector1D` (`NumericVectorFrame`) |
-
-## Settings
-
-FFT_TS has no Block-specific settings in v0.1. It uses the whole incoming frame as the analysis window.
-
-## Fast Stream processing
-
-FFT_TS reads the first channel of each input frame and emits a one-sided magnitude vector named `fft-magnitude`. The output keeps the input sequence number and uses the input frame start time as the vector timestamp. Empty input frames emit an empty vector. Frames must have a positive sample period and consistent channel lengths.
+The old FFT and FFT_TS type and port IDs are migrated on project load. Wave output changes from one result per input frame to one per completed analysis window; check old Flow consumers. FFT_FS remains separate. See [FFT](../../../../docs/fft.md).

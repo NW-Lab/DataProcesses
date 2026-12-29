@@ -99,7 +99,7 @@ Node-REDは、パレットへノードを追加することを主要な拡張方
 | ChartOutput | `OUTPUT` | TSまたはFSの`FastStreamFrame` | なし | 最大16系列をDashboardへ描画する。TSとFSは混在不可。 | 表示時間幅、Inspectorでの系列選択、任意のDashboard系列選択。 |
 | Low-pass Filter | `Basic Process` | `FastStreamFrame` | `FastStreamFrame` | チャンネルごとに状態を保持する一次平滑化（固定係数0.25）を適用する。 | カットオフ・次数設定、High-passを含む追加フィルター。 |
 | FilterFS | `Basic Process` | `FastStreamFrame` | `FastStreamFrame` | InspectorでLPF、HPF、バンドパス、バンド阻止、ノッチを選択し、カットオフ周波数と次数を設定できる。Notchは中心周波数と帯域幅を指定する。 | フィルター応答の可視化、係数設計方式の選択。 |
-| FFT | `Basic Process` | `FastStreamFrame` | `SpectrumFrame` | 実数入力の片側振幅スペクトルを計算し、周波数分解能と入力の時刻・シーケンス情報を保持する。 | FFTサイズ、窓関数、オーバーラップ、振幅表現、最適化済みアルゴリズム。 |
+| FFT | `Basic Process` | Wave、1次元または2次元数値 | Vector、SpectrumまたはMatrix | Waveの点数と時刻処理を選択でき、旧FFTとFFT_TSを統合する。詳細は[FFT](fft.md)。 | 窓関数、オーバーラップ、アンチエイリアスフィルター。 |
 | FFT_FS | `Basic Process` | `FastStreamFrame` | `SpectrumFrame` | Fast StreamのSampleRateHertzを使い、チャンネルごとの片側振幅スペクトルと正確な周波数分解能を出力する。 | FFTサイズ、窓関数、オーバーラップの設定。 |
 | Image2Breath | `Basic Process` | `ImageFrame` | JSON MessageまたはTS | 画像中央のCg色変化から実験的に呼吸を推定し、5秒ごとの呼吸数または画像ごとの帯域制限波形を選択できる。詳細は[Image2Breath](image2breath.md)。 | 推定精度は未検証であり医療診断には使用しない。 |
 | Wave2Breath | `Basic Process` | TS | JSON MessageまたはTS | 呼吸に関連する波形から実験的に呼吸数を推定し、5秒ごとのJSONまたはStream出力を選択できる。詳細は[Wave2Breath](wave2breath.md)。 | 推定精度は未検証であり医療診断には使用しない。 |

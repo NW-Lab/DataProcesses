@@ -7,6 +7,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
@@ -33,6 +34,7 @@ internal static class NodeHelpText
         {
             TestSignalOutputBlock.TypeId when IsUnifiedTestSignal(definition) => Get("TestSignalOutputDescription"),
             Image2BreathBlock.TypeId => Get("Image2BreathDescription"),
+            FftTSBlock.TypeId => Get("FftDescription"),
             Wave2BreathBlock.TypeId => Get("Wave2BreathDescription"),
             SerialInputBlock.TypeId when definition.Ports[0].SupportedDataSchemas is { Count: > 0 } => Get("SerialInputDescription"),
             ChartOutputBlock.TypeId when definition.Ports.Count == ChartOutputBlock.MaximumSeries => Get("ChartOutputDescription"),
@@ -99,6 +101,18 @@ internal static class NodeHelpText
 
     private static string GetPortDescription(NodeDefinition definition, PortDefinition port)
     {
+        if (definition.TypeId == FftTSBlock.TypeId)
+        {
+            return port.Id switch
+            {
+                FftTSBlock.InputPortId => Get("FftInput"),
+                FftTSBlock.OutputPortId => Get("FftVector"),
+                FftTSBlock.SpectrumPortId => Get("FftSpectrum"),
+                FftTSBlock.MatrixPortId => Get("FftMatrix"),
+                _ => throw new InvalidOperationException($"Unknown FFT port '{port.Id}'."),
+            };
+        }
+
         if (definition.TypeId == Wave2BreathBlock.TypeId)
         {
             return port.Id switch

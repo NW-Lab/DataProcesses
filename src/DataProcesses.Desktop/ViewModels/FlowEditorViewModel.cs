@@ -1049,6 +1049,11 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 return targetNode.SelectedTextOutputSchema;
             }
 
+            if (target.SupportedDataSchemas is { Count: > 0 } && targetNode.IsFftNode)
+            {
+                return targetNode.SelectedFftInputSchema;
+            }
+
             return target.DataSchema != PortDataSchema.Unspecified
                 ? target.DataSchema
                 : supportedSchemas[0];
@@ -1070,6 +1075,21 @@ public sealed class FlowEditorViewModel : ViewModelBase
         foreach (var connection in Connections)
         {
             var source = connection.SourceNode;
+            var inputSchema = connection.Connection.DataSchema == PortDataSchema.Unspecified
+                ? connection.SourcePort.Definition.DataSchema : connection.Connection.DataSchema;
+            if ((connection.TargetNode.IsFftNode
+                    && inputSchema != PortDataSchema.Unspecified
+                    && inputSchema != connection.TargetNode.SelectedFftInputSchema)
+                || (source.IsFftNode
+                    && ((source.FftInputModeIndex == 2 && connection.SourcePort.Id != FftTSBlock.MatrixPortId)
+                        || (source.FftInputModeIndex != 2 && connection.SourcePort.Id == FftTSBlock.MatrixPortId)
+                        || (source.FftInputModeIndex == 1 && connection.SourcePort.Id == FftTSBlock.SpectrumPortId))))
+            {
+                ValidationIssues.Add(new ValidationIssueViewModel(new FlowValidationIssue(
+                    FlowValidationSeverity.Error, FlowValidationIssueCode.IncompatiblePorts,
+                    FftStrings.Mismatch, source.Id, connection.Connection)));
+            }
+
             if (source.IsImage2BreathNode
                 && ((source.Image2BreathOutputModeIndex == 0 && connection.SourcePort.Id == Image2BreathBlock.OutputPortId)
                     || (source.Image2BreathOutputModeIndex != 0 && connection.SourcePort.Id == Image2BreathBlock.JsonOutputPortId)))
@@ -1793,11 +1813,28 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 {
                     return connection;
                 }
-
                 var source = Nodes.FirstOrDefault(candidate => candidate.Id == connection.SourceNodeId);
                 var output = source?.Outputs.FirstOrDefault(port => port.Id == connection.SourcePortId);
                 return output?.Definition.SupportedDataSchemas is { Count: > 0 }
                     ? connection with { DataSchema = node.SelectedChartInputSchema } : connection;
+            }).ToArray();
+            RebuildConnections(updated);
+            Validate();
+        }
+        else if (e.PropertyName == nameof(CanvasNodeViewModel.SelectedFftInputSchema) && node.IsFftNode)
+        {
+            var updated = Connections.Select(static item => item.Connection).Select(connection =>
+            {
+                if (connection.TargetNodeId != node.Id || connection.TargetPortId != FftTSBlock.InputPortId)
+                {
+                    return connection;
+                }
+
+                var source = Nodes.FirstOrDefault(candidate => candidate.Id == connection.SourceNodeId);
+                var output = source?.Outputs.FirstOrDefault(port => port.Id == connection.SourcePortId);
+                return source is not null && !source.IsUnifiedTestSignal && !source.IsSerialInputNode
+                    && output?.Definition.SupportedDataSchemas is { Count: > 0 }
+                    ? connection with { DataSchema = node.SelectedFftInputSchema } : connection;
             }).ToArray();
             RebuildConnections(updated);
             Validate();

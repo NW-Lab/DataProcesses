@@ -50,6 +50,11 @@
   <data name="TestSignalOutputDescription" xml:space="preserve"><value>TS・FS・Vector・Imageのテスト信号を生成します。</value></data>
   <data name="Image2BreathDescription" xml:space="preserve"><value>Image2Breath（旧BreathImage）は画像の色変化から呼吸を実験的に推定します。医療診断には使用できません。</value></data>
   <data name="Wave2BreathDescription" xml:space="preserve"><value>Wave2Breath（旧BreathTS）は波形のピークから呼吸数を実験的に推定します。医療診断には使用できません。</value></data>
+  <data name="FftDescription" xml:space="preserve"><value>時刻付きWave、数値ベクトル、数値行列の振幅スペクトルを計算します。</value></data>
+  <data name="FftInput" xml:space="preserve"><value>Inspectorで選択したWave、数値ベクトル、数値行列。</value></data>
+  <data name="FftVector" xml:space="preserve"><value>Waveの最初のデータチャンネルまたは入力ベクトルの片側振幅。</value></data>
+  <data name="FftSpectrum" xml:space="preserve"><value>周波数分解能と入力時刻を含むWaveのスペクトル。</value></data>
+  <data name="FftMatrix" xml:space="preserve"><value>DCを左上に置いた2次元振幅行列。</value></data>
   <data name="Wave2BreathInput" xml:space="preserve"><value>時刻付きTS波形を入力します。先頭チャンネルのみを解析し、breathBeltは山、ledOxygenは谷を検出します。</value></data>
   <data name="Wave2BreathStream" xml:space="preserve"><value>選択時に呼吸数を5秒ごとに回/分で出力します。推定不能または古い値はNaNです。</value></data>
   <data name="Wave2BreathJson" xml:space="preserve"><value>選択時にpayload.breathRateBpmを5秒ごとに出力します。推定不能または古い値はnullです。</value></data>

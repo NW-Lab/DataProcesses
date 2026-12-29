@@ -17,6 +17,7 @@ using DataProcesses.Engine;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
@@ -38,6 +39,35 @@ public static class TestApplication
 
 public sealed class FlowEditorViewTests
 {
+    [Fact]
+    public async Task FftInspector_SelectsModeAndWaveSettings()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            var factory = new FftTSNodeFactory();
+            var editor = new FlowEditorViewModel([factory], new FlowRunner([factory]), new ProjectFileService());
+            editor.SelectedNode = editor.PlacePaletteNode(Assert.Single(editor.Palette.FilteredNodes), 0, 0);
+            var view = new FlowEditorView { DataContext = editor };
+            Dispatcher.UIThread.RunJobs();
+            var combos = view.GetLogicalDescendants().OfType<ComboBox>().ToArray();
+            var modes = Assert.Single(combos, control => ReferenceEquals(control.ItemsSource, editor.SelectedNode.FftInputModes));
+            var sizes = Assert.Single(combos, control => ReferenceEquals(control.ItemsSource, editor.SelectedNode.FftSampleCounts));
+            var timing = Assert.Single(combos, control => ReferenceEquals(control.ItemsSource, editor.SelectedNode.FftTimingModes));
+            sizes.SelectedItem = 1024;
+            timing.SelectedIndex = 1;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(editor.SelectedNode.IsFftResample);
+            var settings = FftTSSettings.FromJson(editor.SelectedNode.SettingsJson);
+            Assert.Equal(1024, settings.SampleCount);
+            Assert.Equal("resample", settings.TimingMode);
+            modes.SelectedIndex = 2;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(PortDataSchema.NumericMatrix2D, editor.SelectedNode.SelectedFftInputSchema);
+            Assert.False(editor.SelectedNode.IsFftWave);
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public async Task Wave2BreathInspector_SelectsLocalizedOutputMode()
     {

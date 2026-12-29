@@ -53,6 +53,76 @@ public sealed class FlowEditorViewModelTests
     [Theory]
     [InlineData("ja")]
     [InlineData("en")]
+    public void Fft_HelpMatchesPaletteAndPlacedNode(string culture)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var factory = new FftTSNodeFactory();
+            var palette = new PaletteNodeViewModel(factory);
+            var placed = new CanvasNodeViewModel(new NodeInstance("fft", factory.Definition.TypeId, 0, 0, "{}"), factory.Definition);
+            Assert.Equal("FFT", palette.Title);
+            Assert.Equal(palette.InfoText, palette.ToolTipText);
+            Assert.Equal(palette.InfoText, placed.InfoText);
+            Assert.All(factory.Definition.Ports, port => Assert.Contains(port.DisplayName, placed.InfoText, StringComparison.Ordinal));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
+    public void Fft_ReportsInputModeMismatch()
+    {
+        var editor = new MainViewModel().FlowEditor;
+        var signal = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == TestSignalOutputBlock.TypeId), 0, 0);
+        var fft = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == FftTSBlock.TypeId), 200, 0);
+        editor.HandlePortConnection(signal.Outputs.Single(port => port.Id == TestSignalOutputBlock.StreamPortId),
+            fft.Inputs.Single(port => port.Id == FftTSBlock.InputPortId));
+        Assert.Empty(editor.ValidationIssues);
+        fft.FftInputModeIndex = 1;
+        Assert.Contains(editor.ValidationIssues, issue => issue.Message == FftStrings.Mismatch);
+    }
+
+    [Fact]
+    public async Task Fft_FlowRunnerAccumulatesAcrossExecutionSteps()
+    {
+        var index = -1;
+        var source = new TestNodeFactory("synthetic.fft", "Synthetic", NodeType.Input,
+            packetFactory: () =>
+            {
+                var sequence = ++index;
+                var value = Math.Cos(2 * Math.PI * 4 * sequence / 256);
+                return new FastStreamFrame(sequence * 1_000_000L, 1_000_000, ["signal"],
+                    [new[] { value }.AsMemory()], sequence);
+            },
+            ports: [new PortDefinition("out", "Wave", PortDirection.Output, PortDataKind.FastStream,
+                DataSchema: PortDataSchema.TimeSeries1D)]);
+        INodeFactory[] factories = [source, new FftTSNodeFactory()];
+        var flow = new FlowDocument(Guid.NewGuid(), "FFT",
+            [new NodeInstance("source", source.Definition.TypeId, 0, 0, "{}"),
+             new NodeInstance("fft", FftTSBlock.TypeId, 0, 0, "{}")],
+            [new Connection("source", "out", "fft", FftTSBlock.InputPortId,
+                PortDataKind.FastStream, DataSchema: PortDataSchema.TimeSeries1D)]);
+        using var session = new FlowExecutionSession();
+        var runner = new FlowRunner(factories);
+        FlowRunResult? last = null;
+        for (var step = 0; step < 256; step++)
+        {
+            last = await runner.RunAsync(flow, session, CancellationToken.None);
+            Assert.Equal(FlowExecutionState.Stopped, last.State);
+        }
+
+        var result = Assert.Single(last!.OutputPackets, item =>
+            item.NodeId == "fft" && item.OutputPortId == FftTSBlock.OutputPortId);
+        Assert.Equal(1, Assert.IsType<NumericVectorFrame>(result.Packet).Values.Span[4], 10);
+    }
+
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
     public void Wave2Breath_HelpMatchesPaletteAndPlacedNode(string culture)
     {
         var previous = CultureInfo.CurrentUICulture;
@@ -2454,13 +2524,15 @@ public sealed class FlowEditorViewModelTests
         IReadOnlyList<DashboardDocument> dashboards = [];
         INodeFactory[] factories =
         [
-            new TestNodeFactory(
+            new TestNodeFactory("test.block", "Test Block", NodeType.Input,
                 packetToEmit: new FastStreamFrame(
                     StartTimeUnixNanoseconds: 0,
                     SamplePeriodNanoseconds: 250_000_000,
                     ChannelNames: ["signal"],
-                    Samples: [new double[] { 1.0, 0.0, -1.0, 0.0 }.AsMemory()],
-                    SequenceNumber: 5)),
+                    Samples: [Enumerable.Range(0, 256).Select(index => Math.Cos(2 * Math.PI * index / 256)).ToArray().AsMemory()],
+                    SequenceNumber: 5),
+                ports: [new PortDefinition("out", "Output", PortDirection.Output, PortDataKind.FastStream,
+                    DataSchema: PortDataSchema.TimeSeries1D)]),
             new FftTSNodeFactory(),
         ];
         var viewModel = new FlowEditorViewModel(
@@ -2484,7 +2556,7 @@ public sealed class FlowEditorViewModelTests
         var runTask = viewModel.StartExecutionAsync(debugMode: false);
         try
         {
-            await WaitForDashboardContentAsync(() => dashboards, "fft-magnitude bins=3 seq=5");
+            await WaitForDashboardContentAsync(() => dashboards, "fft-magnitude bins=129 seq=5");
         }
         finally
         {
@@ -2497,7 +2569,7 @@ public sealed class FlowEditorViewModelTests
 
         using var settings = JsonDocument.Parse(fftWidget.SettingsJson);
         Assert.Equal("image", settings.RootElement.GetProperty("contentKind").GetString());
-        Assert.Equal("fft-magnitude bins=3 seq=5", settings.RootElement.GetProperty("content").GetString());
+        Assert.Equal("fft-magnitude bins=129 seq=5", settings.RootElement.GetProperty("content").GetString());
 
         var imageData = settings.RootElement.GetProperty("displayData").GetProperty("image");
         Assert.Equal(160, imageData.GetProperty("width").GetInt32());

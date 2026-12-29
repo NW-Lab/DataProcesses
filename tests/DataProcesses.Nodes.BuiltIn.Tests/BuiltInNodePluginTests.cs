@@ -76,7 +76,6 @@ public sealed class BuiltInNodePluginTests
                 FilterTSBlock.TypeId,
                 FilterFSBlock.TypeId,
                 MovingAverageBlock.TypeId,
-                FastFourierTransformBlock.TypeId,
                 FftFSBlock.TypeId,
                 FftTSBlock.TypeId,
                 CdTimeResolvedMethodTSBlock.TypeId,
@@ -137,7 +136,6 @@ public sealed class BuiltInNodePluginTests
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FilterTSBlock.TypeId]);
             Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FilterFSBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[MovingAverageBlock.TypeId]);
-        Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FastFourierTransformBlock.TypeId]);
             Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FftFSBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FftTSBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[CdTimeResolvedMethodTSBlock.TypeId]);

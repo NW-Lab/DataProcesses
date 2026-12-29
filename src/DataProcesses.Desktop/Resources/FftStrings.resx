@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Settings" xml:space="preserve"><value>FFT settings</value></data>
+  <data name="InputMode" xml:space="preserve"><value>Input</value></data>
+  <data name="Wave" xml:space="preserve"><value>Wave</value></data>
+  <data name="Vector" xml:space="preserve"><value>1D vector</value></data>
+  <data name="Matrix" xml:space="preserve"><value>2D matrix</value></data>
+  <data name="SampleCount" xml:space="preserve"><value>Wave samples per transform</value></data>
+  <data name="Timing" xml:space="preserve"><value>Wave timing</value></data>
+  <data name="Strict" xml:space="preserve"><value>Require equal intervals</value></data>
+  <data name="Resample" xml:space="preserve"><value>Linear interpolation</value></data>
+  <data name="Interval" xml:space="preserve"><value>Interpolation interval (ms)</value></data>
+  <data name="Mismatch" xml:space="preserve"><value>The FFT connection does not match the selected input mode.</value></data>
+  <data name="HelpText" xml:space="preserve"><value>FFT accepts a timed Wave, 1D vector, or 2D numeric matrix. Wave accumulates 256, 512, 1024, or 2048 samples, either requiring equal timestamps or interpolating to the specified millisecond interval. Interpolation does not provide an anti-alias filter. Vector and Wave outputs are one-sided magnitudes; the matrix output is a full 2D magnitude with DC at top left. Select ports matching the input mode. The former FFT and FFT_TS nodes are unified; Wave now emits only after a full window.</value></data>
+</root>

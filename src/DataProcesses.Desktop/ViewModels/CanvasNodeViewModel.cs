@@ -15,6 +15,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Desktop.Resources;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
@@ -337,6 +338,71 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     public bool IsSerialInputNode => string.Equals(TypeId, SerialInputBlock.TypeId, StringComparison.Ordinal);
 
     public bool IsImage2BreathNode => TypeId == Image2BreathBlock.TypeId;
+
+    public bool IsFftNode => TypeId == FftTSBlock.TypeId;
+    public IReadOnlyList<string> FftInputModes { get; } = [FftStrings.Wave, FftStrings.Vector, FftStrings.Matrix];
+    public IReadOnlyList<string> FftTimingModes { get; } = [FftStrings.Strict, FftStrings.Resample];
+    public IReadOnlyList<int> FftSampleCounts { get; } = [256, 512, 1024, 2048];
+
+    public int FftInputModeIndex
+    {
+        get => ReadSettingsString("inputMode", "wave") switch { "wave" => 0, "vector" => 1, "matrix" => 2, _ => -1 };
+        set
+        {
+            var mode = value switch { 0 => "wave", 1 => "vector", 2 => "matrix", _ => null };
+            if (mode is not null && value != FftInputModeIndex)
+            {
+                UpdateSettingsString("inputMode", mode);
+                OnPropertyChanged(nameof(FftInputModeIndex));
+                OnPropertyChanged(nameof(IsFftWave));
+                OnPropertyChanged(nameof(IsFftResample));
+                OnPropertyChanged(nameof(SelectedFftInputSchema));
+            }
+        }
+    }
+
+    public PortDataSchema SelectedFftInputSchema => FftInputModeIndex switch
+    {
+        0 => PortDataSchema.TimeSeries1D,
+        1 => PortDataSchema.NumericVector1D,
+        2 => PortDataSchema.NumericMatrix2D,
+        _ => PortDataSchema.Unspecified,
+    };
+
+    public bool IsFftWave => FftInputModeIndex == 0;
+    public bool IsFftResample => IsFftWave && FftTimingModeIndex == 1;
+    public int FftTimingModeIndex
+    {
+        get => ReadSettingsString("timingMode", "strict") switch { "strict" => 0, "resample" => 1, _ => -1 };
+        set
+        {
+            var mode = value switch { 0 => "strict", 1 => "resample", _ => null };
+            if (mode is not null && value != FftTimingModeIndex)
+            {
+                UpdateSettingsString("timingMode", mode);
+                OnPropertyChanged(nameof(FftTimingModeIndex));
+                OnPropertyChanged(nameof(IsFftResample));
+            }
+        }
+    }
+
+    public int FftSampleCount
+    {
+        get => (int)ReadSettingsDouble("sampleCount", 256);
+        set
+        {
+            if (value is 256 or 512 or 1024 or 2048)
+            {
+                UpdateSettingsInt("sampleCount", value, 256, 2048);
+            }
+        }
+    }
+
+    public double FftResampleIntervalMilliseconds
+    {
+        get => ReadSettingsDouble("resampleIntervalMilliseconds", 1);
+        set => UpdateSettingsDouble("resampleIntervalMilliseconds", value, minimumExclusive: 0);
+    }
 
     public IReadOnlyList<string> Image2BreathOutputModes { get; } =
         [Image2BreathStrings.RateJson, Image2BreathStrings.RateStream, Image2BreathStrings.Waveform];
@@ -1770,6 +1836,12 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
                 OnPropertyChanged(nameof(TestSignalWaveType));
                 OnPropertyChanged(nameof(Image2BreathOutputModeIndex));
+                OnPropertyChanged(nameof(FftInputModeIndex));
+                OnPropertyChanged(nameof(FftTimingModeIndex));
+                OnPropertyChanged(nameof(FftSampleCount));
+                OnPropertyChanged(nameof(FftResampleIntervalMilliseconds));
+                OnPropertyChanged(nameof(IsFftWave));
+                OnPropertyChanged(nameof(IsFftResample));
                 OnPropertyChanged(nameof(Wave2BreathOutputModeIndex));
                 OnPropertyChanged(nameof(Wave2BreathDetectionMethod));
                 OnPropertyChanged(nameof(Wave2BreathEmitAnomalyEvents));

@@ -3,6 +3,7 @@ using DataProcesses.Desktop.Services;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
@@ -17,6 +18,29 @@ namespace DataProcesses.Desktop.Tests;
 public sealed class ProjectFileServiceTests : IDisposable
 {
     private readonly string projectDirectory = Path.Combine(Path.GetTempPath(), "DataProcesses.Tests", Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public async Task LoadAsync_UnifiesLegacyFftTypesAndPorts()
+    {
+        var service = new ProjectFileService();
+        var flow = new FlowDocument(Guid.NewGuid(), "Legacy",
+            [new NodeInstance("old", FftTSBlock.LegacySpectrumTypeId, 0, 0, "{}", Name: "FFT"),
+             new NodeInstance("old-ts", FftTSBlock.TypeId, 0, 0, "{}", Name: "FFT_TS"),
+             new NodeInstance("custom", FftTSBlock.TypeId, 0, 0, "{}", Name: "Custom FFT")],
+            [new Connection("source", "out", "old", "input", PortDataKind.FastStream),
+             new Connection("old", "spectrum", "sink", "in", PortDataKind.FastStream, DataSchema: PortDataSchema.Spectrum1D),
+             new Connection("old-ts", FftTSBlock.OutputPortId, "sink2", "in", PortDataKind.FastStream,
+                 DataSchema: PortDataSchema.NumericVector1D)]);
+        await service.SaveAsync(projectDirectory, "Legacy", [flow], [], CancellationToken.None);
+        var loaded = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+        Assert.All(loaded.Nodes, node => Assert.Equal(FftTSBlock.TypeId, node.TypeId));
+        Assert.Equal("FFT", loaded.Nodes[1].Name);
+        Assert.Equal("Custom FFT", loaded.Nodes[2].Name);
+        Assert.Equal(FftTSBlock.InputPortId, loaded.Connections[0].TargetPortId);
+        Assert.Equal(PortDataSchema.TimeSeries1D, loaded.Connections[0].DataSchema);
+        Assert.Equal(FftTSBlock.SpectrumPortId, loaded.Connections[1].SourcePortId);
+        Assert.Equal(FftTSBlock.OutputPortId, loaded.Connections[2].SourcePortId);
+    }
 
     [Fact]
     public async Task LoadAsync_RenamesOnlyDefaultBreathTSNameAndPreservesConnection()

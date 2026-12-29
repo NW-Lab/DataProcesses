@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Settings" xml:space="preserve"><value>FFTの設定</value></data>
+  <data name="InputMode" xml:space="preserve"><value>入力形式</value></data>
+  <data name="Wave" xml:space="preserve"><value>Wave（時系列）</value></data>
+  <data name="Vector" xml:space="preserve"><value>1次元ベクトル</value></data>
+  <data name="Matrix" xml:space="preserve"><value>2次元数値行列</value></data>
+  <data name="SampleCount" xml:space="preserve"><value>WaveのFFT点数</value></data>
+  <data name="Timing" xml:space="preserve"><value>Waveの時刻処理</value></data>
+  <data name="Strict" xml:space="preserve"><value>等間隔のみ</value></data>
+  <data name="Resample" xml:space="preserve"><value>線形補間</value></data>
+  <data name="Interval" xml:space="preserve"><value>補間間隔（ms）</value></data>
+  <data name="Mismatch" xml:space="preserve"><value>FFTの接続が選択中の入力形式と一致しません。</value></data>
+  <data name="HelpText" xml:space="preserve"><value>FFTは時刻付きWave、1次元ベクトル、2次元数値行列を解析します。Waveは256、512、1024、2048点を蓄積し、等間隔の検証または指定間隔（ms）への線形補間を選べます。補間にはエイリアシング防止フィルターはありません。Waveとベクトルは片側振幅、行列はDCを左上とする全周波数の2次元振幅を出力します。入力形式に対応するポートを接続してください。旧FFTとFFT_TSを統合し、Waveは所定点数が揃ってから出力します。</value></data>
+</root>
