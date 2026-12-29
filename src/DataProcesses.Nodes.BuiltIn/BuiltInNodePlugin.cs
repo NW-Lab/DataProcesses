@@ -1,4 +1,4 @@
-﻿using DataProcesses.Nodes.BuiltIn.Blocks.BreathImage;
+﻿using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
@@ -77,7 +77,7 @@ public sealed class BuiltInNodePlugin : INodePlugin
         new HeartRateTSNodeFactory(),
         new HeartRateImageNodeFactory(),
         new HumansImageNodeFactory(),
-        new BreathImageNodeFactory(),
+        new Image2BreathNodeFactory(),
         new BreathTSNodeFactory(),
         new TextOutputNodeFactory(),
         new TextFileOutputNodeFactory(),

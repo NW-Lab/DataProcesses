@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using DataProcesses.Core;
 using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Plugin.Abstractions;
@@ -114,7 +115,13 @@ public sealed class ProjectFileService
             var flow = await ReadJsonAsync<FlowDocument>(flowPath, cancellationToken).ConfigureAwait(false);
             var migratedBleFlow = MigrateLegacyBleInputs(flow);
             var migratedChartFlow = MigrateLegacyCharts(MigrateLegacyTestSignals(MigrateLegacySerialInputs(migratedBleFlow)));
-            flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(migratedChartFlow, legacyTypeIdAliases));
+            var migratedNames = migratedChartFlow with
+            {
+                Nodes = migratedChartFlow.Nodes.Select(node =>
+                    node.TypeId == Image2BreathBlock.TypeId && node.Name == "BreathImage"
+                        ? node with { Name = "Image2Breath" } : node).ToArray(),
+            };
+            flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(migratedNames, legacyTypeIdAliases));
         }
 
         foreach (var dashboardReference in dashboardReferences)

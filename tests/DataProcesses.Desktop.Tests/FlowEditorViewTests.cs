@@ -16,6 +16,7 @@ using DataProcesses.Desktop.Views;
 using DataProcesses.Engine;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
@@ -36,6 +37,29 @@ public static class TestApplication
 
 public sealed class FlowEditorViewTests
 {
+    [Fact]
+    public async Task Image2BreathInspector_SelectsLocalizedOutputMode()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            var factory = new Image2BreathNodeFactory();
+            var editor = new FlowEditorViewModel([factory], new FlowRunner([factory]), new ProjectFileService());
+            editor.SelectedNode = editor.PlacePaletteNode(Assert.Single(editor.Palette.FilteredNodes), 0, 0);
+            var view = new FlowEditorView { DataContext = editor };
+            Dispatcher.UIThread.RunJobs();
+            var choices = Assert.Single(view.GetLogicalDescendants().OfType<ComboBox>(),
+                control => ReferenceEquals(control.ItemsSource, editor.SelectedNode.Image2BreathOutputModes));
+            Assert.Equal(1, choices.SelectedIndex);
+            choices.SelectedIndex = 0;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(Image2BreathOutputMode.RateJson, Image2BreathSettings.FromJson(editor.SelectedNode.SettingsJson).OutputMode);
+            choices.SelectedIndex = 2;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(Image2BreathOutputMode.Waveform, Image2BreathSettings.FromJson(editor.SelectedNode.SettingsJson).OutputMode);
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public async Task TestSignalOutputInspector_SelectsOutputFormat()
     {

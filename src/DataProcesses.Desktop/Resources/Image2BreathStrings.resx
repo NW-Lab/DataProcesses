@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Settings" xml:space="preserve"><value>Image2Breath settings</value></data>
+  <data name="OutputMode" xml:space="preserve"><value>Output</value></data>
+  <data name="RateJson" xml:space="preserve"><value>Breath rate every 5 seconds (JSON)</value></data>
+  <data name="RateStream" xml:space="preserve"><value>Breath rate every 5 seconds (Stream 1D)</value></data>
+  <data name="Waveform" xml:space="preserve"><value>Breath waveform (Stream 1D)</value></data>
+  <data name="PortHint" xml:space="preserve"><value>Connect only the output for the selected mode.</value></data>
+  <data name="InactiveOutput" xml:space="preserve"><value>Image2Breath has a connection to an output inactive in the selected mode.</value></data>
+  <data name="HelpText" xml:space="preserve"><value>Image2Breath (formerly BreathImage) experimentally estimates respiration from changes in the central image region's Cg color signal. Select a five-second breath rate as JSON or Stream (1D), or a band-filtered Cg waveform as Stream (1D). Connect only the selected output. An unavailable rate is JSON null or Stream NaN. RGB/RGBA color input is needed for Cg; grayscale cannot provide color changes. Results are experimental and not for medical diagnosis.</value></data>
+</root>

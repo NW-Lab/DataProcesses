@@ -793,6 +793,14 @@
                                            Value="{Binding SelectedNode.CsvInputBaudRate}" />
                         </StackPanel>
                     </StackPanel>
+                    <TextBlock Grid.Row="12" Text="{x:Static resources:Image2BreathStrings.Settings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsImage2BreathNode}" />
+                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsImage2BreathNode}">
+                        <TextBlock Text="{x:Static resources:Image2BreathStrings.OutputMode}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.Image2BreathOutputModes}"
+                                  SelectedIndex="{Binding SelectedNode.Image2BreathOutputModeIndex}"
+                                  AutomationProperties.Name="{x:Static resources:Image2BreathStrings.OutputMode}" />
+                        <TextBlock Text="{x:Static resources:Image2BreathStrings.PortHint}" TextWrapping="Wrap" />
+                    </StackPanel>
                     <TextBlock Grid.Row="12" Text="{x:Static resources:TestSignalOutputStrings.Settings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsUnifiedTestSignal}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsUnifiedTestSignal}">
                         <TextBlock Text="{x:Static resources:TestSignalOutputStrings.Format}" FontWeight="SemiBold" />

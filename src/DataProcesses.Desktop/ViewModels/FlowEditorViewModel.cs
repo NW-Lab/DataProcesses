@@ -14,6 +14,7 @@ using DataProcesses.Engine;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
@@ -1069,6 +1070,15 @@ public sealed class FlowEditorViewModel : ViewModelBase
         foreach (var connection in Connections)
         {
             var source = connection.SourceNode;
+            if (source.IsImage2BreathNode
+                && ((source.Image2BreathOutputModeIndex == 0 && connection.SourcePort.Id == Image2BreathBlock.OutputPortId)
+                    || (source.Image2BreathOutputModeIndex != 0 && connection.SourcePort.Id == Image2BreathBlock.JsonOutputPortId)))
+            {
+                ValidationIssues.Add(new ValidationIssueViewModel(new FlowValidationIssue(
+                    FlowValidationSeverity.Error, FlowValidationIssueCode.IncompatiblePorts,
+                    Image2BreathStrings.InactiveOutput, source.Id, connection.Connection)));
+            }
+
             if (source.IsSerialInputNode && connection.Connection.DataSchema != source.SelectedSerialInputSchema)
             {
                 ValidationIssues.Add(new ValidationIssueViewModel(new FlowValidationIssue(
@@ -1739,6 +1749,10 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 UpdateChartOutputWidget(node);
             }
             MarkCurrentFlowDirty();
+        }
+        else if (e.PropertyName == nameof(CanvasNodeViewModel.Image2BreathOutputModeIndex) && node.IsImage2BreathNode)
+        {
+            Validate();
         }
         else if (e.PropertyName == nameof(CanvasNodeViewModel.SelectedTestSignalOutputSchema) && node.IsUnifiedTestSignal)
         {

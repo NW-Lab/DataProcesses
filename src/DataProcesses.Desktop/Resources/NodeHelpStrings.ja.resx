@@ -48,6 +48,10 @@
   <data name="SerialInputDescription" xml:space="preserve"><value>シリアルCSV行を読み取り、時系列またはベクトルを出力します。</value></data>
   <data name="SerialInputDataPort" xml:space="preserve"><value>InspectorでTS（millisと1～16チャンネル）またはVector（millis,x,y,z）を選択し、Fast Streamとして出力します。</value></data>
   <data name="TestSignalOutputDescription" xml:space="preserve"><value>TS・FS・Vector・Imageのテスト信号を生成します。</value></data>
+  <data name="Image2BreathDescription" xml:space="preserve"><value>Image2Breath（旧BreathImage）は画像の色変化から呼吸を実験的に推定します。医療診断には使用できません。</value></data>
+  <data name="Image2BreathInput" xml:space="preserve"><value>画像フレームを入力します。中央領域のCg色変化にはRGBまたはRGBAカラー画像が必要です。グレースケールにはCg色変化がありません。</value></data>
+  <data name="Image2BreathStream" xml:space="preserve"><value>Inspectorで、5秒ごとの呼吸数（回/分、推定不能時NaN）または各画像に対応するフィルター済みCg波形を選びます。</value></data>
+  <data name="Image2BreathJson" xml:space="preserve"><value>選択時にpayload.breathRateBpmを5秒ごとに出力します。推定不能時はnullです。選択中の出力のみ接続してください。</value></data>
   <data name="TestSignalOutputPayloadInput" xml:space="preserve"><value>TSはwaveType、frequency、amplitude、samplePeriodMillis、isEnabled、payloadThroughを受付。Vectorはさらにlength、Imageはtype、kind、frequency、width、height、isEnabled、payloadThroughを受付。VectorとImageは値を状態に反映しますが、生成にはInspectorの設定を使用します。FSはPayload非対応。</value></data>
   <data name="TestSignalOutputSignal" xml:space="preserve"><value>Inspectorで選んだTS、固定レートFS、Vector、Imageを出力します。</value></data>
   <data name="TestSignalOutputPayloadOutput" xml:space="preserve"><value>TS・Vector・Imageは状態を出力し、設定によりPayloadを通過させます。FSはPayloadを出力しません。</value></data>

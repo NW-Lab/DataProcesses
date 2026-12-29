@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Settings" xml:space="preserve"><value>Image2Breathの設定</value></data>
+  <data name="OutputMode" xml:space="preserve"><value>出力</value></data>
+  <data name="RateJson" xml:space="preserve"><value>5秒ごとの呼吸数（JSON）</value></data>
+  <data name="RateStream" xml:space="preserve"><value>5秒ごとの呼吸数（Stream 1D）</value></data>
+  <data name="Waveform" xml:space="preserve"><value>呼吸波形（Stream 1D）</value></data>
+  <data name="PortHint" xml:space="preserve"><value>選択した形式の出力ポートのみを接続してください。</value></data>
+  <data name="InactiveOutput" xml:space="preserve"><value>Image2Breathで選択中の形式では使用しない出力ポートに接続されています。</value></data>
+  <data name="HelpText" xml:space="preserve"><value>Image2Breath（旧BreathImage）は、画像中央のCg色変化から呼吸を実験的に推定します。Inspectorで、5秒ごとの呼吸数（JSONまたはStream 1D）か、呼吸帯域でフィルターしたCg波形（Stream 1D）を選択し、対応する出力ポートのみ接続してください。呼吸数が推定できない場合はJSONでnull、StreamでNaNを出力します。Cg色変化にはRGB/RGBAカラー画像が必要です。グレースケール画像からは色変化を取得できません。実験用であり、医療診断には使用できません。</value></data>
+</root>

@@ -1,5 +1,5 @@
 ﻿using DataProcesses.Nodes.BuiltIn;
-using DataProcesses.Nodes.BuiltIn.Blocks.BreathImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
@@ -83,7 +83,7 @@ public sealed class BuiltInNodePluginTests
                 HeartRateTSBlock.TypeId,
                 HeartRateImageBlock.TypeId,
                 HumansImageBlock.TypeId,
-                BreathImageBlock.TypeId,
+                Image2BreathBlock.TypeId,
                 BreathTSBlock.TypeId,
                 TextOutputBlock.TypeId,
                 TextFileOutputBlock.TypeId,
@@ -144,7 +144,7 @@ public sealed class BuiltInNodePluginTests
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[HeartRateTSBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[HeartRateImageBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[HumansImageBlock.TypeId]);
-        Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[BreathImageBlock.TypeId]);
+        Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[Image2BreathBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[BreathTSBlock.TypeId]);
         Assert.Equal(NodeType.Debug, nodeTypesByTypeId[TextOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[TextFileOutputBlock.TypeId]);

@@ -14,6 +14,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Desktop.Resources;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
@@ -334,6 +335,37 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     public bool IsSerialInputVectorNode => string.Equals(TypeId, SerialInputVectorTypeId, StringComparison.Ordinal);
 
     public bool IsSerialInputNode => string.Equals(TypeId, SerialInputBlock.TypeId, StringComparison.Ordinal);
+
+    public bool IsImage2BreathNode => TypeId == Image2BreathBlock.TypeId;
+
+    public IReadOnlyList<string> Image2BreathOutputModes { get; } =
+        [Image2BreathStrings.RateJson, Image2BreathStrings.RateStream, Image2BreathStrings.Waveform];
+
+    public int Image2BreathOutputModeIndex
+    {
+        get => ReadSettingsString("outputMode", "rate-stream") switch
+        {
+            "rate-json" => 0,
+            "rate-stream" => 1,
+            "waveform" => 2,
+            _ => -1,
+        };
+        set
+        {
+            var mode = value switch
+            {
+                0 => "rate-json",
+                1 => "rate-stream",
+                2 => "waveform",
+                _ => null,
+            };
+            if (mode is not null && value != Image2BreathOutputModeIndex)
+            {
+                UpdateSettingsString("outputMode", mode);
+                OnPropertyChanged(nameof(Image2BreathOutputModeIndex));
+            }
+        }
+    }
 
     public IReadOnlyList<string> SerialInputFormats { get; } = ["TS", "Vector"];
 
@@ -1716,6 +1748,7 @@ public sealed class CanvasNodeViewModel : ViewModelBase
                 }
 
                 OnPropertyChanged(nameof(TestSignalWaveType));
+                OnPropertyChanged(nameof(Image2BreathOutputModeIndex));
                 OnPropertyChanged(nameof(BreathTSDetectionMethod));
                 OnPropertyChanged(nameof(BreathTSEmitAnomalyEvents));
                 OnPropertyChanged(nameof(MovingAverageWindowMode));

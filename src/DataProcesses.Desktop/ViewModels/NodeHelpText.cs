@@ -6,6 +6,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeatmapOutput;
@@ -30,6 +31,7 @@ internal static class NodeHelpText
         var description = definition.TypeId switch
         {
             TestSignalOutputBlock.TypeId when IsUnifiedTestSignal(definition) => Get("TestSignalOutputDescription"),
+            Image2BreathBlock.TypeId => Get("Image2BreathDescription"),
             SerialInputBlock.TypeId when definition.Ports[0].SupportedDataSchemas is { Count: > 0 } => Get("SerialInputDescription"),
             ChartOutputBlock.TypeId when definition.Ports.Count == ChartOutputBlock.MaximumSeries => Get("ChartOutputDescription"),
             CameraInputImageBlock.TypeId => Get("CameraDescription"),
@@ -95,6 +97,17 @@ internal static class NodeHelpText
 
     private static string GetPortDescription(NodeDefinition definition, PortDefinition port)
     {
+        if (definition.TypeId == Image2BreathBlock.TypeId)
+        {
+            return port.Id switch
+            {
+                Image2BreathBlock.InputPortId => Get("Image2BreathInput"),
+                Image2BreathBlock.OutputPortId => Get("Image2BreathStream"),
+                Image2BreathBlock.JsonOutputPortId => Get("Image2BreathJson"),
+                _ => throw new InvalidOperationException($"Unknown Image2Breath port '{port.Id}'."),
+            };
+        }
+
         if (definition.TypeId == TestSignalOutputBlock.TypeId && IsUnifiedTestSignal(definition))
         {
             return port.Id switch

@@ -1,25 +1,32 @@
+using System.Text.Json;
 using DataProcesses.Plugin.Abstractions;
 
-namespace DataProcesses.Nodes.BuiltIn.Blocks.BreathImage;
+namespace DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 
 /// <summary>
 /// Estimates respiratory rate from sequential image frames using a central ROI YCgCo Cg signal.
 /// </summary>
-public sealed class BreathImageNode : INode
+public sealed class Image2BreathNode : INode
 {
-    private readonly BreathImageSettings settings;
-    private readonly List<CgSample> samples = [];
+    private readonly Image2BreathSettings settings;
+    private State state = new();
 
     private INodeContext? _context;
-    private long? _lastImageTimestampNanoseconds;
-
-    public BreathImageNode(BreathImageSettings? settings = null)
+    private bool usesSession;
+    private List<CgSample> samples => state.Samples;
+    private long? _lastImageTimestampNanoseconds
     {
-        this.settings = settings ?? BreathImageSettings.Default;
+        get => state.LastTimestamp;
+        set => state.LastTimestamp = value;
+    }
+
+    public Image2BreathNode(Image2BreathSettings? settings = null)
+    {
+        this.settings = settings ?? Image2BreathSettings.Default;
         this.settings.Validate();
     }
 
-    public NodeDefinition Definition => BreathImageBlock.Definition;
+    public NodeDefinition Definition => Image2BreathBlock.Definition;
 
     public ValueTask InitializeAsync(
         INodeContext context,
@@ -27,6 +34,23 @@ public sealed class BreathImageNode : INode
     {
         cancellationToken.ThrowIfCancellationRequested();
         _context = context ?? throw new ArgumentNullException(nameof(context));
+        if (context is IOutputSchemaAwareNodeContext outputs
+            && (settings.OutputMode == Image2BreathOutputMode.RateJson
+                ? outputs.GetResolvedOutputSchema(Image2BreathBlock.OutputPortId) == PortDataSchema.TimeSeries1D
+                : outputs.GetResolvedOutputSchema(Image2BreathBlock.JsonOutputPortId) == PortDataSchema.JsonEnvelope))
+        {
+            throw new InvalidOperationException("Image2Breath has a connection to an output that is inactive for the selected mode.");
+        }
+
+        usesSession = context is IFlowSessionNodeContext;
+        state = context is IFlowSessionNodeContext session
+            ? session.GetOrCreateSessionState(() => new State())
+            : new State();
+        if (state.Settings != settings)
+        {
+            state.Reset();
+            state.Settings = settings;
+        }
         return ValueTask.CompletedTask;
     }
 
@@ -39,35 +63,72 @@ public sealed class BreathImageNode : INode
         ArgumentNullException.ThrowIfNull(packet);
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (!string.Equals(inputPortId, BreathImageBlock.InputPortId, StringComparison.Ordinal))
+        if (!string.Equals(inputPortId, Image2BreathBlock.InputPortId, StringComparison.Ordinal))
         {
             throw new ArgumentException($"Unknown input port '{inputPortId}'.", nameof(inputPortId));
         }
 
         if (packet is not ImageFrame image)
         {
-            throw new ArgumentException("BreathImage accepts Image input only.", nameof(packet));
+            throw new ArgumentException("Image2Breath accepts Image input only.", nameof(packet));
+        }
+
+        if (image.Width == 0 || image.Height == 0)
+        {
+            throw new ArgumentException("Image2Breath requires a non-empty image.", nameof(packet));
         }
 
         var context = _context
             ?? throw new InvalidOperationException("The node must be initialized before it receives packets.");
 
         var timestampNanoseconds = ResolveTimestampNanoseconds(image);
+        if (_lastImageTimestampNanoseconds is { } lastTimestamp
+            && (timestampNanoseconds <= lastTimestamp
+                || (timestampNanoseconds - lastTimestamp) / 1_000_000_000.0 > settings.WindowSeconds))
+        {
+            state.Reset();
+        }
+
         var samplePeriodNanoseconds = ResolveOutputSamplePeriodNanoseconds(timestampNanoseconds);
         var cg = CalculateCentralRegionCgAverage(image, settings.RegionScale);
+        state.FirstTimestamp ??= timestampNanoseconds;
+        _lastImageTimestampNanoseconds = timestampNanoseconds;
+        if (settings.OutputMode == Image2BreathOutputMode.Waveform)
+        {
+            var value = FilterWaveform(cg, samplePeriodNanoseconds);
+            await context.EmitAsync(Image2BreathBlock.OutputPortId,
+                new FastStreamFrame(timestampNanoseconds, samplePeriodNanoseconds, ["breath-waveform-cg"],
+                    [new double[] { value }.AsMemory()], image.SequenceNumber), cancellationToken);
+            return;
+        }
+
         samples.Add(new CgSample(timestampNanoseconds, cg));
         TrimWindow(timestampNanoseconds);
+        const long intervalNanoseconds = 5_000_000_000L;
+        var previousReport = state.LastReportTimestamp ?? state.FirstTimestamp.Value;
+        if (timestampNanoseconds - previousReport < intervalNanoseconds)
+        {
+            return;
+        }
 
         var breathRateBpm = EstimateBreathRateBpm();
-        var outputFrame = new FastStreamFrame(
-            timestampNanoseconds,
-            samplePeriodNanoseconds,
-            ["breath-rate-brpm"],
-            [new double[] { breathRateBpm }.AsMemory()],
-            image.SequenceNumber);
-
-        _lastImageTimestampNanoseconds = timestampNanoseconds;
-        await context.EmitAsync(BreathImageBlock.OutputPortId, outputFrame, cancellationToken);
+        state.LastReportTimestamp = timestampNanoseconds;
+        if (settings.OutputMode == Image2BreathOutputMode.RateJson)
+        {
+            var payload = JsonSerializer.SerializeToElement(new
+            {
+                breathRateBpm = double.IsFinite(breathRateBpm) ? (double?)breathRateBpm : null,
+            });
+            var timestamp = DateTimeOffset.UnixEpoch.AddTicks(timestampNanoseconds / 100);
+            await context.EmitAsync(Image2BreathBlock.JsonOutputPortId,
+                new JsonMessage("dataprocesses.image2breath.rate", payload, timestamp), cancellationToken);
+        }
+        else
+        {
+            await context.EmitAsync(Image2BreathBlock.OutputPortId,
+                new FastStreamFrame(timestampNanoseconds, intervalNanoseconds, ["breath-rate-brpm"],
+                    [new double[] { breathRateBpm }.AsMemory()], image.SequenceNumber), cancellationToken);
+        }
     }
 
     public ValueTask StartAsync(CancellationToken cancellationToken)
@@ -79,22 +140,42 @@ public sealed class BreathImageNode : INode
     public ValueTask StopAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        samples.Clear();
-        _lastImageTimestampNanoseconds = null;
+        if (!usesSession)
+        {
+            state.Reset();
+        }
         return ValueTask.CompletedTask;
+    }
+
+    private double FilterWaveform(double cg, long samplePeriodNanoseconds)
+    {
+        if (!state.HasFilterSample)
+        {
+            state.HasFilterSample = true;
+            state.PreviousCg = cg;
+            return 0.0;
+        }
+
+        var seconds = samplePeriodNanoseconds / 1_000_000_000.0;
+        var highPassTime = 60.0 / (2 * Math.PI * settings.MinimumBreathRateBpm);
+        var lowPassTime = 60.0 / (2 * Math.PI * settings.MaximumBreathRateBpm);
+        state.HighPass = highPassTime / (highPassTime + seconds) * (state.HighPass + cg - state.PreviousCg);
+        state.PreviousCg = cg;
+        state.LowPass += seconds / (lowPassTime + seconds) * (state.HighPass - state.LowPass);
+        return state.LowPass;
     }
 
     private long ResolveTimestampNanoseconds(ImageFrame image)
     {
         if (image.Timestamp is { } timestamp)
         {
-            return (timestamp - DateTimeOffset.UnixEpoch).Ticks * 100L;
+            return checked((timestamp - DateTimeOffset.UnixEpoch).Ticks * 100L);
         }
 
         var defaultPeriod = DefaultFramePeriodNanoseconds;
         return _lastImageTimestampNanoseconds is null
-            ? image.SequenceNumber * defaultPeriod
-            : _lastImageTimestampNanoseconds.Value + defaultPeriod;
+            ? checked(image.SequenceNumber * defaultPeriod)
+            : checked(_lastImageTimestampNanoseconds.Value + defaultPeriod);
     }
 
     private long ResolveOutputSamplePeriodNanoseconds(long timestampNanoseconds)
@@ -290,4 +371,29 @@ public sealed class BreathImageNode : INode
     }
 
     private readonly record struct CgSample(long TimestampNanoseconds, double Cg);
+
+    private sealed class State
+    {
+        public Image2BreathSettings? Settings { get; set; }
+        public List<CgSample> Samples { get; } = [];
+        public long? LastTimestamp { get; set; }
+        public long? FirstTimestamp { get; set; }
+        public long? LastReportTimestamp { get; set; }
+        public bool HasFilterSample { get; set; }
+        public double PreviousCg { get; set; }
+        public double HighPass { get; set; }
+        public double LowPass { get; set; }
+
+        public void Reset()
+        {
+            Samples.Clear();
+            LastTimestamp = null;
+            FirstTimestamp = null;
+            LastReportTimestamp = null;
+            HasFilterSample = false;
+            PreviousCg = 0;
+            HighPass = 0;
+            LowPass = 0;
+        }
+    }
 }

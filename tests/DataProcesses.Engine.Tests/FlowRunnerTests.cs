@@ -6,6 +6,31 @@ namespace DataProcesses.Engine.Tests;
 
 public sealed class FlowRunnerTests
 {
+    [Theory]
+    [InlineData(true, PortDataSchema.TimeSeries1D)]
+    [InlineData(false, PortDataSchema.Unspecified)]
+    public async Task RunAsync_ResolvesFixedOutputSchemaForLegacyConnection(bool connected, PortDataSchema expected)
+    {
+        var resolved = PortDataSchema.Unspecified;
+        var source = new NodeDefinition("source", "Source", "Tests", "1",
+            [new PortDefinition("out", "Output", PortDirection.Output, PortDataKind.FastStream,
+                IsRequired: false, DataSchema: PortDataSchema.TimeSeries1D)]);
+        var sink = new NodeDefinition("sink", "Sink", "Tests", "1",
+            [new PortDefinition("in", "Input", PortDirection.Input, PortDataKind.FastStream,
+                IsRequired: false, DataSchema: PortDataSchema.TimeSeries1D)]);
+        INodeFactory[] factories =
+        [
+            new TestNodeFactory(source, _ => new SchemaAwareNode(source, value => resolved = value)),
+            new TestNodeFactory(sink, _ => new NoOpNode()),
+        ];
+        var document = new FlowDocument(Guid.NewGuid(), "Test",
+            [new NodeInstance("source", source.TypeId, 0, 0, "{}"), new NodeInstance("sink", sink.TypeId, 0, 0, "{}")],
+            connected ? [new Connection("source", "out", "sink", "in", PortDataKind.FastStream)] : []);
+        var result = await new FlowRunner(factories).RunAsync(document, CancellationToken.None);
+        Assert.Equal(FlowExecutionState.Stopped, result.State);
+        Assert.Equal(expected, resolved);
+    }
+
     [Fact]
     public async Task RunAsync_PreservesSessionStateAcrossStepsAndDisposesIt()
     {

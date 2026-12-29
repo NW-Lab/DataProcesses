@@ -13,6 +13,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BreathTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.CsvInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputTS;
@@ -49,6 +50,114 @@ namespace DataProcesses.Desktop.Tests;
 
 public sealed class FlowEditorViewModelTests
 {
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
+    public void Image2Breath_HelpMatchesPaletteAndPlacedNode(string culture)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var factory = new Image2BreathNodeFactory();
+            var palette = new PaletteNodeViewModel(factory);
+            var placed = new CanvasNodeViewModel(new NodeInstance("breath", factory.Definition.TypeId, 0, 0, "{}"), factory.Definition);
+            Assert.Equal("Image2Breath", palette.Title);
+            Assert.Equal(palette.InfoText, palette.ToolTipText);
+            Assert.Equal(palette.InfoText, placed.InfoText);
+            Assert.Contains("Image2Breath", placed.InfoText, StringComparison.Ordinal);
+            Assert.Contains("breathRateBpm", placed.InfoText, StringComparison.Ordinal);
+            Assert.All(factory.Definition.Ports, port => Assert.Contains(port.DisplayName, placed.InfoText, StringComparison.Ordinal));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Fact]
+    public void Image2Breath_ModeChangeReportsInactiveConnectedOutput()
+    {
+        var editor = new MainViewModel().FlowEditor;
+        var source = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == TestSignalOutputBlock.TypeId), 0, 0);
+        source.TestSignalOutputFormat = "Image";
+        var breath = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == Image2BreathBlock.TypeId), 200, 0);
+        var sink = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == TextOutputBlock.TypeId), 400, 0);
+        editor.HandlePortConnection(source.Outputs.Single(port => port.Id == TestSignalOutputBlock.StreamPortId),
+            breath.Inputs.Single(port => port.Id == Image2BreathBlock.InputPortId));
+        editor.HandlePortConnection(breath.Outputs.Single(port => port.Id == Image2BreathBlock.OutputPortId),
+            sink.Inputs.Single(port => port.Id == TextOutputBlock.InputPortId));
+        Assert.Empty(editor.ValidationIssues);
+        breath.Image2BreathOutputModeIndex = 0;
+        Assert.Contains(editor.ValidationIssues, issue => issue.Message == Image2BreathStrings.InactiveOutput);
+        breath.Image2BreathOutputModeIndex = 2;
+        Assert.Empty(editor.ValidationIssues);
+        Assert.Equal(Image2BreathOutputMode.Waveform, Image2BreathSettings.FromJson(breath.SettingsJson).OutputMode);
+    }
+
+    [Theory]
+    [InlineData("rate-stream", Image2BreathBlock.OutputPortId)]
+    [InlineData("rate-json", Image2BreathBlock.JsonOutputPortId)]
+    public async Task Image2Breath_FlowRunnerPreservesImageHistoryAcrossSteps(string mode, string expectedPort)
+    {
+        var index = -1;
+        var source = new TestNodeFactory("synthetic.image", "Synthetic", NodeType.Input,
+            packetFactory: () =>
+            {
+                var sequence = ++index;
+                var green = (byte)Math.Round(100 + (20 * Math.Sin(2 * Math.PI * 0.2 * sequence / 30)));
+                return new ImageFrame("image", 1, 1, ImagePixelFormat.Rgb24,
+                    new byte[] { 80, green, 60 }, sequence,
+                    DateTimeOffset.UnixEpoch.AddTicks(sequence * TimeSpan.TicksPerSecond / 30));
+            },
+            ports: [new PortDefinition("out", "Image", PortDirection.Output, PortDataKind.FastStream,
+                DataSchema: PortDataSchema.Image2D)]);
+        INodeFactory[] factories = [source, new Image2BreathNodeFactory()];
+        var flow = new FlowDocument(Guid.NewGuid(), "Image2Breath",
+            [new NodeInstance("source", source.Definition.TypeId, 0, 0, "{}"),
+             new NodeInstance("breath", Image2BreathBlock.TypeId, 0, 0, $"{{\"outputMode\":\"{mode}\"}}")],
+            [new Connection("source", "out", "breath", Image2BreathBlock.InputPortId,
+                PortDataKind.FastStream, DataSchema: PortDataSchema.Image2D)]);
+        using var session = new FlowExecutionSession();
+        var runner = new FlowRunner(factories);
+        FlowRunResult? last = null;
+        for (var step = 0; step <= 150; step++)
+        {
+            last = await runner.RunAsync(flow, session, CancellationToken.None);
+            Assert.Equal(FlowExecutionState.Stopped, last.State);
+        }
+
+        var output = Assert.Single(last!.OutputPackets, item => item.NodeId == "breath");
+        Assert.Equal(expectedPort, output.OutputPortId);
+        var rate = output.Packet switch
+        {
+            JsonMessage json => json.Payload.GetProperty("breathRateBpm").GetDouble(),
+            FastStreamFrame stream => stream.Samples[0].Span[0],
+            _ => throw new InvalidOperationException("Unexpected output packet."),
+        };
+        Assert.InRange(rate, 11, 13);
+    }
+
+    [Fact]
+    public async Task Image2Breath_RejectsInactiveLegacyStreamConnectionAtRuntime()
+    {
+        var source = new TestNodeFactory("synthetic.image", "Synthetic", NodeType.Input,
+            ports: [new PortDefinition("out", "Image", PortDirection.Output, PortDataKind.FastStream,
+                DataSchema: PortDataSchema.Image2D)]);
+        INodeFactory[] factories = [source, new Image2BreathNodeFactory(), new TextOutputNodeFactory()];
+        var flow = new FlowDocument(Guid.NewGuid(), "Image2Breath",
+            [new NodeInstance("source", source.Definition.TypeId, 0, 0, "{}"),
+             new NodeInstance("breath", Image2BreathBlock.TypeId, 0, 0, "{\"outputMode\":\"rate-json\"}"),
+             new NodeInstance("sink", TextOutputBlock.TypeId, 0, 0, "{}")],
+            [new Connection("source", "out", "breath", Image2BreathBlock.InputPortId,
+                PortDataKind.FastStream, DataSchema: PortDataSchema.Image2D),
+             new Connection("breath", Image2BreathBlock.OutputPortId, "sink", TextOutputBlock.InputPortId,
+                PortDataKind.FastStream)]);
+        var result = await new FlowRunner(factories).RunAsync(flow, CancellationToken.None);
+        Assert.Equal(FlowExecutionState.Faulted, result.State);
+        Assert.Contains(result.Logs, log => log.Message.Contains("inactive", StringComparison.Ordinal));
+    }
+
     [Fact]
     public void TestSignalOutput_InspectorRetainsSettingsPerFormat()
     {

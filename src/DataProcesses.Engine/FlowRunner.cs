@@ -290,9 +290,11 @@ public sealed class FlowRunner
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(outputPortId);
 
-            var schemas = connections
+            var outputConnections = connections
                 .Where(connection => string.Equals(connection.SourceNodeId, NodeId, StringComparison.Ordinal)
                     && string.Equals(connection.SourcePortId, outputPortId, StringComparison.Ordinal))
+                .ToArray();
+            var schemas = outputConnections
                 .Select(static connection => connection.DataSchema)
                 .Where(static schema => schema != PortDataSchema.Unspecified)
                 .Distinct()
@@ -305,7 +307,15 @@ public sealed class FlowRunner
                     $"Output '{NodeId}.{outputPortId}' is connected using multiple data schemas.");
             }
 
-            return schemas.Length == 1 ? schemas[0] : PortDataSchema.Unspecified;
+            if (schemas.Length == 1)
+            {
+                return schemas[0];
+            }
+
+            return outputConnections.Length > 0
+                ? runtimeNodes[NodeId].Definition.Ports.Single(port =>
+                    port.Direction == PortDirection.Output && port.Id == outputPortId).DataSchema
+                : PortDataSchema.Unspecified;
         }
 
         public async ValueTask EmitAsync(

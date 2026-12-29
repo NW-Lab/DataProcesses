@@ -48,6 +48,10 @@
   <data name="SerialInputDescription" xml:space="preserve"><value>Reads serial CSV rows and emits time-series or vector data.</value></data>
   <data name="SerialInputDataPort" xml:space="preserve"><value>Inspector format TS: millis and 1–16 channels. Vector: millis,x,y,z. Outputs typed Fast Stream data.</value></data>
   <data name="TestSignalOutputDescription" xml:space="preserve"><value>Generates a configurable test signal as TS, FS, Vector or Image.</value></data>
+  <data name="Image2BreathDescription" xml:space="preserve"><value>Image2Breath (formerly BreathImage) experimentally estimates respiration from image color changes. Not for medical diagnosis.</value></data>
+  <data name="Image2BreathInput" xml:space="preserve"><value>Image frames; RGB or RGBA color is needed for central-region Cg changes. Grayscale has no Cg variation.</value></data>
+  <data name="Image2BreathStream" xml:space="preserve"><value>Inspector selects breath rate every 5 seconds (breaths/minute, NaN if unavailable) or the filtered Cg waveform for each image.</value></data>
+  <data name="Image2BreathJson" xml:space="preserve"><value>When selected, emits payload.breathRateBpm every 5 seconds; null means unavailable. Connect only the active output.</value></data>
   <data name="TestSignalOutputPayloadInput" xml:space="preserve"><value>TS: waveType, frequency, amplitude, samplePeriodMillis, isEnabled, payloadThrough. Vector additionally accepts length; Image accepts type, kind, frequency, width, height, isEnabled, payloadThrough. Vector and Image report these values as status but generate using Inspector settings. FS does not accept Payload.</value></data>
   <data name="TestSignalOutputSignal" xml:space="preserve"><value>Emits TS, fixed-rate FS, Vector or Image according to Inspector selection.</value></data>
   <data name="TestSignalOutputPayloadOutput" xml:space="preserve"><value>TS, Vector and Image emit status and optionally pass through Payload; FS emits no Payload.</value></data>
