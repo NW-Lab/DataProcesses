@@ -42,6 +42,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalImg;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalVec;
+using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Trigger;
 using DataProcesses.Nodes.BuiltIn.Blocks.UVCameraInputImage;
 using DataProcesses.Plugin.Abstractions;
@@ -70,10 +71,7 @@ public sealed class BuiltInNodePluginTests
                 AudioOutFSBlock.TypeId,
                 MqttInBlock.TypeId,
                 MqttOutBlock.TypeId,
-                TestSignalBlock.TypeId,
-                TestSignalFSBlock.TypeId,
-                TestSignalVecBlock.TypeId,
-                TestSignalImgBlock.TypeId,
+                TestSignalOutputBlock.TypeId,
                 TriggerBlock.TypeId,
                 FilterTSBlock.TypeId,
                 FilterFSBlock.TypeId,
@@ -124,8 +122,7 @@ public sealed class BuiltInNodePluginTests
             static factory => factory.Definition.TypeId,
             static factory => factory.Definition.NodeType);
 
-        Assert.Equal(NodeType.Input, nodeTypesByTypeId[TestSignalBlock.TypeId]);
-        Assert.Equal(NodeType.Input, nodeTypesByTypeId[TestSignalFSBlock.TypeId]);
+        Assert.Equal(NodeType.Input, nodeTypesByTypeId[TestSignalOutputBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[CsvInputBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[SerialInputBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[BleInputBlock.TypeId]);
@@ -136,7 +133,6 @@ public sealed class BuiltInNodePluginTests
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[MqttInBlock.TypeId]);
             Assert.Equal(NodeType.Output, nodeTypesByTypeId[AudioOutFSBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[MqttOutBlock.TypeId]);
-        Assert.Equal(NodeType.Input, nodeTypesByTypeId[TestSignalImgBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[TriggerBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FilterTSBlock.TypeId]);
             Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FilterFSBlock.TypeId]);

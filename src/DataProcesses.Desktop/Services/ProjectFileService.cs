@@ -6,6 +6,7 @@ using DataProcesses.Core;
 using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Desktop.Services;
@@ -112,7 +113,7 @@ public sealed class ProjectFileService
             var flowPath = Path.Combine(projectDirectory, flowReference.Path);
             var flow = await ReadJsonAsync<FlowDocument>(flowPath, cancellationToken).ConfigureAwait(false);
             var migratedBleFlow = MigrateLegacyBleInputs(flow);
-            var migratedChartFlow = MigrateLegacyCharts(MigrateLegacySerialInputs(migratedBleFlow));
+            var migratedChartFlow = MigrateLegacyCharts(MigrateLegacyTestSignals(MigrateLegacySerialInputs(migratedBleFlow)));
             flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(migratedChartFlow, legacyTypeIdAliases));
         }
 
@@ -124,6 +125,50 @@ public sealed class ProjectFileService
         }
 
         return new LoadedProject(project, flows, dashboards, projectDirectory);
+    }
+
+    private static FlowDocument MigrateLegacyTestSignals(FlowDocument flow)
+    {
+        var oldFormats = new Dictionary<string, (string Format, PortDataSchema Schema)>(StringComparer.Ordinal)
+        {
+            [TestSignalOutputBlock.LegacyFixedRateTypeId] = ("FS", PortDataSchema.FixedRateTimeSeries1D),
+            [TestSignalOutputBlock.LegacyVectorTypeId] = ("Vector", PortDataSchema.NumericVector1D),
+            [TestSignalOutputBlock.LegacyImageTypeId] = ("Image", PortDataSchema.Image2D),
+        };
+        var migratedSchemas = new Dictionary<string, PortDataSchema>(StringComparer.Ordinal);
+        var legacyNodeIds = new HashSet<string>(StringComparer.Ordinal);
+        var nodes = flow.Nodes.Select(node =>
+        {
+            if (!oldFormats.TryGetValue(node.TypeId, out var oldFormat))
+            {
+                if (node.TypeId == TestSignalOutputBlock.TypeId)
+                {
+                    migratedSchemas.TryAdd(node.Id, TestSignalOutputSettings.GetFormat(node.SettingsJson));
+                }
+
+                return node;
+            }
+
+            var settings = (string.IsNullOrWhiteSpace(node.SettingsJson)
+                ? new JsonObject() : JsonNode.Parse(node.SettingsJson) as JsonObject)
+                ?? throw new InvalidOperationException("Legacy TestSignal settings must be a JSON object.");
+            settings["outputFormat"] = oldFormat.Format;
+            legacyNodeIds.Add(node.Id);
+            migratedSchemas.TryAdd(node.Id, oldFormat.Schema);
+            return node with { TypeId = TestSignalOutputBlock.TypeId, SettingsJson = settings.ToJsonString() };
+        }).ToArray();
+
+        return flow with
+        {
+            Nodes = nodes,
+            Connections = flow.Connections.Select(connection =>
+                connection.SourcePortId == TestSignalOutputBlock.StreamPortId
+                && migratedSchemas.TryGetValue(connection.SourceNodeId, out var schema)
+                && (legacyNodeIds.Contains(connection.SourceNodeId) || connection.DataSchema == PortDataSchema.Unspecified
+                    || schema == PortDataSchema.FixedRateTimeSeries1D && connection.DataSchema == PortDataSchema.TimeSeries1D)
+                    ? connection with { DataSchema = schema }
+                    : connection).ToArray(),
+        };
     }
 
     private static FlowDocument MigrateLegacySerialInputs(FlowDocument flow)

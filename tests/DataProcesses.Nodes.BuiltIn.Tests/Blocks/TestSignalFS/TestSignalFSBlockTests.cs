@@ -1,5 +1,6 @@
 using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Nodes.BuiltIn.Tests.Blocks.TestSignalFS;
@@ -18,13 +19,9 @@ public sealed class TestSignalFSBlockTests
     }
 
     [Fact]
-    public void BuiltInCatalog_RegistersTestSignalFS()
+    public void LegacyTypeId_MapsToUnifiedTestSignal()
     {
-        var plugin = new BuiltInNodePlugin();
-        var factory = Assert.Single(plugin.NodeFactories, factory => factory.Definition.TypeId == TestSignalFSBlock.TypeId);
-
-        Assert.Equal("TestSignal(FS)ブロック", factory.Definition.Title);
-        Assert.Equal("FS", factory.Definition.Subtitle);
+        Assert.Equal(TestSignalOutputBlock.TypeId, BuiltInNodePlugin.LegacyTypeIdAliases[TestSignalFSBlock.TypeId]);
     }
 
     [Fact]

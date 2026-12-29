@@ -53,6 +53,8 @@
                            TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:SerialInputStrings.Settings}" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:SerialInputStrings.HelpText}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resources:TestSignalOutputStrings.Settings}" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:TestSignalOutputStrings.HelpText}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:TextOutputStrings.HelpHeading}"
                            FontWeight="SemiBold"
                            FontSize="16" />

@@ -84,8 +84,7 @@ Block-specific settings use this JSON shape:
 | `AudioOutFS/` | `dataprocesses.output.audio-fs` | WASAPI Fast Stream audio playback with Dashboard mute/record controls and Inspector-selected WAV folder/prefix. |
 | `MqttIn/` | `dataprocesses.input.mqtt-in` | MQTT subscription source that parses broker payloads as JSON and emits `JsonMessage` packets. |
 | `MqttOut/` | `dataprocesses.output.mqtt-out` | Publishes JSON Message payloads to an MQTT broker with configurable topic, QoS, and retain behavior. |
-| `TestSignalTS/` | `dataprocesses.test-signal` | Configurable Test Signal source with Payload settings input, Fast Stream output, and Payload status output. |
-| `TestSignalFS/` | `dataprocesses.test-signal-fs` | Sine or square Fast Stream source with configurable peak intensity and exact sample rate. |
+| `TestSignalOutput/` | `dataprocesses.test-signal` | Test signal source with Inspector-selectable TS, FS, Vector and Image output. |
 | `Trigger/` | `dataprocesses.trigger` | Payload source that emits configured values on manual action, execution start, and periodic timing. |
 | `FilterTS/` | `dataprocesses.filter.filter-st` | `FilterTS`: configurable stateful Fast Stream low-pass, high-pass, band-pass, and band-stop processor. |
 | `FilterFS/` | `dataprocesses.filter.filter-fs` | Fast Stream low-pass, high-pass, band-pass, band-stop, or notch processor with Inspector-configurable frequency and order. |

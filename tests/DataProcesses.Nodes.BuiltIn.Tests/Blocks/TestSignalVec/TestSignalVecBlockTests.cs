@@ -1,4 +1,5 @@
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalVec;
+using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Nodes.BuiltIn.Tests.Blocks.TestSignalVec;
@@ -6,19 +7,9 @@ namespace DataProcesses.Nodes.BuiltIn.Tests.Blocks.TestSignalVec;
 public sealed class TestSignalVecBlockTests
 {
     [Fact]
-    public void BuiltInCatalog_RegistersTestSignalVecBlock()
+    public void LegacyTypeId_MapsToUnifiedTestSignal()
     {
-        var plugin = new BuiltInNodePlugin();
-
-        var factory = Assert.Single(
-            plugin.NodeFactories,
-            factory => string.Equals(factory.Definition.TypeId, TestSignalVecBlock.TypeId, StringComparison.Ordinal));
-
-        Assert.Equal(TestSignalVecBlock.TypeId, factory.Definition.TypeId);
-        Assert.Equal("TestSignal(Vec)ブロック", factory.Definition.DisplayName);
-        Assert.Equal("TestSignal(Vec)ブロック", factory.Definition.Title);
-        Assert.Equal("Vec", factory.Definition.Subtitle);
-        Assert.Equal(TestSignalVecBlock.IconPath, factory.Definition.IconPath);
+        Assert.Equal(TestSignalOutputBlock.TypeId, BuiltInNodePlugin.LegacyTypeIdAliases[TestSignalVecBlock.TypeId]);
     }
 
     [Fact]

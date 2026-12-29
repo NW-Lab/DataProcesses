@@ -1,4 +1,5 @@
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalImg;
+using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Nodes.BuiltIn.Tests.Blocks.TestSignalImg;
@@ -6,18 +7,9 @@ namespace DataProcesses.Nodes.BuiltIn.Tests.Blocks.TestSignalImg;
 public sealed class TestSignalImgBlockTests
 {
     [Fact]
-    public void BuiltInCatalog_RegistersTestSignalImgBlock()
+    public void LegacyTypeId_MapsToUnifiedTestSignal()
     {
-        var plugin = new BuiltInNodePlugin();
-
-        var factory = Assert.Single(
-            plugin.NodeFactories,
-            factory => string.Equals(factory.Definition.TypeId, TestSignalImgBlock.TypeId, StringComparison.Ordinal));
-
-        Assert.Equal(TestSignalImgBlock.TypeId, factory.Definition.TypeId);
-        Assert.Equal("TestSignal(Img)ブロック", factory.Definition.DisplayName);
-        Assert.Equal("TestSignal(Img)ブロック", factory.Definition.Title);
-        Assert.Equal("Img", factory.Definition.Subtitle);
+        Assert.Equal(TestSignalOutputBlock.TypeId, BuiltInNodePlugin.LegacyTypeIdAliases[TestSignalImgBlock.TypeId]);
     }
 
     [Fact]

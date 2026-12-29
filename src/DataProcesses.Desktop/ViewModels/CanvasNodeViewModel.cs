@@ -34,6 +34,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalVec;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Plugin.Abstractions;
 
 using Windows.Devices.Bluetooth;
@@ -226,12 +227,67 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     public bool[] GetChartSeriesVisibility() =>
         ChartSeries.Select(series => ReadSettingsBoolean($"chartSeries{series.Index}Visible", true)).ToArray();
 
-    public bool IsTestSignal => string.Equals(TypeId, TestSignalTypeId, StringComparison.Ordinal);
-    public bool IsTestSignalFSNode => string.Equals(TypeId, TestSignalFSTypeId, StringComparison.Ordinal);
+    public bool IsUnifiedTestSignal => TypeId == TestSignalOutputBlock.TypeId
+        && Definition.Ports.Any(port => port.Id == TestSignalOutputBlock.StreamPortId && port.SupportedDataSchemas is { Count: > 0 });
 
-    public bool IsTestSignalVec => string.Equals(TypeId, TestSignalVecTypeId, StringComparison.Ordinal);
+    public IReadOnlyList<string> TestSignalOutputFormats { get; } = ["TS", "FS", "Vector", "Image"];
 
-    public bool IsTestSignalImg => string.Equals(TypeId, TestSignalImgTypeId, StringComparison.Ordinal);
+    public string TestSignalOutputFormat
+    {
+        get => ReadSettingsString("outputFormat", "TS");
+        set
+        {
+            if (!IsUnifiedTestSignal || value is not ("TS" or "FS" or "Vector" or "Image") || value == TestSignalOutputFormat)
+            {
+                return;
+            }
+
+            var settings = ReadSettingsObject();
+            var formats = settings["testSignalFormats"] as JsonObject ?? new JsonObject();
+            var current = new JsonObject();
+            var keys = settings.Select(pair => pair.Key)
+                .Where(key => key is not ("outputFormat" or "testSignalFormats" or "dashboardTextWrapEnabled")).ToArray();
+            foreach (var key in keys)
+            {
+                current[key] = settings[key]?.DeepClone();
+                settings.Remove(key);
+            }
+
+            formats[TestSignalOutputFormat] = current;
+            if (formats[value] is JsonObject next)
+            {
+                foreach (var pair in next)
+                {
+                    settings[pair.Key] = pair.Value?.DeepClone();
+                }
+            }
+
+            settings["testSignalFormats"] = formats.DeepClone();
+            settings["outputFormat"] = value;
+            SettingsJson = settings.ToJsonString();
+            OnPropertyChanged(nameof(SelectedTestSignalOutputSchema));
+            NotifyTestSignalFormatChanged();
+        }
+    }
+
+    public PortDataSchema SelectedTestSignalOutputSchema => TestSignalOutputFormat switch
+    {
+        "FS" => PortDataSchema.FixedRateTimeSeries1D,
+        "Vector" => PortDataSchema.NumericVector1D,
+        "Image" => PortDataSchema.Image2D,
+        _ => PortDataSchema.TimeSeries1D,
+    };
+
+    public bool IsTestSignal => string.Equals(TypeId, TestSignalTypeId, StringComparison.Ordinal)
+        && (!IsUnifiedTestSignal || TestSignalOutputFormat == "TS");
+    public bool IsTestSignalFSNode => string.Equals(TypeId, TestSignalFSTypeId, StringComparison.Ordinal)
+        || IsUnifiedTestSignal && TestSignalOutputFormat == "FS";
+
+    public bool IsTestSignalVec => string.Equals(TypeId, TestSignalVecTypeId, StringComparison.Ordinal)
+        || IsUnifiedTestSignal && TestSignalOutputFormat == "Vector";
+
+    public bool IsTestSignalImg => string.Equals(TypeId, TestSignalImgTypeId, StringComparison.Ordinal)
+        || IsUnifiedTestSignal && TestSignalOutputFormat == "Image";
 
     public bool IsTestSignalOrVector => IsTestSignal || IsTestSignalVec;
 
@@ -249,8 +305,24 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
     public bool IsManualTriggerNode => IsTriggerNode || IsCameraInputImageNode;
 
-    public bool IsStartStopNode => string.Equals(TypeId, TestSignalVecTypeId, StringComparison.Ordinal)
-        || string.Equals(TypeId, TestSignalImgTypeId, StringComparison.Ordinal);
+    public bool IsStartStopNode => IsTestSignalVec || IsTestSignalImg;
+
+    private void NotifyTestSignalFormatChanged()
+    {
+        OnPropertyChanged(nameof(TestSignalOutputFormat));
+        OnPropertyChanged(nameof(IsTestSignal));
+        OnPropertyChanged(nameof(IsTestSignalFSNode));
+        OnPropertyChanged(nameof(IsTestSignalVec));
+        OnPropertyChanged(nameof(IsTestSignalImg));
+        OnPropertyChanged(nameof(IsTestSignalOrVector));
+        OnPropertyChanged(nameof(IsTestSignalInspectorNode));
+        OnPropertyChanged(nameof(IsSignalInspectorNode));
+        OnPropertyChanged(nameof(IsStartStopNode));
+        OnPropertyChanged(nameof(IsDashboardToggleNode));
+        OnPropertyChanged(nameof(IsDashboardActionNode));
+        OnPropertyChanged(nameof(TestSignalWaveTypes));
+        OnPropertyChanged(nameof(TestSignalWaveType));
+    }
 
     public bool IsDashboardToggleNode => IsStartStopNode || IsTestSignal;
     public bool IsDashboardActionNode => IsManualTriggerNode || IsDashboardToggleNode || IsAudioOutFSNode;

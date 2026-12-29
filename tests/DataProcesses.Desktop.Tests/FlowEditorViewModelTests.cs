@@ -41,6 +41,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalImg;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalVec;
+using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Trigger;
 using DataProcesses.Plugin.Abstractions;
 
@@ -48,6 +49,79 @@ namespace DataProcesses.Desktop.Tests;
 
 public sealed class FlowEditorViewModelTests
 {
+    [Fact]
+    public void TestSignalOutput_InspectorRetainsSettingsPerFormat()
+    {
+        var editor = new MainViewModel().FlowEditor;
+        var node = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == TestSignalOutputBlock.TypeId), 0, 0);
+        node.TestSignalFrequencyHertz = 25;
+        node.TestSignalOutputFormat = "Vector";
+        node.TestSignalWaveType = "oneShot";
+        node.TestSignalVectorLength = 12;
+        node.TestSignalFrequencyHertz = 2;
+        node.TestSignalOutputFormat = "FS";
+        Assert.Equal(440, node.TestSignalFSFrequencyHertz);
+        node.TestSignalFSSampleRateHertz = 2000;
+        node.TestSignalOutputFormat = "Image";
+        node.TestSignalImageWidth = 120;
+        node.TestSignalOutputFormat = "TS";
+        Assert.Equal(25, node.TestSignalFrequencyHertz);
+        _ = new TestSignalOutputNode(node.SettingsJson);
+        node.TestSignalOutputFormat = "Vector";
+        Assert.Equal("oneShot", node.TestSignalWaveType);
+        Assert.Equal(12, node.TestSignalVectorLength);
+        Assert.Equal(2, node.TestSignalFrequencyHertz);
+        _ = new TestSignalOutputNode(node.SettingsJson);
+        node.TestSignalOutputFormat = "FS";
+        Assert.Equal(2000, node.TestSignalFSSampleRateHertz);
+        _ = new TestSignalOutputNode(node.SettingsJson);
+        node.TestSignalOutputFormat = "Image";
+        Assert.Equal(120, node.TestSignalImageWidth);
+        _ = new TestSignalOutputNode(node.SettingsJson);
+    }
+
+    [Fact]
+    public void TestSignalOutput_ChangingFormatUpdatesStreamButNotPayloadConnections()
+    {
+        var editor = new MainViewModel().FlowEditor;
+        var signal = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == TestSignalOutputBlock.TypeId), 0, 0);
+        var image = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == ImageOutputBlock.TypeId), 200, 0);
+        var payload = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == PayloadOutputBlock.TypeId), 400, 0);
+        signal.TestSignalOutputFormat = "Image";
+        editor.HandlePortConnection(signal.Outputs.Single(port => port.Id == TestSignalOutputBlock.StreamPortId),
+            image.Inputs.Single(port => port.Id == ImageOutputBlock.InputPortId));
+        editor.HandlePortConnection(signal.Outputs.Single(port => port.Id == TestSignalOutputBlock.PayloadOutputPortId),
+            payload.Inputs.Single());
+        Assert.Empty(editor.ValidationIssues);
+        signal.TestSignalOutputFormat = "TS";
+        Assert.Equal(PortDataSchema.TimeSeries1D, editor.Connections.Single(item => item.SourcePort.Id == TestSignalOutputBlock.StreamPortId).DataSchema);
+        Assert.Equal(PortDataSchema.JsonEnvelope, editor.Connections.Single(item => item.SourcePort.Id == TestSignalOutputBlock.PayloadOutputPortId).DataSchema);
+        Assert.NotEmpty(editor.ValidationIssues);
+    }
+
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
+    public void TestSignalOutput_HelpAppearsOnPaletteAndPlacedNode(string culture)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var factory = new TestSignalOutputNodeFactory();
+            var palette = new PaletteNodeViewModel(factory);
+            var placed = new CanvasNodeViewModel(new NodeInstance("signal", factory.Definition.TypeId, 0, 0, "{}"), factory.Definition);
+            Assert.Equal(palette.InfoText, palette.ToolTipText);
+            Assert.Equal(palette.InfoText, placed.InfoText);
+            Assert.Contains("Vector", palette.InfoText, StringComparison.Ordinal);
+            Assert.Contains("Payload", palette.InfoText, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     [Fact]
     public void SerialInput_InspectorFormatControlsConnections()
     {
@@ -399,7 +473,8 @@ public sealed class FlowEditorViewModelTests
         output.TextOutputMaxFrames = 3;
         Assert.Equal(PortDataSchema.NumericVector1D, Assert.Single(editor.Connections).Connection.DataSchema);
 
-        var fixedEditor = new MainViewModel().FlowEditor;
+        INodeFactory[] fixedFactories = [new TestSignalFSNodeFactory(), new TextOutputNodeFactory()];
+        var fixedEditor = new FlowEditorViewModel(fixedFactories, new FlowRunner(fixedFactories), new ProjectFileService());
         var source = fixedEditor.PlacePaletteNode(fixedEditor.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalFSBlock.TypeId), 0, 0);
         var sink = fixedEditor.PlacePaletteNode(fixedEditor.Palette.FilteredNodes.Single(node => node.TypeId == TextOutputBlock.TypeId), 200, 0);
         sink.TextOutputInputSchema = "Vector";
@@ -1133,7 +1208,7 @@ public sealed class FlowEditorViewModelTests
         Assert.Equal("dataprocesses.dashboard.node-block", widget.WidgetType);
         Assert.Equal(2, widget.GridWidth);
         Assert.Equal(1, widget.GridHeight);
-        Assert.Equal("TestSignal(TS)ブロック", widget.Title);
+        Assert.Equal("TestSignal Output", widget.Title);
     }
 
     [Fact]
@@ -1235,31 +1310,31 @@ public sealed class FlowEditorViewModelTests
     public void PlacePaletteNode_TestSignalVecNodeInitializesOneShotDefaults()
     {
         var mainViewModel = new MainViewModel();
-        var testSignalVec = mainViewModel.FlowEditor.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalVecBlock.TypeId);
+        var testSignalVec = mainViewModel.FlowEditor.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalOutputBlock.TypeId);
 
         var node = mainViewModel.FlowEditor.PlacePaletteNode(testSignalVec, 260, 220);
+        node.TestSignalOutputFormat = "Vector";
 
-        using var settings = JsonDocument.Parse(node.SettingsJson);
-        Assert.Equal("oneShot", settings.RootElement.GetProperty("waveType").GetString());
-        Assert.Equal(10.0, settings.RootElement.GetProperty("frequency").GetDouble());
-        Assert.Equal(16, settings.RootElement.GetProperty("length").GetInt32());
-        Assert.True(settings.RootElement.GetProperty("isEnabled").GetBoolean());
+        Assert.Equal("oneShot", node.TestSignalWaveType);
+        Assert.Equal(10.0, node.TestSignalFrequencyHertz);
+        Assert.Equal(16, node.TestSignalVectorLength);
+        Assert.True(node.TestSignalIsEnabled);
     }
 
     [Fact]
     public void PlacePaletteNode_TestSignalImgNodeInitializesImageDefaults()
     {
         var mainViewModel = new MainViewModel();
-        var testSignalImg = mainViewModel.FlowEditor.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalImgBlock.TypeId);
+        var testSignalImg = mainViewModel.FlowEditor.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalOutputBlock.TypeId);
 
         var node = mainViewModel.FlowEditor.PlacePaletteNode(testSignalImg, 260, 220);
+        node.TestSignalOutputFormat = "Image";
 
-        using var settings = JsonDocument.Parse(node.SettingsJson);
-        Assert.Equal("number", settings.RootElement.GetProperty("type").GetString());
-        Assert.Equal("mono", settings.RootElement.GetProperty("kind").GetString());
-        Assert.Equal(1.0, settings.RootElement.GetProperty("frequency").GetDouble());
-        Assert.Equal(100, settings.RootElement.GetProperty("width").GetInt32());
-        Assert.Equal(100, settings.RootElement.GetProperty("height").GetInt32());
+        Assert.Equal("number", node.TestSignalImageType);
+        Assert.Equal("mono", node.TestSignalImageMode);
+        Assert.Equal(1.0, node.TestSignalImageFrequencyHertz);
+        Assert.Equal(100, node.TestSignalImageWidth);
+        Assert.Equal(100, node.TestSignalImageHeight);
     }
 
     [Fact]
@@ -1313,9 +1388,10 @@ public sealed class FlowEditorViewModelTests
     public void TriggerNodeById_TogglesTestSignalVecSettingsAndDashboardLabel()
     {
         var mainViewModel = new MainViewModel();
-        var testSignalVecPaletteNode = mainViewModel.FlowEditor.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalVecBlock.TypeId);
+        var testSignalVecPaletteNode = mainViewModel.FlowEditor.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalOutputBlock.TypeId);
 
         var node = mainViewModel.FlowEditor.PlacePaletteNode(testSignalVecPaletteNode, 260, 220);
+        node.TestSignalOutputFormat = "Vector";
         var widget = Assert.Single(mainViewModel.Dashboard.Widgets);
         Assert.Equal("ON", widget.Content);
 
@@ -1963,9 +2039,10 @@ public sealed class FlowEditorViewModelTests
         mainViewModel.Dashboard.DashboardFramesPerSecond = 30;
         var viewModel = mainViewModel.FlowEditor;
 
-        var testSignalPaletteNode = viewModel.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalFSBlock.TypeId);
+        var testSignalPaletteNode = viewModel.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalOutputBlock.TypeId);
         var streamOutputPaletteNode = viewModel.Palette.FilteredNodes.Single(node => node.TypeId == TextOutputBlock.TypeId);
         var testSignalNode = viewModel.PlacePaletteNode(testSignalPaletteNode, 120, 120);
+        testSignalNode.TestSignalOutputFormat = "FS";
         testSignalNode.TestSignalFSSampleRateHertz = 1_000;
         var streamOutputNode = viewModel.PlacePaletteNode(streamOutputPaletteNode, 440, 120);
         streamOutputNode.ShowOnDashboard = true;

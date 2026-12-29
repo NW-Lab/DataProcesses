@@ -3,6 +3,7 @@ using DataProcesses.Desktop.Services;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
@@ -14,6 +15,41 @@ namespace DataProcesses.Desktop.Tests;
 public sealed class ProjectFileServiceTests : IDisposable
 {
     private readonly string projectDirectory = Path.Combine(Path.GetTempPath(), "DataProcesses.Tests", Guid.NewGuid().ToString("N"));
+
+    [Theory]
+    [InlineData(TestSignalOutputBlock.TypeId, "TS", PortDataSchema.TimeSeries1D)]
+    [InlineData(TestSignalOutputBlock.LegacyFixedRateTypeId, "FS", PortDataSchema.FixedRateTimeSeries1D)]
+    [InlineData(TestSignalOutputBlock.LegacyVectorTypeId, "Vector", PortDataSchema.NumericVector1D)]
+    [InlineData(TestSignalOutputBlock.LegacyImageTypeId, "Image", PortDataSchema.Image2D)]
+    public async Task LoadAsync_MigratesTestSignalFormats(string oldType, string format, PortDataSchema schema)
+    {
+        var service = new ProjectFileService();
+        var flow = new FlowDocument(Guid.NewGuid(), "Legacy",
+            [new NodeInstance("signal", oldType, 0, 0, "{\"frequency\":5}"),
+                new NodeInstance("sink", "sink", 100, 0, "{}")],
+            [new Connection("signal", "stream", "sink", "in", PortDataKind.FastStream,
+                    DataSchema: oldType == TestSignalOutputBlock.TypeId ? PortDataSchema.Unspecified : PortDataSchema.TimeSeries1D),
+                new Connection("signal", "payload-out", "sink", "control", PortDataKind.JsonMessage,
+                    DataSchema: PortDataSchema.JsonEnvelope)]);
+        await service.SaveAsync(projectDirectory, "Legacy", [flow], [], CancellationToken.None);
+        var migrated = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+        var node = migrated.Nodes[0];
+        Assert.Equal(TestSignalOutputBlock.TypeId, node.TypeId);
+        Assert.Equal(schema, TestSignalOutputSettings.GetFormat(node.SettingsJson));
+        using var settings = JsonDocument.Parse(node.SettingsJson);
+        Assert.Equal(5, settings.RootElement.GetProperty("frequency").GetInt32());
+        if (format != "TS")
+        {
+            Assert.Equal(format, settings.RootElement.GetProperty("outputFormat").GetString());
+        }
+        Assert.Equal(schema, migrated.Connections[0].DataSchema);
+        Assert.Equal(PortDataSchema.JsonEnvelope, migrated.Connections[1].DataSchema);
+        await service.SaveAsync(projectDirectory, "Legacy", [migrated], [], CancellationToken.None);
+        var reloaded = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+        Assert.Equal(schema, TestSignalOutputSettings.GetFormat(reloaded.Nodes[0].SettingsJson));
+        Assert.Equal(schema, reloaded.Connections[0].DataSchema);
+        Assert.Equal(PortDataSchema.JsonEnvelope, reloaded.Connections[1].DataSchema);
+    }
 
     [Theory]
     [InlineData(SerialInputBlock.TypeId, "stream", PortDataSchema.TimeSeries1D, "TS")]

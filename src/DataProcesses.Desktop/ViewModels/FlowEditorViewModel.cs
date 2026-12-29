@@ -31,6 +31,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalImg;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalVec;
+using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Desktop.ViewModels;
@@ -1025,6 +1026,11 @@ public sealed class FlowEditorViewModel : ViewModelBase
 
     private static PortDataSchema ResolveConnectionDataSchema(PortDefinition source, PortDefinition target, CanvasNodeViewModel sourceNode, CanvasNodeViewModel targetNode)
     {
+        if (sourceNode.IsUnifiedTestSignal && source.Id == TestSignalOutputBlock.StreamPortId)
+        {
+            return sourceNode.SelectedTestSignalOutputSchema;
+        }
+
         if (sourceNode.IsSerialInputNode)
         {
             return sourceNode.SelectedSerialInputSchema;
@@ -1068,6 +1074,14 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 ValidationIssues.Add(new ValidationIssueViewModel(new FlowValidationIssue(
                     FlowValidationSeverity.Error, FlowValidationIssueCode.IncompatiblePorts,
                     SerialInputStrings.FormatMismatch, source.Id, connection.Connection)));
+            }
+
+            if (source.IsUnifiedTestSignal && connection.SourcePort.Id == TestSignalOutputBlock.StreamPortId
+                && connection.Connection.DataSchema != source.SelectedTestSignalOutputSchema)
+            {
+                ValidationIssues.Add(new ValidationIssueViewModel(new FlowValidationIssue(
+                    FlowValidationSeverity.Error, FlowValidationIssueCode.IncompatiblePorts,
+                    TestSignalOutputStrings.FormatMismatch, source.Id, connection.Connection)));
             }
         }
     }
@@ -1725,6 +1739,16 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 UpdateChartOutputWidget(node);
             }
             MarkCurrentFlowDirty();
+        }
+        else if (e.PropertyName == nameof(CanvasNodeViewModel.SelectedTestSignalOutputSchema) && node.IsUnifiedTestSignal)
+        {
+            var updated = Connections.Select(item =>
+                item.Connection.SourceNodeId == node.Id && item.Connection.SourcePortId == TestSignalOutputBlock.StreamPortId
+                    ? item.Connection with { DataSchema = node.SelectedTestSignalOutputSchema }
+                    : item.Connection).ToArray();
+            RebuildConnections(updated);
+            SynchronizeDashboardWidgetForNode(node);
+            Validate();
         }
         else if (e.PropertyName == nameof(CanvasNodeViewModel.SelectedSerialInputSchema) && node.IsSerialInputNode)
         {

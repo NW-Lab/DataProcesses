@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Settings" xml:space="preserve"><value>TestSignal Output</value></data>
+  <data name="Format" xml:space="preserve"><value>出力形式</value></data>
+  <data name="FormatMismatch" xml:space="preserve"><value>TestSignal Outputの出力形式と接続先の形式が一致しません。</value></data>
+  <data name="HelpText" xml:space="preserve"><value>InspectorでTS・FS・Vector・Imageを選び、それぞれの設定を指定します。設定は形式ごとに保持されます。Signalから選択した型のデータを出力します。TSはPayloadで生成設定を変更できます。VectorとImageはPayloadの値を状態として通知しますが、生成にはInspectorの設定を使用します。FSはPayloadに対応しません。既存のTestSignal Flowは読込時に移行します。</value></data>
+</root>

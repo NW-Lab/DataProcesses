@@ -47,4 +47,8 @@
   <data name="ChartOutputAdditionalPort" xml:space="preserve"><value>Additional TS series. Connect one source per input.</value></data>
   <data name="SerialInputDescription" xml:space="preserve"><value>Reads serial CSV rows and emits time-series or vector data.</value></data>
   <data name="SerialInputDataPort" xml:space="preserve"><value>Inspector format TS: millis and 1–16 channels. Vector: millis,x,y,z. Outputs typed Fast Stream data.</value></data>
+  <data name="TestSignalOutputDescription" xml:space="preserve"><value>Generates a configurable test signal as TS, FS, Vector or Image.</value></data>
+  <data name="TestSignalOutputPayloadInput" xml:space="preserve"><value>TS: waveType, frequency, amplitude, samplePeriodMillis, isEnabled, payloadThrough. Vector additionally accepts length; Image accepts type, kind, frequency, width, height, isEnabled, payloadThrough. Vector and Image report these values as status but generate using Inspector settings. FS does not accept Payload.</value></data>
+  <data name="TestSignalOutputSignal" xml:space="preserve"><value>Emits TS, fixed-rate FS, Vector or Image according to Inspector selection.</value></data>
+  <data name="TestSignalOutputPayloadOutput" xml:space="preserve"><value>TS, Vector and Image emit status and optionally pass through Payload; FS emits no Payload.</value></data>
 </root>

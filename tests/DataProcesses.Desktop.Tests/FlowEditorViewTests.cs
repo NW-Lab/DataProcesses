@@ -17,6 +17,7 @@ using DataProcesses.Engine;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
@@ -35,6 +36,46 @@ public static class TestApplication
 
 public sealed class FlowEditorViewTests
 {
+    [Fact]
+    public async Task TestSignalOutputInspector_SelectsOutputFormat()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            var factory = new TestSignalOutputNodeFactory();
+            var editor = new FlowEditorViewModel([factory], new FlowRunner([factory]), new ProjectFileService());
+            editor.SelectedNode = editor.PlacePaletteNode(Assert.Single(editor.Palette.FilteredNodes), 0, 0);
+            var view = new FlowEditorView { DataContext = editor };
+            Dispatcher.UIThread.RunJobs();
+            var controls = view.GetLogicalDescendants().ToArray();
+            var formats = Assert.Single(controls.OfType<ComboBox>(),
+                control => ReferenceEquals(control.ItemsSource, editor.SelectedNode.TestSignalOutputFormats));
+            formats.SelectedItem = "Vector";
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(editor.SelectedNode.IsTestSignalVec);
+            Assert.Equal("oneShot", editor.SelectedNode.TestSignalWaveType);
+            editor.SelectedNode.TestSignalVectorLength = 12;
+            formats.SelectedItem = "FS";
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(editor.SelectedNode.IsTestSignalFSNode);
+            editor.SelectedNode.TestSignalFSSampleRateHertz = 2000;
+            formats.SelectedItem = "Image";
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(editor.SelectedNode.IsTestSignalImg);
+            editor.SelectedNode.TestSignalImageWidth = 120;
+            formats.SelectedItem = "Vector";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("oneShot", editor.SelectedNode.TestSignalWaveType);
+            Assert.Equal(12, editor.SelectedNode.TestSignalVectorLength);
+            formats.SelectedItem = "FS";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(2000, editor.SelectedNode.TestSignalFSSampleRateHertz);
+            formats.SelectedItem = "Image";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(120, editor.SelectedNode.TestSignalImageWidth);
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public async Task SerialInputInspector_SelectsOutputFormat()
     {

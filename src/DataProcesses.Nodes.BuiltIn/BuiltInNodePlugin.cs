@@ -42,6 +42,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalImg;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalVec;
+using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Trigger;
 using DataProcesses.Plugin.Abstractions;
 
@@ -64,10 +65,7 @@ public sealed class BuiltInNodePlugin : INodePlugin
         new AudioOutFSNodeFactory(),
             new MqttInNodeFactory(),
             new MqttOutNodeFactory(),
-        new TestSignalNodeFactory(),
-        new TestSignalFSNodeFactory(),
-        new TestSignalVecNodeFactory(),
-        new TestSignalImgNodeFactory(),
+        new TestSignalOutputNodeFactory(),
         new TriggerNodeFactory(),
         new FilterTSNodeFactory(),
         new FilterFSNodeFactory(),
@@ -108,6 +106,9 @@ public sealed class BuiltInNodePlugin : INodePlugin
             [StreamOutputVectorBlock.TypeId] = TextOutputBlock.TypeId,
             [StreamChartFSBlock.TypeId] = ChartOutputBlock.TypeId,
             [SerialInputBlock.LegacyVectorTypeId] = SerialInputBlock.TypeId,
+            [TestSignalOutputBlock.LegacyFixedRateTypeId] = TestSignalOutputBlock.TypeId,
+            [TestSignalOutputBlock.LegacyVectorTypeId] = TestSignalOutputBlock.TypeId,
+            [TestSignalOutputBlock.LegacyImageTypeId] = TestSignalOutputBlock.TypeId,
         };
 
     public string Id => "dataprocesses.built-in";

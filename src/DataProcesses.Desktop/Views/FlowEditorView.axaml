@@ -793,6 +793,13 @@
                                            Value="{Binding SelectedNode.CsvInputBaudRate}" />
                         </StackPanel>
                     </StackPanel>
+                    <TextBlock Grid.Row="12" Text="{x:Static resources:TestSignalOutputStrings.Settings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsUnifiedTestSignal}" />
+                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsUnifiedTestSignal}">
+                        <TextBlock Text="{x:Static resources:TestSignalOutputStrings.Format}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.TestSignalOutputFormats}"
+                                  SelectedItem="{Binding SelectedNode.TestSignalOutputFormat}"
+                                  AutomationProperties.Name="{x:Static resources:TestSignalOutputStrings.Format}" />
+                    </StackPanel>
                     <TextBlock Grid.Row="12" Text="{x:Static resources:SerialInputStrings.Settings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsSerialInputNode}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsSerialInputNode}">
                         <TextBlock Text="{x:Static resources:SerialInputStrings.Format}" FontWeight="SemiBold" />

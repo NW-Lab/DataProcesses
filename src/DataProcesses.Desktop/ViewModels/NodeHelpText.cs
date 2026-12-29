@@ -5,6 +5,7 @@ using System.Text;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeatmapOutput;
@@ -28,6 +29,7 @@ internal static class NodeHelpText
         var text = new StringBuilder();
         var description = definition.TypeId switch
         {
+            TestSignalOutputBlock.TypeId when IsUnifiedTestSignal(definition) => Get("TestSignalOutputDescription"),
             SerialInputBlock.TypeId when definition.Ports[0].SupportedDataSchemas is { Count: > 0 } => Get("SerialInputDescription"),
             ChartOutputBlock.TypeId when definition.Ports.Count == ChartOutputBlock.MaximumSeries => Get("ChartOutputDescription"),
             CameraInputImageBlock.TypeId => Get("CameraDescription"),
@@ -88,8 +90,22 @@ internal static class NodeHelpText
         }
     }
 
+    private static bool IsUnifiedTestSignal(NodeDefinition definition) =>
+        definition.Ports.Any(port => port.Id == TestSignalOutputBlock.StreamPortId && port.SupportedDataSchemas is { Count: > 0 });
+
     private static string GetPortDescription(NodeDefinition definition, PortDefinition port)
     {
+        if (definition.TypeId == TestSignalOutputBlock.TypeId && IsUnifiedTestSignal(definition))
+        {
+            return port.Id switch
+            {
+                TestSignalOutputBlock.PayloadInputPortId => Get("TestSignalOutputPayloadInput"),
+                TestSignalOutputBlock.StreamPortId => Get("TestSignalOutputSignal"),
+                TestSignalOutputBlock.PayloadOutputPortId => Get("TestSignalOutputPayloadOutput"),
+                _ => throw new InvalidOperationException($"Unknown TestSignal Output port '{port.Id}'."),
+            };
+        }
+
         if (definition.TypeId == SerialInputBlock.TypeId && port.SupportedDataSchemas is { Count: > 0 })
         {
             return Get("SerialInputDataPort");
