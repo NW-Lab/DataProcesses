@@ -17,6 +17,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.CsvInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputVector;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterFS;
@@ -47,6 +48,49 @@ namespace DataProcesses.Desktop.Tests;
 
 public sealed class FlowEditorViewModelTests
 {
+    [Fact]
+    public void SerialInput_InspectorFormatControlsConnections()
+    {
+        var editor = new MainViewModel().FlowEditor;
+        var serial = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == SerialInputBlock.TypeId), 0, 0);
+        var sink = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == HeatmapOutputBlock.TypeId), 200, 0);
+        serial.SerialInputFormat = "Vector";
+        editor.HandlePortConnection(serial.Outputs.Single(), sink.Inputs.Single(port => port.Id == HeatmapOutputBlock.InputPortId));
+        Assert.Equal(PortDataSchema.NumericVector1D, Assert.Single(editor.Connections).DataSchema);
+        Assert.Empty(editor.ValidationIssues);
+        serial.SerialInputFormat = "TS";
+        Assert.Equal(PortDataSchema.TimeSeries1D, Assert.Single(editor.Connections).DataSchema);
+        Assert.NotEmpty(editor.ValidationIssues);
+        Assert.True(serial.SerialInputIsTimeSeries);
+        serial.SerialInputFormat = "Vector";
+        Assert.Empty(editor.ValidationIssues);
+        Assert.False(serial.SerialInputIsTimeSeries);
+        Assert.Contains("\"outputFormat\":\"Vector\"", serial.SettingsJson, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("ja")]
+    public void SerialInput_HelpAppearsOnPaletteAndPlacedNode(string culture)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var factory = new SerialInputNodeFactory();
+            var palette = new PaletteNodeViewModel(factory);
+            var placed = new CanvasNodeViewModel(new NodeInstance("serial", SerialInputBlock.TypeId, 0, 0, "{}"), factory.Definition);
+            Assert.Equal(palette.InfoText, palette.ToolTipText);
+            Assert.Equal(palette.InfoText, placed.InfoText);
+            Assert.Contains("millis", palette.InfoText, StringComparison.Ordinal);
+            Assert.Contains("Vector", palette.InfoText, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     [Fact]
     public async Task ChartOutput_CsvSeriesCanBeSelectedFromInspectorAndDashboard()
     {

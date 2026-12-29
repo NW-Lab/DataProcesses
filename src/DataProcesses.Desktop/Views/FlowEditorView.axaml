@@ -793,30 +793,28 @@
                                            Value="{Binding SelectedNode.CsvInputBaudRate}" />
                         </StackPanel>
                     </StackPanel>
-                    <TextBlock Grid.Row="12" Text="Serial Input TS settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsSerialInputTSNode}" />
-                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsSerialInputTSNode}">
-                        <TextBlock Text="COM port" FontWeight="SemiBold" />
+                    <TextBlock Grid.Row="12" Text="{x:Static resources:SerialInputStrings.Settings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsSerialInputNode}" />
+                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsSerialInputNode}">
+                        <TextBlock Text="{x:Static resources:SerialInputStrings.Format}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.SerialInputFormats}"
+                                  SelectedItem="{Binding SelectedNode.SerialInputFormat}"
+                                  AutomationProperties.Name="{x:Static resources:SerialInputStrings.Format}" />
+                        <TextBlock Text="{x:Static resources:SerialInputStrings.Port}" FontWeight="SemiBold" />
                         <ComboBox ItemsSource="{Binding SelectedNode.SerialInputTSComPorts}"
-                                  SelectedItem="{Binding SelectedNode.SerialInputTSComPortName}" />
-                        <TextBlock Text="Baud rate" FontWeight="SemiBold" />
+                                  SelectedItem="{Binding SelectedNode.SerialInputTSComPortName}"
+                                  AutomationProperties.Name="{x:Static resources:SerialInputStrings.Port}" />
+                        <TextBlock Text="{x:Static resources:SerialInputStrings.BaudRate}" FontWeight="SemiBold" />
                         <NumericUpDown Minimum="1"
                                        Increment="9600"
-                                       Value="{Binding SelectedNode.SerialInputTSBaudRate}" />
-                        <TextBlock Text="Channel count" FontWeight="SemiBold" />
+                                       Value="{Binding SelectedNode.SerialInputTSBaudRate}"
+                                       AutomationProperties.Name="{x:Static resources:SerialInputStrings.BaudRate}" />
+                        <TextBlock Text="{x:Static resources:SerialInputStrings.ChannelCount}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.SerialInputIsTimeSeries}" />
                         <NumericUpDown Minimum="1"
                                        Maximum="16"
                                        Increment="1"
-                                       Value="{Binding SelectedNode.SerialInputTSChannelCount}" />
-                    </StackPanel>
-                    <TextBlock Grid.Row="12" Text="Serial Input Vector settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsSerialInputVectorNode}" />
-                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsSerialInputVectorNode}">
-                        <TextBlock Text="COM port" FontWeight="SemiBold" />
-                        <ComboBox ItemsSource="{Binding SelectedNode.SerialInputTSComPorts}"
-                                  SelectedItem="{Binding SelectedNode.SerialInputVectorComPortName}" />
-                        <TextBlock Text="Baud rate" FontWeight="SemiBold" />
-                        <NumericUpDown Minimum="1"
-                                       Increment="9600"
-                                       Value="{Binding SelectedNode.SerialInputVectorBaudRate}" />
+                                       Value="{Binding SelectedNode.SerialInputTSChannelCount}"
+                                       IsVisible="{Binding SelectedNode.SerialInputIsTimeSeries}"
+                                       AutomationProperties.Name="{x:Static resources:SerialInputStrings.ChannelCount}" />
                     </StackPanel>
                     <TextBlock Grid.Row="12" Text="BLE Input settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsBleInputNode}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsBleInputNode}">

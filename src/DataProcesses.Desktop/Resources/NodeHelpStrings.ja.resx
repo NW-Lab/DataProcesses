@@ -45,4 +45,6 @@
   <data name="ChartOutputDescription" xml:space="preserve"><value>最大16系列の数値時系列をDashboardのグラフに表示します。</value></data>
   <data name="ChartOutputFirstPort" xml:space="preserve"><value>最初のTS系列、または複数チャンネルの固定レートFSを入力します。TSとFSは混在できません。</value></data>
   <data name="ChartOutputAdditionalPort" xml:space="preserve"><value>追加のTS系列を入力します。各入力には1つの接続元を接続します。</value></data>
+  <data name="SerialInputDescription" xml:space="preserve"><value>シリアルCSV行を読み取り、時系列またはベクトルを出力します。</value></data>
+  <data name="SerialInputDataPort" xml:space="preserve"><value>InspectorでTS（millisと1～16チャンネル）またはVector（millis,x,y,z）を選択し、Fast Streamとして出力します。</value></data>
 </root>

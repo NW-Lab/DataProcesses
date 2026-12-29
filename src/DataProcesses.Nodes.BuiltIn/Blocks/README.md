@@ -75,8 +75,7 @@ Block-specific settings use this JSON shape:
 | Directory | Type ID | Current role |
 |---|---|---|
 | `CsvInput/` | `dataprocesses.input.csv` | CSV source that reads `millis,CH1...` records from file or COM input and emits per-channel Fast Stream outputs as `millis,value`. |
-| `SerialInputTS/` | `dataprocesses.input.serial-st` | Arduino USB serial source that reads `millis,data1,data2,...` rows and emits one multi-channel Fast Stream output. |
-| `SerialInputVector/` | `dataprocesses.input.serial-vector` | Arduino USB serial source that reads contemporaneous IMU `millis,x,y,z` rows and emits one numeric vector per row. |
+| `SerialInput/` | `dataprocesses.input.serial-st` | Unified serial CSV source with Inspector-selected TS or Vector output. |
 | `BleInput/` | `dataprocesses.input.ble` | Single BLE GATT source. The connected receiver selects TS, fixed-rate FS, or Numeric Vector output; the Block retains common device settings and the selected mode's format settings. |
 | `CameraInputImage/` | `dataprocesses.input.camera-image` | Camera/Movie source with JSON `mode`, `play`, `getCameraInfo`, `setCameraNo`, AutoGain/WB controls, status JSON, and RGB24 image output. |
 | `MovieInputImage/` | `dataprocesses.input.movie-image` | Standalone movie source that emits RGB24 `ImageFrame` values at a configured FPS while JSON `isPlay` is true; retained alongside the Camera/Movie source. |
@@ -112,6 +111,9 @@ Block-specific settings use this JSON shape:
 | `CsvOutput/` | `dataprocesses.output.csv` | Fast Stream CSV sink that writes configured spans and tagged channels. |
 
 `BleInputTS/`, `BleInputFS/`, and `BleInputVector/` contain the established typed runtime adapters reused internally by the unified `BleInput` node. Their retired type IDs are migrated when a saved project is loaded and are not registered as separate Node Library entries.
+
+`SerialInputTS/` and `SerialInputVector/` are typed adapters reused by Serial Input.
+The former Vector type ID and port are migrated on project load.
 
 The retired `StreamOutputFS` and `StreamOutputVector` type IDs migrate to
 `TextOutput`; its retained type ID was previously used by StreamOutputTS.

@@ -16,6 +16,7 @@ using DataProcesses.Desktop.Views;
 using DataProcesses.Engine;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
@@ -34,6 +35,28 @@ public static class TestApplication
 
 public sealed class FlowEditorViewTests
 {
+    [Fact]
+    public async Task SerialInputInspector_SelectsOutputFormat()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            var factory = new SerialInputNodeFactory();
+            var editor = new FlowEditorViewModel([factory], new FlowRunner([factory]), new ProjectFileService());
+            editor.SelectedNode = editor.PlacePaletteNode(Assert.Single(editor.Palette.FilteredNodes), 0, 0);
+            var view = new FlowEditorView { DataContext = editor };
+            Dispatcher.UIThread.RunJobs();
+            var controls = view.GetLogicalDescendants().ToArray();
+            Assert.Contains(controls.OfType<TextBlock>(), control => control.Text == SerialInputStrings.Settings);
+            var formats = Assert.Single(controls.OfType<ComboBox>(),
+                control => ReferenceEquals(control.ItemsSource, editor.SelectedNode.SerialInputFormats));
+            formats.SelectedItem = "Vector";
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("Vector", editor.SelectedNode.SerialInputFormat);
+            Assert.False(editor.SelectedNode.SerialInputIsTimeSeries);
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public async Task ChartInspector_ExposesLocalizedControls()
     {

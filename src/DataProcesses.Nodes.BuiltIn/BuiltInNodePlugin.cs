@@ -26,6 +26,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.CsvOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputVector;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartVector;
@@ -54,8 +55,7 @@ public sealed class BuiltInNodePlugin : INodePlugin
     private static readonly IReadOnlyCollection<INodeFactory> Factories =
     [
         new CsvInputNodeFactory(),
-        new SerialInputTSNodeFactory(),
-        new SerialInputVectorNodeFactory(),
+        new SerialInputNodeFactory(),
         new BleInputNodeFactory(),
         new CameraInputImageNodeFactory(),
         new MovieInputImageNodeFactory(),
@@ -107,6 +107,7 @@ public sealed class BuiltInNodePlugin : INodePlugin
             [StreamOutputFSBlock.TypeId] = TextOutputBlock.TypeId,
             [StreamOutputVectorBlock.TypeId] = TextOutputBlock.TypeId,
             [StreamChartFSBlock.TypeId] = ChartOutputBlock.TypeId,
+            [SerialInputBlock.LegacyVectorTypeId] = SerialInputBlock.TypeId,
         };
 
     public string Id => "dataprocesses.built-in";

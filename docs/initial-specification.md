@@ -129,7 +129,7 @@ BleInputFSはBLE GATT通知をFast Streamへ変換する入力Blockです。Insp
 
 | 略称 | スキーマ | 意味 | 代表例 |
 |---|---|---|---|
-| TS | `TimeSeries1D` | Time Series。送信元タイムスタンプまたは公称サンプル周期で時刻付けされる時系列。`SampleRateHertz`は任意。 | Arduino等の`millis,data`シリアル/BLE入力、Serial Input TS、FilterTS |
+| TS | `TimeSeries1D` | Time Series。送信元タイムスタンプまたは公称サンプル周期で時刻付けされる時系列。`SampleRateHertz`は任意。 | Arduino等の`millis,data`シリアル/BLE入力、Serial Input、FilterTS |
 | FS | `FixedRateTimeSeries1D` | Fast Speed Time Series。整数Hzの固定サンプルレートを持つ高速時系列。全フレームで`SampleRateHertz`必須。 | 44.1 kHz音声、Mic Input (FS)、FilterFS |
 
 Block名の接尾辞`TS`/`FS`は、主に扱う時系列スキーマを表します。

@@ -1,9 +1,11 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Nodes;
 
 using DataProcesses.Core;
 using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Desktop.Services;
@@ -110,7 +112,7 @@ public sealed class ProjectFileService
             var flowPath = Path.Combine(projectDirectory, flowReference.Path);
             var flow = await ReadJsonAsync<FlowDocument>(flowPath, cancellationToken).ConfigureAwait(false);
             var migratedBleFlow = MigrateLegacyBleInputs(flow);
-            var migratedChartFlow = MigrateLegacyCharts(migratedBleFlow);
+            var migratedChartFlow = MigrateLegacyCharts(MigrateLegacySerialInputs(migratedBleFlow));
             flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(migratedChartFlow, legacyTypeIdAliases));
         }
 
@@ -122,6 +124,43 @@ public sealed class ProjectFileService
         }
 
         return new LoadedProject(project, flows, dashboards, projectDirectory);
+    }
+
+    private static FlowDocument MigrateLegacySerialInputs(FlowDocument flow)
+    {
+        var oldIds = flow.Nodes.Where(node => node.TypeId == SerialInputBlock.LegacyVectorTypeId)
+            .Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
+        var serialSettings = flow.Nodes.Where(node => node.TypeId == SerialInputBlock.TypeId)
+            .GroupBy(node => node.Id, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First().SettingsJson, StringComparer.Ordinal);
+
+        return flow with
+        {
+            Nodes = flow.Nodes.Select(node =>
+            {
+                if (!oldIds.Contains(node.Id))
+                {
+                    return node;
+                }
+
+                var settings = (string.IsNullOrWhiteSpace(node.SettingsJson)
+                    ? new JsonObject() : JsonNode.Parse(node.SettingsJson) as JsonObject)
+                    ?? throw new InvalidOperationException("Legacy Serial Input settings must be a JSON object.");
+                settings["outputFormat"] = "Vector";
+                return node with { TypeId = SerialInputBlock.TypeId, SettingsJson = settings.ToJsonString() };
+            }).ToArray(),
+            Connections = flow.Connections.Select(connection => oldIds.Contains(connection.SourceNodeId)
+                && connection.SourcePortId == "vector"
+                    ? connection with
+                    {
+                        SourcePortId = SerialInputBlock.DataPortId,
+                        DataSchema = PortDataSchema.NumericVector1D,
+                    }
+                    : serialSettings.TryGetValue(connection.SourceNodeId, out var settings) && connection.SourcePortId == SerialInputBlock.DataPortId
+                        && connection.DataSchema == PortDataSchema.Unspecified
+                            ? connection with { DataSchema = SerialInputSettings.FromJson(settings).Format }
+                            : connection).ToArray(),
+        };
     }
 
     private static FlowDocument MigrateLegacyBleInputs(FlowDocument flow)

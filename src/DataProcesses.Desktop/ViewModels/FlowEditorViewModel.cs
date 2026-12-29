@@ -510,7 +510,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 targetPort.Node.Id,
                 targetPort.Id,
                 sourcePort.DataKind,
-                DataSchema: ResolveConnectionDataSchema(sourcePort.Definition, targetPort.Definition, targetPort.Node));
+                DataSchema: ResolveConnectionDataSchema(sourcePort.Definition, targetPort.Definition, sourcePort.Node, targetPort.Node));
             var connections = Connections.Select(static connectionViewModel => connectionViewModel.Connection).Append(connection).ToArray();
             RebuildConnections(connections);
             Validate();
@@ -1016,15 +1016,20 @@ public sealed class FlowEditorViewModel : ViewModelBase
             port.Node.Id,
             port.Id,
             source.DataKind,
-            DataSchema: ResolveConnectionDataSchema(source.Definition, port.Definition, port.Node));
+            DataSchema: ResolveConnectionDataSchema(source.Definition, port.Definition, source.Node, port.Node));
         var connections = Connections.Select(static connectionViewModel => connectionViewModel.Connection).Append(connection).ToArray();
         RebuildConnections(connections);
         Validate();
         MarkCurrentFlowDirty();
     }
 
-    private static PortDataSchema ResolveConnectionDataSchema(PortDefinition source, PortDefinition target, CanvasNodeViewModel targetNode)
+    private static PortDataSchema ResolveConnectionDataSchema(PortDefinition source, PortDefinition target, CanvasNodeViewModel sourceNode, CanvasNodeViewModel targetNode)
     {
+        if (sourceNode.IsSerialInputNode)
+        {
+            return sourceNode.SelectedSerialInputSchema;
+        }
+
         if (source.SupportedDataSchemas is { Count: > 0 } supportedSchemas)
         {
             if (target.SupportedDataSchemas is { Count: > 0 } && targetNode.IsChartOutputNode)
@@ -1053,6 +1058,17 @@ public sealed class FlowEditorViewModel : ViewModelBase
         foreach (var issue in result.Issues)
         {
             ValidationIssues.Add(new ValidationIssueViewModel(issue));
+        }
+
+        foreach (var connection in Connections)
+        {
+            var source = connection.SourceNode;
+            if (source.IsSerialInputNode && connection.Connection.DataSchema != source.SelectedSerialInputSchema)
+            {
+                ValidationIssues.Add(new ValidationIssueViewModel(new FlowValidationIssue(
+                    FlowValidationSeverity.Error, FlowValidationIssueCode.IncompatiblePorts,
+                    SerialInputStrings.FormatMismatch, source.Id, connection.Connection)));
+            }
         }
     }
 
@@ -1709,6 +1725,14 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 UpdateChartOutputWidget(node);
             }
             MarkCurrentFlowDirty();
+        }
+        else if (e.PropertyName == nameof(CanvasNodeViewModel.SelectedSerialInputSchema) && node.IsSerialInputNode)
+        {
+            var updated = Connections.Select(item => item.Connection.SourceNodeId == node.Id
+                ? item.Connection with { DataSchema = node.SelectedSerialInputSchema }
+                : item.Connection).ToArray();
+            RebuildConnections(updated);
+            Validate();
         }
         else if (e.PropertyName == nameof(CanvasNodeViewModel.SelectedChartInputSchema) && node.IsChartOutputNode)
         {

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Settings" xml:space="preserve"><value>Serial Input settings</value></data>
+  <data name="Format" xml:space="preserve"><value>Output format</value></data>
+  <data name="Port" xml:space="preserve"><value>Serial port</value></data>
+  <data name="BaudRate" xml:space="preserve"><value>Baud rate</value></data>
+  <data name="ChannelCount" xml:space="preserve"><value>TS channel count</value></data>
+  <data name="FormatMismatch" xml:space="preserve"><value>Serial Input output format does not match the connected schema.</value></data>
+  <data name="HelpText" xml:space="preserve"><value>Choose TS or Vector in the Inspector, and set the serial port and baud rate. TS expects millis followed by 1–16 numeric channels; Vector expects millis,x,y,z. The first millis value is anchored to the reception time. Rows must be finite and timestamps must not decrease. Connect only inputs compatible with the selected format. Existing Serial Input TS and Vector flows are migrated.</value></data>
+</root>

@@ -45,4 +45,6 @@
   <data name="ChartOutputDescription" xml:space="preserve"><value>Displays time-series or fixed-rate numeric data as a chart.</value></data>
   <data name="ChartOutputFirstPort" xml:space="preserve"><value>First TS series or one multi-channel fixed-rate FS frame. TS and FS inputs cannot be mixed.</value></data>
   <data name="ChartOutputAdditionalPort" xml:space="preserve"><value>Additional TS series. Connect one source per input.</value></data>
+  <data name="SerialInputDescription" xml:space="preserve"><value>Reads serial CSV rows and emits time-series or vector data.</value></data>
+  <data name="SerialInputDataPort" xml:space="preserve"><value>Inspector format TS: millis and 1–16 channels. Vector: millis,x,y,z. Outputs typed Fast Stream data.</value></data>
 </root>

@@ -2,6 +2,7 @@ using DataProcesses.Core;
 using DataProcesses.Desktop.Services;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
@@ -13,6 +14,28 @@ namespace DataProcesses.Desktop.Tests;
 public sealed class ProjectFileServiceTests : IDisposable
 {
     private readonly string projectDirectory = Path.Combine(Path.GetTempPath(), "DataProcesses.Tests", Guid.NewGuid().ToString("N"));
+
+    [Theory]
+    [InlineData(SerialInputBlock.TypeId, "stream", PortDataSchema.TimeSeries1D, "TS")]
+    [InlineData(SerialInputBlock.LegacyVectorTypeId, "vector", PortDataSchema.NumericVector1D, "Vector")]
+    public async Task LoadAsync_MigratesSerialInputFormats(string oldType, string oldPort, PortDataSchema expected, string format)
+    {
+        var service = new ProjectFileService();
+        var flow = new FlowDocument(Guid.NewGuid(), "Legacy",
+            [new NodeInstance("serial", oldType, 0, 0, "{\"comPortName\":\"COM42\",\"baudRate\":9600}"),
+                new NodeInstance("sink", "sink", 100, 0, "{}")],
+            [new Connection("serial", oldPort, "sink", "in", PortDataKind.FastStream)]);
+        await service.SaveAsync(projectDirectory, "Legacy", [flow], [], CancellationToken.None);
+        var migrated = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+        var node = migrated.Nodes[0];
+        var settings = SerialInputSettings.FromJson(node.SettingsJson);
+        Assert.Equal(SerialInputBlock.TypeId, node.TypeId);
+        Assert.Equal(format, settings.Format == PortDataSchema.TimeSeries1D ? "TS" : "Vector");
+        Assert.Equal("COM42", settings.Serial.ComPortName);
+        Assert.Equal(9600, settings.Serial.BaudRate);
+        Assert.Equal(SerialInputBlock.DataPortId, Assert.Single(migrated.Connections).SourcePortId);
+        Assert.Equal(expected, migrated.Connections[0].DataSchema);
+    }
 
     [Fact]
     public async Task LoadAsync_MigratesFixedRateChartPortAndPreservesSettings()

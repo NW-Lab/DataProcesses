@@ -10,6 +10,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.CsvOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputVector;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
@@ -60,8 +61,7 @@ public sealed class BuiltInNodePluginTests
             new[]
             {
                 CsvInputBlock.TypeId,
-                SerialInputTSBlock.TypeId,
-                SerialInputVectorBlock.TypeId,
+                SerialInputBlock.TypeId,
                 BleInputBlock.TypeId,
                 CameraInputImageBlock.TypeId,
                 MovieInputImageBlock.TypeId,
@@ -127,8 +127,7 @@ public sealed class BuiltInNodePluginTests
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[TestSignalBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[TestSignalFSBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[CsvInputBlock.TypeId]);
-        Assert.Equal(NodeType.Input, nodeTypesByTypeId[SerialInputTSBlock.TypeId]);
-        Assert.Equal(NodeType.Input, nodeTypesByTypeId[SerialInputVectorBlock.TypeId]);
+        Assert.Equal(NodeType.Input, nodeTypesByTypeId[SerialInputBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[BleInputBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[CameraInputImageBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[MovieInputImageBlock.TypeId]);

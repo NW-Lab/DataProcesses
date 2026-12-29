@@ -29,6 +29,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputVector;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalVec;
@@ -259,6 +260,29 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     public bool IsSerialInputTSNode => string.Equals(TypeId, SerialInputTSTypeId, StringComparison.Ordinal);
 
     public bool IsSerialInputVectorNode => string.Equals(TypeId, SerialInputVectorTypeId, StringComparison.Ordinal);
+
+    public bool IsSerialInputNode => string.Equals(TypeId, SerialInputBlock.TypeId, StringComparison.Ordinal);
+
+    public IReadOnlyList<string> SerialInputFormats { get; } = ["TS", "Vector"];
+
+    public string SerialInputFormat
+    {
+        get => ReadSettingsString("outputFormat", "TS");
+        set
+        {
+            if (value is ("TS" or "Vector") && value != SerialInputFormat)
+            {
+                UpdateSettingsString("outputFormat", value);
+                OnPropertyChanged(nameof(SelectedSerialInputSchema));
+                OnPropertyChanged(nameof(SerialInputIsTimeSeries));
+            }
+        }
+    }
+
+    public bool SerialInputIsTimeSeries => SerialInputFormat == "TS";
+
+    public PortDataSchema SelectedSerialInputSchema => SerialInputIsTimeSeries
+        ? PortDataSchema.TimeSeries1D : PortDataSchema.NumericVector1D;
 
     public bool IsBleInputNode => string.Equals(TypeId, BleInputTypeId, StringComparison.Ordinal);
 
@@ -1694,6 +1718,8 @@ public sealed class CanvasNodeViewModel : ViewModelBase
                 OnPropertyChanged(nameof(SerialInputTSComPorts));
                 OnPropertyChanged(nameof(SerialInputTSBaudRate));
                 OnPropertyChanged(nameof(SerialInputTSChannelCount));
+                OnPropertyChanged(nameof(SerialInputFormat));
+                OnPropertyChanged(nameof(SerialInputIsTimeSeries));
                 OnPropertyChanged(nameof(SerialInputVectorComPortName));
                 OnPropertyChanged(nameof(SerialInputVectorBaudRate));
                 OnPropertyChanged(nameof(BleInputDeviceId));

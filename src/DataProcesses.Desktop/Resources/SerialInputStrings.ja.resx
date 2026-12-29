@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="Settings" xml:space="preserve"><value>Serial Input設定</value></data>
+  <data name="Format" xml:space="preserve"><value>出力形式</value></data>
+  <data name="Port" xml:space="preserve"><value>シリアルポート</value></data>
+  <data name="BaudRate" xml:space="preserve"><value>ボーレート</value></data>
+  <data name="ChannelCount" xml:space="preserve"><value>TSチャンネル数</value></data>
+  <data name="FormatMismatch" xml:space="preserve"><value>Serial Inputの出力形式と接続先の形式が一致しません。</value></data>
+  <data name="HelpText" xml:space="preserve"><value>InspectorでTSまたはVector、シリアルポート、ボーレートを設定します。TSはmillisと1～16個の数値チャンネル、Vectorはmillis,x,y,zを受信します。最初のmillisを受信時刻に対応付けます。数値は有限で、時刻は逆戻りできません。選択した形式に対応する入力に接続してください。既存のSerial Input TSとVectorのFlowは移行されます。</value></data>
+</root>

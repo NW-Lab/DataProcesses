@@ -4,6 +4,7 @@ using System.Text;
 
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeatmapOutput;
@@ -27,6 +28,7 @@ internal static class NodeHelpText
         var text = new StringBuilder();
         var description = definition.TypeId switch
         {
+            SerialInputBlock.TypeId when definition.Ports[0].SupportedDataSchemas is { Count: > 0 } => Get("SerialInputDescription"),
             ChartOutputBlock.TypeId when definition.Ports.Count == ChartOutputBlock.MaximumSeries => Get("ChartOutputDescription"),
             CameraInputImageBlock.TypeId => Get("CameraDescription"),
             ImageOutputBlock.TypeId => Get("ImageOutputDescription"),
@@ -88,6 +90,11 @@ internal static class NodeHelpText
 
     private static string GetPortDescription(NodeDefinition definition, PortDefinition port)
     {
+        if (definition.TypeId == SerialInputBlock.TypeId && port.SupportedDataSchemas is { Count: > 0 })
+        {
+            return Get("SerialInputDataPort");
+        }
+
         if (definition.TypeId == ChartOutputBlock.TypeId && definition.Ports.Count == ChartOutputBlock.MaximumSeries)
         {
             return Get(port.Id == ChartOutputBlock.GetInputPortId(1) ? "ChartOutputFirstPort" : "ChartOutputAdditionalPort");
