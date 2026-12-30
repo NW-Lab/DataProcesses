@@ -26,7 +26,7 @@ public sealed record MqttOutSettings
         using var document = JsonDocument.Parse(settingsJson);
         if (document.RootElement.ValueKind != JsonValueKind.Object)
         {
-            throw new ArgumentException("MQTT_Out settings must be a JSON object.", nameof(settingsJson));
+            throw new ArgumentException("MqttOut settings must be a JSON object.", nameof(settingsJson));
         }
 
         var settings = JsonSerializer.Deserialize<MqttOutSettings>(

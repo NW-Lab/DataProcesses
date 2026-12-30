@@ -66,6 +66,12 @@ public partial class FlowEditorView : UserControl
             return;
         }
 
+        if (!paletteNode.IsAvailable)
+        {
+            viewModel.SelectPaletteNodeCommand.Execute(paletteNode);
+            return;
+        }
+
         var properties = e.GetCurrentPoint(sender as Control).Properties;
         if (!properties.IsLeftButtonPressed)
         {

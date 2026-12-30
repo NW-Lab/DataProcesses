@@ -19,6 +19,9 @@ public sealed class MqttInBlockTests
         var output = Assert.Single(MqttInBlock.Definition.Ports);
 
         Assert.Equal("dataprocesses.input.mqtt-in", MqttInBlock.TypeId);
+        Assert.Equal("MqttIn", MqttInBlock.Definition.DisplayName);
+        Assert.Equal("MqttIn", MqttInBlock.Definition.Title);
+        Assert.False(string.IsNullOrWhiteSpace(output.Description));
         Assert.Equal(MqttInBlock.OutputPortId, output.Id);
         Assert.Equal(PortDirection.Output, output.Direction);
         Assert.Equal(PortDataKind.JsonMessage, output.DataKind);

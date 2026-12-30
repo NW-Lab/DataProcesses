@@ -116,16 +116,19 @@ public sealed class BleInputTSBlockTests
 
     private sealed class IdleNotificationSource : IAsyncEnumerable<ReadOnlyMemory<byte>>, IAsyncEnumerator<ReadOnlyMemory<byte>>
     {
+        private CancellationToken cancellationToken;
         public ReadOnlyMemory<byte> Current => ReadOnlyMemory<byte>.Empty;
 
         public IAsyncEnumerator<ReadOnlyMemory<byte>> GetAsyncEnumerator(CancellationToken cancellationToken = default)
         {
+            this.cancellationToken = cancellationToken;
             return this;
         }
 
-        public ValueTask<bool> MoveNextAsync()
+        public async ValueTask<bool> MoveNextAsync()
         {
-            return new ValueTask<bool>(Task.Delay(Timeout.InfiniteTimeSpan).ContinueWith(static _ => false, TaskScheduler.Default));
+            await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            return false;
         }
 
         public ValueTask DisposeAsync()

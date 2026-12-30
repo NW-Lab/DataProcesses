@@ -10,6 +10,8 @@ using CommunityToolkit.Mvvm.Input;
 
 using DataProcesses.Core;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleNotify;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
@@ -32,9 +34,11 @@ using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
+using DataProcesses.Nodes.BuiltIn.Blocks.MqttBroker;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalVec;
@@ -340,6 +344,40 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
     public bool IsSerialInputNode => string.Equals(TypeId, SerialInputBlock.TypeId, StringComparison.Ordinal);
 
+    public bool IsSerialOutNode => TypeId == SerialOutBlock.TypeId;
+    public bool IsBleOutNode => TypeId == BleOutBlock.TypeId;
+    public bool IsLineOutputNode => IsSerialOutNode || IsBleOutNode;
+    public bool IsBleDeviceNode => IsBleInputNode || IsBleOutNode;
+
+    public IReadOnlyList<string> SerialOutInputSchemas { get; } = ["TS", "FS", "Vector", "Matrix"];
+
+    public string SerialOutInputSchema
+    {
+        get => ReadSettingsString("inputSchema", "TS");
+        set
+        {
+            if (value is "TS" or "FS" or "Vector" or "Matrix" && value != SerialOutInputSchema)
+            {
+                UpdateSettingsString("inputSchema", value);
+                OnPropertyChanged(nameof(SelectedSerialOutSchema));
+            }
+        }
+    }
+
+    public PortDataSchema SelectedSerialOutSchema => SerialOutInputSchema switch
+    {
+        "FS" => PortDataSchema.FixedRateTimeSeries1D,
+        "Vector" => PortDataSchema.NumericVector1D,
+        "Matrix" => PortDataSchema.NumericMatrix2D,
+        _ => PortDataSchema.TimeSeries1D,
+    };
+
+    public bool SerialOutIncludeTime
+    {
+        get => ReadSettingsString("timeMode", "relative") == "relative";
+        set => UpdateSettingsString("timeMode", value ? "relative" : "none");
+    }
+
     public bool IsImage2BreathNode => TypeId == Image2BreathBlock.TypeId;
     public bool IsWave2HeartRateNode => TypeId == HeartRateTSBlock.TypeId;
     public bool IsImage2HeartRateNode => TypeId == HeartRateImageBlock.TypeId;
@@ -503,7 +541,17 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     public PortDataSchema SelectedSerialInputSchema => SerialInputIsTimeSeries
         ? PortDataSchema.TimeSeries1D : PortDataSchema.NumericVector1D;
 
-    public bool IsBleInputNode => string.Equals(TypeId, BleInputTypeId, StringComparison.Ordinal);
+    public bool IsBleNotifyNode => TypeId == BleNotifyBlock.TypeId;
+
+    public bool IsBleInputNode => TypeId == BleInputTypeId || IsBleNotifyNode;
+
+    public string BleInputSettingsTitle => IsBleNotifyNode ? BleInputFSStrings.NotifySettings : BleInputFSStrings.Settings;
+
+    public bool BleNotifyStartOnFlowStart
+    {
+        get => ReadSettingsBoolean("startOnFlowStart", true);
+        set => UpdateSettingsBoolean("startOnFlowStart", value);
+    }
 
     public bool IsBleInputTSNode => IsBleInputNode && bleInputOutputSchema == PortDataSchema.TimeSeries1D;
 
@@ -783,6 +831,20 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     public bool IsMqttInNode => string.Equals(TypeId, MqttInBlock.TypeId, StringComparison.Ordinal);
 
     public bool IsMqttOutNode => string.Equals(TypeId, MqttOutBlock.TypeId, StringComparison.Ordinal);
+
+    public bool IsMqttBrokerNode => TypeId == MqttBrokerBlock.TypeId;
+
+    public int MqttBrokerPort
+    {
+        get => Math.Clamp((int)ReadSettingsDouble("port", 1883), 1, 65535);
+        set => UpdateSettingsInt("port", value, 1, 65535);
+    }
+
+    public bool MqttBrokerLocalOnly
+    {
+        get => ReadSettingsBoolean("localOnly", false);
+        set => UpdateSettingsBoolean("localOnly", value);
+    }
 
     public bool IsMovingAverageNode => string.Equals(TypeId, MovingAverageBlock.TypeId, StringComparison.Ordinal);
 
@@ -1558,6 +1620,13 @@ public sealed class CanvasNodeViewModel : ViewModelBase
             string.IsNullOrWhiteSpace(value) ? BleInputSettings.Default.NotifyCharacteristicUuid : value.Trim());
     }
 
+    public string BleOutWriteCharacteristicUuid
+    {
+        get => ReadSettingsString("writeCharacteristicUuid", BleOutSettings.Default.WriteCharacteristicUuid);
+        set => UpdateSettingsString("writeCharacteristicUuid",
+            string.IsNullOrWhiteSpace(value) ? BleOutSettings.Default.WriteCharacteristicUuid : value.Trim());
+    }
+
     public double BleInputChannelCount
     {
         get => ReadSettingsDouble("channelCount", BleInputSettings.Default.ChannelCount);
@@ -1972,13 +2041,17 @@ public sealed class CanvasNodeViewModel : ViewModelBase
                 OnPropertyChanged(nameof(SerialInputIsTimeSeries));
                 OnPropertyChanged(nameof(SerialInputVectorComPortName));
                 OnPropertyChanged(nameof(SerialInputVectorBaudRate));
+                OnPropertyChanged(nameof(SerialOutInputSchema));
+                OnPropertyChanged(nameof(SerialOutIncludeTime));
                 OnPropertyChanged(nameof(BleInputDeviceId));
+                OnPropertyChanged(nameof(BleNotifyStartOnFlowStart));
                 OnPropertyChanged(nameof(BleInputDeviceName));
                 OnPropertyChanged(nameof(BleInputDeviceChoices));
                 OnPropertyChanged(nameof(BleInputSelectedDevice));
                 OnPropertyChanged(nameof(BleInputAutoConnect));
                 OnPropertyChanged(nameof(BleInputServiceUuid));
                 OnPropertyChanged(nameof(BleInputNotifyCharacteristicUuid));
+                OnPropertyChanged(nameof(BleOutWriteCharacteristicUuid));
                 OnPropertyChanged(nameof(BleInputChannelCount));
                 OnPropertyChanged(nameof(BleInputTimeoutMilliseconds));
                 OnPropertyChanged(nameof(BleInputFormat));
@@ -2308,20 +2381,27 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
     private void ResetBleInputNordicUuids()
     {
-        if (!IsBleInputNode)
+        if (!IsBleDeviceNode)
         {
             return;
         }
 
         var settings = ReadSettingsObject();
         settings["serviceUuid"] = BleInputTSSettings.NordicUartServiceUuid;
-        settings["notifyCharacteristicUuid"] = BleInputTSSettings.NordicUartTxCharacteristicUuid;
+        if (IsBleOutNode)
+        {
+            settings["writeCharacteristicUuid"] = BleOutSettings.NordicUartRxCharacteristicUuid;
+        }
+        else
+        {
+            settings["notifyCharacteristicUuid"] = BleInputTSSettings.NordicUartTxCharacteristicUuid;
+        }
         SettingsJson = settings.ToJsonString();
     }
 
     private async Task RefreshBleInputDevicesAsync()
     {
-        if (!IsBleInputNode)
+        if (!IsBleDeviceNode)
         {
             return;
         }
@@ -2391,6 +2471,8 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
     private void NotifyMqttInspectorSettingsChanged()
     {
+        OnPropertyChanged(nameof(MqttBrokerPort));
+        OnPropertyChanged(nameof(MqttBrokerLocalOnly));
         OnPropertyChanged(nameof(MqttInBrokerHost));
         OnPropertyChanged(nameof(MqttInPort));
         OnPropertyChanged(nameof(MqttInClientId));

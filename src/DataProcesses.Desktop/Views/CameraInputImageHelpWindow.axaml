@@ -41,6 +41,18 @@
                            FontSize="16" />
                 <TextBlock Text="{x:Static resources:CameraInputImageStrings.HelpOpenCvText}"
                            TextWrapping="Wrap" />
+                <TextBlock Text="BleIn" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:SourceNodeStrings.BleInHelp}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resources:BleInputFSStrings.NotifySettings}" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:BleInputFSStrings.NotifyHelp}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resources:BleInputFSStrings.OutSettings}" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:BleInputFSStrings.OutHelp}" TextWrapping="Wrap" />
+                <TextBlock Text="MqttIn" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:SourceNodeStrings.MqttInHelp}" TextWrapping="Wrap" />
+                <TextBlock Text="MqttOut" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:SourceNodeStrings.MqttOutHelp}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resources:SourceNodeStrings.MqttBrokerSettings}" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:SourceNodeStrings.MqttBrokerHelp}" TextWrapping="Wrap" />
                 <TextBlock Text="Mic2Wave" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:SourceNodeStrings.Mic2WaveHelp}" TextWrapping="Wrap" />
                 <TextBlock Text="MovieFile2Image" FontWeight="SemiBold" FontSize="16" />
@@ -59,6 +71,8 @@
                            TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:SerialInputStrings.Settings}" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:SerialInputStrings.HelpText}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resources:SerialInputStrings.OutputSettings}" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:SerialInputStrings.OutputHelp}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:TestSignalOutputStrings.Settings}" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:TestSignalOutputStrings.HelpText}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:Image2BreathStrings.Settings}" FontWeight="SemiBold" FontSize="16" />

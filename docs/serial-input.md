@@ -1,7 +1,8 @@
-# Serial Input
+# SerialIn
 
-Serial InputはシリアルポートからCSV形式の行を読み、Fast Streamとして出力します。
+SerialInはシリアルポートからCSV形式の行を読み、Fast Streamとして出力します。
 Inspectorでポート名、ボーレート、出力形式を選択してください。
+同じポートとボーレートのSerialIn／[SerialOut](serial-output.md)は接続を共有します。複数SerialInには各受信行が配信されます。ボーレートが一致しない場合はエラーになります。
 
 | 形式 | 入力例 | 出力 |
 |---|---|---|
@@ -13,4 +14,5 @@ Inspectorでポート名、ボーレート、出力形式を選択してくだ�
 空行は無視し、不正な行はエラーとして通知します。
 
 既存のSerial Input TSは設定と接続を保持し、Serial Input Vectorは読込時に
-Vector形式のSerial Inputに移行します。保存すると移行後の形式になります。
+Vector形式のSerialInに移行します。保存すると移行後の形式になります。
+旧標準名 `Serial Input` は `SerialIn` に移行し、カスタム名は維持します。

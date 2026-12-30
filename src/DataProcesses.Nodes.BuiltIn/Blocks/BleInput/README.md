@@ -1,4 +1,4 @@
-# BLE Input Block
+# BleIn Block
 
 Reads BLE GATT notifications and emits typed Fast Stream data. The connected receiver selects timestamped time series (TS), fixed-rate time series (FS), or Numeric Vector output.
 
@@ -6,11 +6,11 @@ Reads BLE GATT notifications and emits typed Fast Stream data. The connected rec
 
 | Field | Value |
 |---|---|
-| Title | `BLE Input` |
+| Title | `BleIn` |
 | Subtitle | `BLE GATT` |
 | Icon | Reuses the existing BLE input icon. |
 
-BLE Input is not shown on the Dashboard by default. Choose a compatible receiver to select the output schema.
+BleIn is not shown on the Dashboard by default. Choose a compatible receiver to select the output schema.
 
 ## Ports
 
@@ -51,3 +51,7 @@ Each run resets parser and timing state. Stopping or cancellation unsubscribes f
 ## Compatibility
 
 The previous `dataprocesses.input.ble-st`, `dataprocesses.input.ble-fs`, and `dataprocesses.input.ble-vector` IDs are migrated to `dataprocesses.input.ble` when loading a saved project. The migration maps the old output port to `data` and preserves the corresponding schema on each connection. Existing settings keys are retained.
+
+The default name `BLE Input` is migrated to `BleIn`; custom names, settings, and connections are preserved.
+
+See the [BleIn user guide](../../../../docs/ble-in.md) for setup and usage.

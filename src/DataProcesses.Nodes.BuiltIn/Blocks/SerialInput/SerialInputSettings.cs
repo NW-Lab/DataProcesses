@@ -26,8 +26,8 @@ public sealed record SerialInputSettings(SerialInputTSSettings Serial, PortDataS
             {
                 "TS" => PortDataSchema.TimeSeries1D,
                 "Vector" => PortDataSchema.NumericVector1D,
-                _ => throw new ArgumentException("Serial Input outputFormat must be TS or Vector.", nameof(json)),
-            } : throw new ArgumentException("Serial Input outputFormat must be a string.", nameof(json));
+                _ => throw new ArgumentException("SerialIn outputFormat must be TS or Vector.", nameof(json)),
+            } : throw new ArgumentException("SerialIn outputFormat must be a string.", nameof(json));
         }
 
         return new(serial, format);

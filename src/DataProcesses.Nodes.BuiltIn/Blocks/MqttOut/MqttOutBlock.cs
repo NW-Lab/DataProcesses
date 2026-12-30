@@ -10,7 +10,7 @@ public static class MqttOutBlock
 
     public static readonly NodeDefinition Definition = new(
         TypeId: TypeId,
-        DisplayName: "MQTT_Out",
+        DisplayName: "MqttOut",
         Category: "Output",
         Version: "0.1.0",
         Ports:
@@ -20,10 +20,12 @@ public static class MqttOutBlock
                 "JSON Message",
                 PortDirection.Input,
                 PortDataKind.JsonMessage,
-                DataSchema: PortDataSchema.JsonEnvelope),
+                DataSchema: PortDataSchema.JsonEnvelope,
+                Description: "JSON Message whose payload is published with the configured or message topic."),
         ],
         NodeType: NodeType.Output,
-        Title: "MQTT_Out",
+        Title: "MqttOut",
         Subtitle: "MQTT JSON output",
-        IconPath: IconPath);
+        IconPath: IconPath,
+        Description: "Publishes JSON Message payloads to an MQTT broker.");
 }

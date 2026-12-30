@@ -1,6 +1,8 @@
 ﻿using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleNotify;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
@@ -11,10 +13,12 @@ using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
+using DataProcesses.Nodes.BuiltIn.Blocks.MqttBroker;
 using DataProcesses.Nodes.BuiltIn.Blocks.FastFourierTransform;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
@@ -66,7 +70,10 @@ public sealed class BuiltInNodePluginTests
             {
                 CsvInputBlock.TypeId,
                 SerialInputBlock.TypeId,
+                SerialOutBlock.TypeId,
                 BleInputBlock.TypeId,
+                BleNotifyBlock.TypeId,
+                BleOutBlock.TypeId,
                 CameraInputImageBlock.TypeId,
                 MovieInputImageBlock.TypeId,
                 UVCameraInputImageBlock.TypeId,
@@ -74,6 +81,7 @@ public sealed class BuiltInNodePluginTests
                 AudioOutFSBlock.TypeId,
                 MqttInBlock.TypeId,
                 MqttOutBlock.TypeId,
+                MqttBrokerBlock.TypeId,
                 TestSignalOutputBlock.TypeId,
                 TriggerBlock.TypeId,
                 WaveFrequencyFilterBlock.TypeId,
@@ -127,6 +135,7 @@ public sealed class BuiltInNodePluginTests
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[CsvInputBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[SerialInputBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[BleInputBlock.TypeId]);
+        Assert.Equal(NodeType.Output, nodeTypesByTypeId[BleOutBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[CameraInputImageBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[MovieInputImageBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[UVCameraInputImageBlock.TypeId]);

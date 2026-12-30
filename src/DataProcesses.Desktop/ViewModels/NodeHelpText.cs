@@ -3,8 +3,15 @@ using System.Resources;
 using System.Text;
 
 using DataProcesses.Desktop.Resources;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleNotify;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleOut;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
+using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
+using DataProcesses.Nodes.BuiltIn.Blocks.MqttBroker;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.UVCameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
@@ -55,9 +62,16 @@ internal static class NodeHelpText
             WaveFrequencyFilterBlock.TypeId when definition.Ports[0].SupportedDataSchemas is { Count: > 0 } => WaveFilterStrings.FrequencyHelp,
             WaveMovingAverageBlock.TypeId when definition.Ports[0].SupportedDataSchemas is { Count: > 0 } => WaveFilterStrings.AverageHelp,
             SerialInputBlock.TypeId when definition.Ports[0].SupportedDataSchemas is { Count: > 0 } => Get("SerialInputDescription"),
+            BleInputBlock.TypeId => Get("BleInDescription"),
+            BleNotifyBlock.TypeId => Get("BleNotifyDescription"),
+            BleOutBlock.TypeId => Get("BleOutDescription"),
+            SerialOutBlock.TypeId => Get("SerialOutDescription"),
             ChartOutputBlock.TypeId when definition.Ports.Count == ChartOutputBlock.MaximumSeries => Get("ChartOutputDescription"),
             CameraInputImageBlock.TypeId => Get("CameraDescription"),
             MicInputFSBlock.TypeId => Get("Mic2WaveDescription"),
+            MqttInBlock.TypeId => Get("MqttInDescription"),
+            MqttOutBlock.TypeId => Get("MqttOutDescription"),
+            MqttBrokerBlock.TypeId => Get("MqttBrokerDescription"),
             MovieInputImageBlock.TypeId => Get("MovieFile2ImageDescription"),
             UVCameraInputImageBlock.TypeId => Get("UVCamera2ImageDescription"),
             ImageOutputBlock.TypeId => Get("ImageOutputDescription"),
@@ -124,6 +138,21 @@ internal static class NodeHelpText
 
     private static string GetPortDescription(NodeDefinition definition, PortDefinition port)
     {
+        if (definition.TypeId == MqttBrokerBlock.TypeId && port.Id == MqttBrokerBlock.OutputPortId)
+        {
+            return Get("MqttBrokerOutput");
+        }
+
+        if (definition.TypeId == MqttInBlock.TypeId && port.Id == MqttInBlock.OutputPortId)
+        {
+            return Get("MqttInOutput");
+        }
+
+        if (definition.TypeId == MqttOutBlock.TypeId && port.Id == MqttOutBlock.InputPortId)
+        {
+            return Get("MqttOutInput");
+        }
+
         if (definition.TypeId == MicInputFSBlock.TypeId && port.Id == MicInputFSBlock.StreamOutputPortId)
         {
             return Get("Mic2WaveOutput");
@@ -245,6 +274,21 @@ internal static class NodeHelpText
         if (definition.TypeId == SerialInputBlock.TypeId && port.SupportedDataSchemas is { Count: > 0 })
         {
             return Get("SerialInputDataPort");
+        }
+
+        if (definition.TypeId == BleInputBlock.TypeId && port.Id == BleInputBlock.DataPortId)
+        {
+            return Get("BleInDataPort");
+        }
+
+        if (definition.TypeId == BleNotifyBlock.TypeId)
+        {
+            return Get(port.Id == BleNotifyBlock.ControlPortId ? "BleNotifyControlPort" : "BleInDataPort");
+        }
+
+        if (definition.TypeId is SerialOutBlock.TypeId or BleOutBlock.TypeId)
+        {
+            return Get(port.Id == SerialOutBlock.DataPortId ? "SerialOutDataPort" : "SerialOutMessagePort");
         }
 
         if (definition.TypeId == ChartOutputBlock.TypeId && definition.Ports.Count == ChartOutputBlock.MaximumSeries)

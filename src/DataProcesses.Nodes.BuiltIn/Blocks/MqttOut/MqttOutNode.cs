@@ -55,7 +55,7 @@ public sealed class MqttOutNode : INode
 
         if (packet is not JsonMessage message)
         {
-            throw new ArgumentException("MQTT_Out accepts JSON Message packets only.", nameof(packet));
+            throw new ArgumentException("MqttOut accepts JSON Message packets only.", nameof(packet));
         }
 
         var topic = string.IsNullOrWhiteSpace(settings.Topic) ? message.Topic : settings.Topic;

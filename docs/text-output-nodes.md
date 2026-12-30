@@ -11,7 +11,7 @@ UTF-8テキストファイルに保存します。いずれもTS、固定レー�
 | Data | 入力 | `TimeSeries1D`、`FixedRateTimeSeries1D`、`NumericVector1D` |
 | Payload | 入力、任意 | 開始・停止と設定用のJSON Message |
 
-形式が固定された接続元では形式が自動決定されます。BLE Inputなど接続元も複数形式に
+形式が固定された接続元では形式が自動決定されます。BleInなど接続元も複数形式に
 対応する場合は、TextOutput側のInspectorでTS・FS・Vectorを選択してください。
 接続元の柔軟な出力を複数箇所に接続する場合、同じ形式を選択する必要があります。
 

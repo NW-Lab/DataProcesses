@@ -8,6 +8,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
+using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.UVCameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
@@ -151,7 +153,15 @@ public sealed class ProjectFileService
                                                     : node.TypeId == UVCameraInputImageBlock.TypeId && node.Name == "UVCameraInputImage"
                                                         ? node with { Name = "UVCamera2Image" }
                                                         : node.TypeId == TestSignalOutputBlock.TypeId && node.Name == "TestSignal Output"
-                                                            ? node with { Name = "TestSignal" } : node).ToArray(),
+                                                            ? node with { Name = "TestSignal" }
+                                                            : node.TypeId == SerialInputBlock.TypeId && node.Name == "Serial Input"
+                                                                ? node with { Name = "SerialIn" }
+                                                                : node.TypeId == MqttInBlock.TypeId && node.Name == "MQTT_In"
+                                                                    ? node with { Name = "MqttIn" }
+                                                                    : node.TypeId == MqttOutBlock.TypeId && node.Name == "MQTT_Out"
+                                                                        ? node with { Name = "MqttOut" }
+                                                                        : node.TypeId == BleInputBlock.TypeId && node.Name == "BLE Input"
+                                                                            ? node with { Name = "BleIn" } : node).ToArray(),
             };
             flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(MigrateWaveFilters(migratedNames), legacyTypeIdAliases));
         }
@@ -191,6 +201,10 @@ public sealed class ProjectFileService
                     { TypeId: MovieInputImageBlock.TypeId, Name: "MovieFile2Image" } => "MovieInputImage",
                     { TypeId: UVCameraInputImageBlock.TypeId, Name: "UVCamera2Image" } => "UVCameraInputImage",
                     { TypeId: TestSignalOutputBlock.TypeId, Name: "TestSignal" } => "TestSignal Output",
+                    { TypeId: SerialInputBlock.TypeId, Name: "SerialIn" } => "Serial Input",
+                    { TypeId: MqttInBlock.TypeId, Name: "MqttIn" } => "MQTT_In",
+                    { TypeId: MqttOutBlock.TypeId, Name: "MqttOut" } => "MQTT_Out",
+                    { TypeId: BleInputBlock.TypeId, Name: "BleIn" } => "BLE Input",
                     _ => null,
                 };
                 if (oldTitle is null)

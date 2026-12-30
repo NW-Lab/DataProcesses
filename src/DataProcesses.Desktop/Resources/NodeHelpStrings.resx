@@ -35,6 +35,21 @@
   <data name="WaveFilterInput" xml:space="preserve"><value>One timed or fixed-rate waveform; fixed-rate frames must include a positive sample rate.</value></data>
   <data name="WaveFilterOutput" xml:space="preserve"><value>Processed waveform, preserving the input schema, channels and timing.</value></data>
   <data name="CameraDescription" xml:space="preserve"><value>Captures RGB24 frames from a local camera or movie, accepts JSON controls, and emits source status.</value></data>
+  <data name="MqttInDescription" xml:space="preserve"><value>Subscribes to an MQTT topic filter and emits JSON Messages.</value></data>
+  <data name="MqttInOutput" xml:space="preserve"><value>Received JSON payload with the MQTT topic and local receive timestamp.</value></data>
+  <data name="MqttInHelp" xml:space="preserve"><value>MqttIn subscribes to an MQTT broker topic filter and emits valid JSON payloads as JSON Messages, using the received topic and local receive time. Configure broker, TLS, credentials, topic filter and QoS in the Inspector. The node reconnects after a lost connection. Passwords are stored in project settings as plain text.</value></data>
+  <data name="MqttInSettings" xml:space="preserve"><value>MqttIn settings</value></data>
+  <data name="MqttOutDescription" xml:space="preserve"><value>Publishes JSON Message payloads to an MQTT broker.</value></data>
+  <data name="MqttOutInput" xml:space="preserve"><value>JSON Message whose payload is published with the configured or message topic.</value></data>
+  <data name="MqttOutHelp" xml:space="preserve"><value>MqttOut publishes the JSON payload of each input message. Set broker, TLS, credentials, topic, QoS and retain in the Inspector. A blank topic uses the message topic; the timestamp and correlation ID are not published. Passwords are stored in project settings as plain text.</value></data>
+  <data name="MqttOutSettings" xml:space="preserve"><value>MqttOut settings</value></data>
+  <data name="MqttBrokerDescription" xml:space="preserve"><value>Runs an unauthenticated test MQTT broker and emits received messages for debugging.</value></data>
+  <data name="MqttBrokerOutput" xml:space="preserve"><value>Received MQTT topic and debug payload including client ID, content, encoding, QoS and retain flag.</value></data>
+  <data name="MqttBrokerSettings" xml:space="preserve"><value>MqttBroker settings</value></data>
+  <data name="MqttBrokerPort" xml:space="preserve"><value>TCP port</value></data>
+  <data name="MqttBrokerLocalOnly" xml:space="preserve"><value>Allow connections from this computer only</value></data>
+  <data name="MqttBrokerWarning" xml:space="preserve"><value>Test broker: no authentication or encryption. Network clients can publish and subscribe. Use only on a trusted network.</value></data>
+  <data name="MqttBrokerHelp" xml:space="preserve"><value>MqttBroker runs a test MQTT broker while the Flow runs. The default TCP port is 1883 and network clients can connect. Select local-only to restrict access to this computer. There is no authentication or TLS: use only on a trusted network. Each received MQTT message is emitted as a JSON Message; its topic is the MQTT topic and its payload contains clientId, content, encoding (utf8 or base64), qos and retain. Connect it to Payload Output for debug display. Stop the Flow to stop the broker.</value></data>
   <data name="Mic2WaveDescription" xml:space="preserve"><value>Captures waveforms from the Windows default microphone.</value></data>
   <data name="Mic2WaveSettings" xml:space="preserve"><value>Mic2Wave settings</value></data>
   <data name="Mic2WaveOutput" xml:space="preserve"><value>Fixed-rate mono or stereo microphone samples with sample-rate and timing metadata.</value></data>
@@ -72,6 +87,15 @@
   <data name="ChartOutputFirstPort" xml:space="preserve"><value>First TS series or one multi-channel fixed-rate FS frame. TS and FS inputs cannot be mixed.</value></data>
   <data name="ChartOutputAdditionalPort" xml:space="preserve"><value>Additional TS series. Connect one source per input.</value></data>
   <data name="SerialInputDescription" xml:space="preserve"><value>Reads serial CSV rows and emits time-series or vector data.</value></data>
+  <data name="BleInDescription" xml:space="preserve"><value>Reads BLE GATT notifications and emits typed data selected by the connected input.</value></data>
+  <data name="BleNotifyDescription" xml:space="preserve"><value>Receives BLE notifications with Payload-controlled start and stop.</value></data>
+  <data name="BleOutDescription" xml:space="preserve"><value>Writes numeric data and JSON Messages to a BLE UART-style characteristic as UTF-8 lines.</value></data>
+  <data name="BleNotifyControlPort" xml:space="preserve"><value>Send a JSON payload with command Start or Stop to control BLE notification reception.</value></data>
+  <data name="SerialOutDescription" xml:space="preserve"><value>Writes numeric data and JSON Messages to a serial device as UTF-8 lines.</value></data>
+  <data name="SerialOutDataPort" xml:space="preserve"><value>TS/FS samples are sent as CSV rows; Vector and Matrix are sent as JSON arrays.</value></data>
+  <data name="SerialOutMessagePort" xml:space="preserve"><value>Sends the complete JSON Message envelope as a JSON line.</value></data>
+  <data name="BleInDataPort" xml:space="preserve"><value>The connected input selects TS, FS, or Numeric Vector; incompatible schemas cannot share this output.</value></data>
+  <data name="BleInHelp" xml:space="preserve"><value>BleIn reads BLE GATT notifications. Select a device, service and notify characteristic in the Inspector, then connect a receiver to select TS, FS or Numeric Vector output. TS uses CSV millis and channel values; Vector uses millis,x,y,z. FS accepts CSV or headerless binary using the configured sample rate, channel count, numeric type and byte order. The sample rate describes the data; it does not configure the device. CSV is only used at the device boundary. Physical BLE access currently requires Windows. Notification, parsing and timeout errors stop the node.</value></data>
   <data name="SerialInputDataPort" xml:space="preserve"><value>Inspector format TS: millis and 1–16 channels. Vector: millis,x,y,z. Outputs typed Fast Stream data.</value></data>
   <data name="TestSignalOutputDescription" xml:space="preserve"><value>Generates a configurable test signal as TS, FS, Vector or Image.</value></data>
   <data name="Image2BreathDescription" xml:space="preserve"><value>Image2Breath (formerly BreathImage) experimentally estimates respiration from image color changes. Not for medical diagnosis.</value></data>

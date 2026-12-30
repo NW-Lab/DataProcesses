@@ -19,6 +19,9 @@ public sealed class MqttOutBlockTests
         var input = Assert.Single(MqttOutBlock.Definition.Ports);
 
         Assert.Equal("dataprocesses.output.mqtt-out", MqttOutBlock.TypeId);
+        Assert.Equal("MqttOut", MqttOutBlock.Definition.DisplayName);
+        Assert.Equal("MqttOut", MqttOutBlock.Definition.Title);
+        Assert.False(string.IsNullOrWhiteSpace(input.Description));
         Assert.Equal(MqttOutBlock.InputPortId, input.Id);
         Assert.Equal(PortDirection.Input, input.Direction);
         Assert.Equal(PortDataKind.JsonMessage, input.DataKind);

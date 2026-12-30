@@ -60,15 +60,16 @@ public sealed class BleInputTSNode : INode
             bool hasNotification;
             try
             {
-                hasNotification = await enumerator.MoveNextAsync()
-                    .AsTask()
-                    .WaitAsync(TimeSpan.FromMilliseconds(settings.TimeoutMilliseconds), cancellationToken)
-                    .ConfigureAwait(false);
+                sourceCancellationTokenSource.CancelAfter(settings.TimeoutMilliseconds);
+                hasNotification = await enumerator.MoveNextAsync().ConfigureAwait(false);
             }
-            catch (TimeoutException)
+            catch (OperationCanceledException) when (sourceCancellationTokenSource.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
             {
-                await sourceCancellationTokenSource.CancelAsync().ConfigureAwait(false);
                 break;
+            }
+            finally
+            {
+                sourceCancellationTokenSource.CancelAfter(Timeout.Infinite);
             }
 
             if (!hasNotification)

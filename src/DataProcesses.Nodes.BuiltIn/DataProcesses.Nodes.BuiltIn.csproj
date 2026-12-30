@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <InternalsVisibleTo Include="DataProcesses.Nodes.BuiltIn.Tests" />
     <ProjectReference Include="..\DataProcesses.Plugin.Abstractions\DataProcesses.Plugin.Abstractions.csproj" />
     <ProjectReference Include="..\DataProcesses.Core\DataProcesses.Core.csproj" />
   </ItemGroup>
@@ -20,6 +21,7 @@
     <PackageReference Include="OpenCvSharp4" Version="4.11.0.20250507" />
     <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.11.0.20250507" />
     <PackageReference Include="MQTTnet" Version="5.2.0.1603" />
+    <PackageReference Include="MQTTnet.Server" Version="5.2.0.1603" />
       <PackageReference Include="NAudio.Wasapi" Version="3.1.0" Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0'" />
   </ItemGroup>
 

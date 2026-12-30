@@ -38,7 +38,7 @@ public sealed class MqttInNode : INode
     public ValueTask OnPacketAsync(string inputPortId, IDataPacket packet, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        throw new InvalidOperationException("MQTT_In does not define input ports.");
+        throw new InvalidOperationException("MqttIn does not define input ports.");
     }
 
     public async ValueTask StartAsync(CancellationToken cancellationToken)

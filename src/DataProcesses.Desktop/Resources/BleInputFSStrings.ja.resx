@@ -3,6 +3,19 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Format" xml:space="preserve"><value>入力形式</value></data>
+  <data name="Settings" xml:space="preserve"><value>BleIn 設定</value></data>
+  <data name="OutSettings" xml:space="preserve"><value>BleOut 設定</value></data>
+  <data name="Device" xml:space="preserve"><value>BLEデバイス</value></data>
+  <data name="DeviceId" xml:space="preserve"><value>デバイスID</value></data>
+  <data name="DeviceName" xml:space="preserve"><value>デバイス名</value></data>
+  <data name="Scan" xml:space="preserve"><value>検索</value></data>
+  <data name="ServiceUuid" xml:space="preserve"><value>サービスUUID</value></data>
+  <data name="WriteUuid" xml:space="preserve"><value>書き込み特性UUID</value></data>
+  <data name="ResetUuids" xml:space="preserve"><value>Nordic UARTのUUIDに戻す</value></data>
+  <data name="OutHelp" xml:space="preserve"><value>BleOutはBLE UART形式の書き込み可能なGATT特性にUTF-8の行を送信します。デバイス、サービスUUID、書き込み特性UUIDを選択します。既定はNordic UARTです。TS/FSは相対ミリ秒を付けられるCSV行、Vector/MatrixはJSON配列、JSON Messageはエンベロープ全体を送ります。入力形式の選択は可変形式の送信元に適用されます。データは最大20バイトずつ順番に送信するため、受信機側でバイト列と行を再構成してください。送信失敗やキャンセル時には行の一部だけが届く場合があります。BLE接続は現在Windowsのみ対応です。</value></data>
+  <data name="NotifySettings" xml:space="preserve"><value>BleNotify 設定</value></data>
+  <data name="NotifyAutoStart" xml:space="preserve"><value>Flow開始時に受信を開始</value></data>
+  <data name="NotifyHelp" xml:space="preserve"><value>BleNotifyはBleInと同じデバイス・データ設定でBLE通知を受信します。Inspectorで無効にしない限り自動開始します。JSON Messageのpayloadに{"command":"Stop"}を送ると通知を解除し、{"command":"Start"}で再接続して受信します。同じ命令の繰り返しも可能です。再開時には解析・時刻の状態を初期化します。Flow停止時は受信を終了します。実際のBLE接続は現在Windowsで利用できます。</value></data>
   <data name="SampleRate" xml:space="preserve"><value>サンプリング周波数 (Hz)</value></data>
   <data name="NumericType" xml:space="preserve"><value>バイナリ数値型</value></data>
   <data name="ByteOrder" xml:space="preserve"><value>バイナリバイト順序</value></data>

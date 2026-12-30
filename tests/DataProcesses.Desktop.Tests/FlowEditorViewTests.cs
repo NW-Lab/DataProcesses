@@ -19,6 +19,8 @@ using DataProcesses.Desktop.ViewModels;
 using DataProcesses.Desktop.Views;
 using DataProcesses.Engine;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.CdTimeResolvedMethodTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
@@ -143,6 +145,95 @@ public sealed class FlowEditorViewTests
                     Assert.True(position.X >= 0);
                     Assert.True(position.X + label.Bounds.Width <= row.Bounds.Width);
                 }
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NodeLibrary_UnimplementedOutputShowsStatusAndInformation(bool compact)
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            Application.Current!.Styles.Add(new FluentTheme());
+            var factory = new BleInputNodeFactory();
+            var editor = new FlowEditorViewModel([factory], new FlowRunner([factory]), new ProjectFileService());
+            editor.Palette.IsCompact = compact;
+            var placeholder = editor.Palette.FilteredNodes.Single(node => node.DisplayName == "BleOut");
+            var window = new Window { Width = 1000, Height = 700, Content = new FlowEditorView { DataContext = editor } };
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(), item =>
+                    ReferenceEquals(item.DataContext, placeholder)
+                    && item.Text == NodeLibraryStrings.NotImplementedLabel && item.IsEffectivelyVisible);
+                var info = Assert.Single(window.GetVisualDescendants().OfType<Button>(), item =>
+                    ReferenceEquals(item.DataContext, placeholder)
+                    && item.Classes.Contains("node-info") && item.IsEffectivelyVisible);
+                Assert.Equal(placeholder.InfoText, ToolTip.GetTip(info));
+                Assert.True(info.Focusable);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BleOut_ShowsIconPortsInformationAndInspector(bool compact)
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            Application.Current!.Styles.Add(new FluentTheme());
+            var factory = new BleOutNodeFactory();
+            var editor = new FlowEditorViewModel([factory], new FlowRunner([factory]), new ProjectFileService());
+            editor.Palette.IsCompact = compact;
+            var palette = Assert.Single(editor.Palette.FilteredNodes);
+            var placed = editor.PlacePaletteNode(palette, 0, 0);
+            editor.SelectedNode = placed;
+            var window = new Window { Width = 1200, Height = 900, Content = new FlowEditorView { DataContext = editor } };
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Assert.True(palette.IsAvailable);
+                Assert.NotNull(palette.IconImage);
+                Assert.Contains(window.GetVisualDescendants().OfType<Image>(), image =>
+                    ReferenceEquals(image.DataContext, palette) && image.IsEffectivelyVisible && image.Source is not null);
+                Assert.Contains(palette.InputBadges, badge => badge.IsFastStream);
+                Assert.Contains(palette.InputBadges, badge => badge.IsJsonMessage);
+                Assert.Empty(palette.OutputBadges);
+                foreach (var badge in palette.InputBadges)
+                {
+                    var symbol = badge.IsFastStream ? "S" : "J";
+                    Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), item =>
+                        ReferenceEquals(item.DataContext, badge) && item.Text == symbol && item.IsEffectivelyVisible);
+                }
+                var info = Assert.Single(window.GetVisualDescendants().OfType<Button>(), item =>
+                    ReferenceEquals(item.DataContext, palette) && item.Classes.Contains("node-info") && item.IsEffectivelyVisible);
+                Assert.Equal(palette.InfoText, ToolTip.GetTip(info));
+                Assert.Contains(window.GetVisualDescendants().OfType<Image>(), image =>
+                    ReferenceEquals(image.DataContext, placed) && image.IsEffectivelyVisible && image.Source is not null);
+                var placedInfo = Assert.Single(window.GetVisualDescendants().OfType<Button>(), item =>
+                    ReferenceEquals(item.DataContext, placed) && item.Classes.Contains("node-info") && item.IsEffectivelyVisible);
+                Assert.Equal(placed.InfoText, ToolTip.GetTip(placedInfo));
+                Assert.Contains(window.GetLogicalDescendants().OfType<TextBox>(), control =>
+                    control.Text == BleOutSettings.Default.WriteCharacteristicUuid && control.IsEffectivelyVisible);
+                Assert.Contains(window.GetLogicalDescendants().OfType<ComboBox>(), control =>
+                    ReferenceEquals(control.ItemsSource, placed.SerialOutInputSchemas) && control.IsEffectivelyVisible);
             }
             finally
             {
@@ -304,7 +395,8 @@ public sealed class FlowEditorViewTests
         {
             var factory = new SerialInputNodeFactory();
             var editor = new FlowEditorViewModel([factory], new FlowRunner([factory]), new ProjectFileService());
-            editor.SelectedNode = editor.PlacePaletteNode(Assert.Single(editor.Palette.FilteredNodes), 0, 0);
+            editor.SelectedNode = editor.PlacePaletteNode(
+                Assert.Single(editor.Palette.FilteredNodes, node => node.TypeId == SerialInputBlock.TypeId), 0, 0);
             var view = new FlowEditorView { DataContext = editor };
             Dispatcher.UIThread.RunJobs();
             var controls = view.GetLogicalDescendants().ToArray();

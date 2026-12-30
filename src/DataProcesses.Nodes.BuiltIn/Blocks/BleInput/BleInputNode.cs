@@ -33,7 +33,7 @@ public sealed class BleInputNode : INode
 
         if (context is not IOutputSchemaAwareNodeContext schemaContext)
         {
-            throw new InvalidOperationException("BLE Input requires a context that resolves connected output schemas.");
+            throw new InvalidOperationException("BleIn requires a context that resolves connected output schemas.");
         }
 
         var schema = schemaContext.GetResolvedOutputSchema(BleInputBlock.DataPortId);
@@ -42,7 +42,7 @@ public sealed class BleInputNode : INode
             PortDataSchema.Unspecified or PortDataSchema.TimeSeries1D => CreateTimeSeriesNode(),
             PortDataSchema.FixedRateTimeSeries1D => CreateFixedRateNode(),
             PortDataSchema.NumericVector1D => CreateVectorNode(),
-            _ => throw new InvalidOperationException($"BLE Input does not support output schema '{schema}'."),
+            _ => throw new InvalidOperationException($"BleIn does not support output schema '{schema}'."),
         };
 
         await selectedNode.InitializeAsync(
@@ -53,7 +53,7 @@ public sealed class BleInputNode : INode
     public ValueTask OnPacketAsync(string inputPortId, IDataPacket packet, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        throw new InvalidOperationException("BLE Input does not define input ports.");
+        throw new InvalidOperationException("BleIn does not define input ports.");
     }
 
     public ValueTask StartAsync(CancellationToken cancellationToken)
@@ -93,7 +93,7 @@ public sealed class BleInputNode : INode
     private INode GetSelectedNode()
     {
         return selectedNode
-            ?? throw new InvalidOperationException("BLE Input must be initialized before it runs.");
+            ?? throw new InvalidOperationException("BleIn must be initialized before it runs.");
     }
 
     private sealed class UnifiedOutputContext(INodeContext innerContext) : INodeContext

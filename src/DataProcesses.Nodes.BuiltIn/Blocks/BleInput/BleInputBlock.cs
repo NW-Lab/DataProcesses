@@ -20,7 +20,7 @@ public static class BleInputBlock
 
     public static NodeDefinition Definition { get; } = new(
         TypeId: TypeId,
-        DisplayName: "BLE Input",
+        DisplayName: "BleIn",
         Category: "Sources",
         Version: "0.2.0",
         Ports:
@@ -40,7 +40,7 @@ public static class BleInputBlock
                 Description: "The connected input selects the output schema."),
         ],
         NodeType: NodeType.Input,
-        Title: "BLE Input",
+        Title: "BleIn",
         Subtitle: "BLE GATT",
         IconPath: "Blocks/BleInputTS/icon.png",
         DashboardWidget: new DashboardWidgetDefinition(IsVisibleByDefault: false),

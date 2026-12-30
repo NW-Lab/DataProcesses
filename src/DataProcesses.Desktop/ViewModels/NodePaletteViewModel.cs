@@ -2,12 +2,22 @@ using System.Collections.ObjectModel;
 
 using CommunityToolkit.Mvvm.Input;
 
+using DataProcesses.Desktop.Resources;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleNotify;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleOut;
+using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
+using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
+using DataProcesses.Nodes.BuiltIn.Blocks.MqttBroker;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialOut;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Desktop.ViewModels;
 
 public sealed class NodePaletteViewModel : ViewModelBase
 {
+    private const string BleOutPlaceholder = "palette.unimplemented.ble-out";
     private static readonly IReadOnlyList<NodeType> NodeTypeOrder =
     [
         NodeType.Debug,
@@ -17,7 +27,7 @@ public sealed class NodePaletteViewModel : ViewModelBase
     ];
 
     private readonly IReadOnlyList<PaletteNodeViewModel> allNodes;
-    private readonly Dictionary<NodeType, bool> expandedStates = [];
+    private readonly Dictionary<PaletteGroupKey, bool> expandedStates = [];
     private string searchText = string.Empty;
     private bool isCompact = true;
 
@@ -25,10 +35,11 @@ public sealed class NodePaletteViewModel : ViewModelBase
     {
         ArgumentNullException.ThrowIfNull(factories);
 
-        allNodes = factories
-            .OrderBy(static factory => GetNodeTypeSortIndex(factory.Definition.NodeType))
-            .ThenBy(static factory => factory.Definition.DisplayName, StringComparer.OrdinalIgnoreCase)
-            .Select(static factory => new PaletteNodeViewModel(factory))
+        var nodes = factories.Select(static factory => new PaletteNodeViewModel(factory)).ToList();
+        AddPlaceholderIfNeeded(nodes, BleInputBlock.TypeId, BleOutPlaceholder, "BleOut", "BLE");
+        allNodes = nodes
+            .OrderBy(static node => GetNodeTypeSortIndex(node.NodeType))
+            .ThenBy(static node => node.DisplayName, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
         ExpandAllCommand = new RelayCommand(() => SetAllExpanded(true));
@@ -81,22 +92,18 @@ public sealed class NodePaletteViewModel : ViewModelBase
 
         var isSearchActive = !string.IsNullOrWhiteSpace(SearchText);
         foreach (var group in FilteredNodes
-            .GroupBy(static node => node.NodeType)
-            .OrderBy(static group => GetNodeTypeSortIndex(group.Key)))
+            .GroupBy(GetGroupKey)
+            .OrderBy(static group => GetGroupSortIndex(group.Key)))
         {
             // Filtering always reveals matches; user expansion choices apply only to the unfiltered library.
             var isExpanded = isSearchActive || expandedStates.GetValueOrDefault(group.Key, true);
             Groups.Add(new PaletteNodeGroupViewModel(
-                group.Key,
+                group.Key.NodeType,
+                GetGroupDisplayName(group.Key),
                 group.OrderBy(static node => node.DisplayName, StringComparer.OrdinalIgnoreCase),
                 isExpanded,
-                isSearchActive ? null : OnGroupExpandedChanged));
+                isSearchActive ? null : expanded => expandedStates[group.Key] = expanded));
         }
-    }
-
-    private void OnGroupExpandedChanged(NodeType nodeType, bool isExpanded)
-    {
-        expandedStates[nodeType] = isExpanded;
     }
 
     private void SetAllExpanded(bool isExpanded)
@@ -118,8 +125,42 @@ public sealed class NodePaletteViewModel : ViewModelBase
             || node.Subtitle.Contains(SearchText, StringComparison.OrdinalIgnoreCase)
             || node.NodeTypeDisplayName.Contains(SearchText, StringComparison.OrdinalIgnoreCase)
             || node.Category.Contains(SearchText, StringComparison.OrdinalIgnoreCase)
+            || (GetCommunicationCategory(node)?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false)
+            || GetGroupDisplayName(GetGroupKey(node)).Contains(SearchText, StringComparison.OrdinalIgnoreCase)
             || node.TypeId.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
     }
+
+    private static PaletteGroupKey GetGroupKey(PaletteNodeViewModel node) =>
+        GetCommunicationCategory(node) is not null
+            ? new PaletteGroupKey(null)
+            : new PaletteGroupKey(node.NodeType);
+
+    internal static string? GetCommunicationCategory(PaletteNodeViewModel node) => node.TypeId switch
+    {
+        SerialInputBlock.TypeId or SerialOutBlock.TypeId => "Serial",
+        BleInputBlock.TypeId or BleNotifyBlock.TypeId or BleOutBlock.TypeId or BleOutPlaceholder => "BLE",
+        MqttInBlock.TypeId or MqttOutBlock.TypeId or MqttBrokerBlock.TypeId => "MQTT",
+        _ when node.NodeType == NodeType.Output && node.DisplayName == "BleOut" => "BLE",
+        _ => null,
+    };
+
+    private static void AddPlaceholderIfNeeded(
+        List<PaletteNodeViewModel> nodes, string inputTypeId, string placeholderTypeId, string title, string category)
+    {
+        if (nodes.Any(node => node.TypeId == inputTypeId)
+            && !nodes.Any(node => node.NodeType == NodeType.Output && node.DisplayName == title))
+        {
+            nodes.Add(new PaletteNodeViewModel(placeholderTypeId, title, category));
+        }
+    }
+
+    private static string GetGroupDisplayName(PaletteGroupKey key) =>
+        key.NodeType is { } nodeType
+            ? PaletteNodeViewModel.GetNodeTypeDisplayName(nodeType)
+            : NodeLibraryStrings.Communication;
+
+    private static int GetGroupSortIndex(PaletteGroupKey key) =>
+        key.NodeType is null ? 1 : GetNodeTypeSortIndex(key.NodeType.Value) * 2;
 
     private static int GetNodeTypeSortIndex(NodeType nodeType)
     {
@@ -133,4 +174,6 @@ public sealed class NodePaletteViewModel : ViewModelBase
 
         return NodeTypeOrder.Count;
     }
+
+    private readonly record struct PaletteGroupKey(NodeType? NodeType);
 }

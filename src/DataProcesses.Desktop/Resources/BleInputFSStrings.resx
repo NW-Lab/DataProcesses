@@ -3,6 +3,19 @@
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
   <data name="Format" xml:space="preserve"><value>Input format</value></data>
+  <data name="Settings" xml:space="preserve"><value>BleIn settings</value></data>
+  <data name="OutSettings" xml:space="preserve"><value>BleOut settings</value></data>
+  <data name="Device" xml:space="preserve"><value>BLE device</value></data>
+  <data name="DeviceId" xml:space="preserve"><value>Device ID</value></data>
+  <data name="DeviceName" xml:space="preserve"><value>Device name</value></data>
+  <data name="Scan" xml:space="preserve"><value>Scan</value></data>
+  <data name="ServiceUuid" xml:space="preserve"><value>Service UUID</value></data>
+  <data name="WriteUuid" xml:space="preserve"><value>Write characteristic UUID</value></data>
+  <data name="ResetUuids" xml:space="preserve"><value>Reset Nordic UART UUIDs</value></data>
+  <data name="OutHelp" xml:space="preserve"><value>BleOut writes UTF-8 lines to a BLE UART-style writable GATT characteristic. Select a device and service and write characteristic UUIDs; defaults use Nordic UART. TS/FS produce CSV rows with optional relative milliseconds; Vector and Matrix produce JSON arrays, and JSON Message sends the complete envelope. The input schema selector applies to flexible sources. Data is sent in sequential 20-byte chunks; the peripheral must reassemble the byte stream and lines. A failed or canceled write may leave a partial line. BLE connections are currently supported on Windows only.</value></data>
+  <data name="NotifySettings" xml:space="preserve"><value>BleNotify settings</value></data>
+  <data name="NotifyAutoStart" xml:space="preserve"><value>Start reception when the Flow starts</value></data>
+  <data name="NotifyHelp" xml:space="preserve"><value>BleNotify receives BLE notifications with the same device and data settings as BleIn. It starts automatically unless disabled in the Inspector. Send a JSON Message with payload {"command":"Stop"} to unsubscribe or {"command":"Start"} to reconnect and resume; repeated commands are safe. Each restart resets decoding and timing. Stopping the Flow cancels reception. BLE device access currently requires Windows.</value></data>
   <data name="SampleRate" xml:space="preserve"><value>Sample rate (Hz)</value></data>
   <data name="NumericType" xml:space="preserve"><value>Binary numeric type</value></data>
   <data name="ByteOrder" xml:space="preserve"><value>Binary byte order</value></data>

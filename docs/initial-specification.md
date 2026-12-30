@@ -68,13 +68,13 @@ DataProcessesは、計測データや時系列データを、視覚的なノー�
 
 ノードはノードパレットからキャンバスへドラッグ＆ドロップして配置します。パレット項目を選択しただけの状態でキャンバスをクリックしても、新しいノードは作成しません。キャンバス上の既存ノードはドラッグで移動します。
 
-ノードパレットは、各Blockの`NodeType`でグループ化します。初期グループは`INPUT`、`Basic Process`、`OUTPUT`の三種類とし、将来のBlock追加に合わせて種類を増やせるようにします。Blockの用途説明や互換性のための既存カテゴリ文字列は保持できますが、パレットの主要な整理軸には使用しません。
+ノードパレットは、原則として各Blockの`NodeType`でグループ化します。表示上の例外として、`Communication`グループには上から`Serial`（SerialIn、SerialOut）、`BLE`（BleIn、BleNotify、BleOut）、`MQTT`（MqttBroker、MqttIn、MqttOut）の順に配置します。Blockの`NodeType`や既存Flowの契約は変更しません。`DEBUG`、`INPUT`、`Basic Process`、`OUTPUT`のグループも引き続き利用でき、カテゴリー文字列による補助的な分類を保持します。
 
 パレットにデータ系統・スキーマによる絞り込みは設けず、各Blockの入力・出力ポート表示で対応データを確認します。パレット項目とキャンバス上のBlockには情報ボタンを置き、Blockの説明と各入力・出力ポートのデータ系統、詳細スキーマ、用途を表示します。接続先の入力ポートが許容するスキーマに応じて、柔軟な出力ポートのスキーマを選択します。Fast StreamのTS、FS、Vectorなどの型安全性と接続検証は維持します。
 
 パレットの簡潔表示では、ノード名を上段、入出力の概要を下段に表示します。名前が長い場合は折り返します。情報表示にはノード種別名を明記します。
 
-BLE Inputは一つのBlockとして表示し、受信側の入力スキーマに合わせてTS、FS、またはNumeric Vectorの通知処理を選択します。Flow自体をデータ系統別に分類・表示することはしません。
+BleInは一つのBlockとして表示し、受信側の入力スキーマに合わせてTS、FS、またはNumeric Vectorの通知処理を選択します。Flow自体をデータ系統別に分類・表示することはしません。
 
 複数フローはタブまたはプロジェクトツリーで切り替えます。MVPでは、利用者が同時に編集できるのは一つのアクティブフローとし、複数フローの並列実行は将来機能にします。
 
@@ -96,8 +96,12 @@ Node-REDは、パレットへノードを追加することを主要な拡張方
 | Test Signal (FS) | `INPUT` | なし | `FastStreamFrame` | 設定された正弦波または矩形波を256サンプル生成し、`SampleRateHertz`に整数サンプルレート（既定44.1 kHz）を設定する。Peak強度と周波数もInspectorで設定できる。 | 複数波形、複数チャンネル、連続生成。 |
 | Mic Input (FS) | `INPUT` | なし | `FastStreamFrame` | Windows既定録音デバイスから4096サンプルを収録し、設定HzとStereoまたはLeft/Right選択に応じたチャンネルで出力する。Monoデバイスは1チャンネルで出力する。 | デバイス選択、ホットスワップ、複数デバイス同期。 |
 | Wave2Audio | `OUTPUT` | FSの`FastStreamFrame` | なし | Windows既定再生デバイスへ固定レート音声を出力する。DashboardのMuteは再生のみを一時停止し、録音は継続する。DashboardのRecordボタンでWAV録音を開始/停止し、保存フォルダとprefixはInspectorで設定する。詳細は[Wave2Audio](wave2audio.md)。 | 出力デバイス選択、複数出力、録音形式設定。 |
-| MQTT_In | `INPUT` | なし | JSON Message (`JsonMessage`) | MQTT brokerを購読し、UTF-8 JSON payloadを`JsonMessage`として出力する。受信topicを`topic`に、JSON本文を`payload`に設定し、実行中は切断後に再接続する。 | WebSocket transport、client証明書、secret store連携。 |
-| MQTT_Out | `OUTPUT` | JSON Message (`JsonMessage`) | なし | `payload`のみをUTF-8 JSONでMQTT publishする。Inspector topicが空なら入力messageのtopicを使用し、QoSとretainを選択できる。 | WebSocket transport、client証明書、secret store連携。 |
+| MqttIn | `INPUT` | なし | JSON Message (`JsonMessage`) | MQTT brokerを購読し、UTF-8 JSON payloadを`JsonMessage`として出力する。受信topicを`topic`に、JSON本文を`payload`に設定し、実行中は切断後に再接続する。 | WebSocket transport、client証明書、secret store連携。 |
+| MqttOut | `OUTPUT` | JSON Message (`JsonMessage`) | なし | `payload`のみをUTF-8 JSONでMQTT publishする。Inspector topicが空なら入力messageのtopicを使用し、QoSとretainを選択できる。 | WebSocket transport、client証明書、secret store連携。 |
+| MqttBroker | `INPUT` | なし | JSON Message (`JsonMessage`) | 認証なしのテスト用ブローカーを起動し、受信内容をDebug向けに出力する。既定でネットワーク接続可、ローカル限定も選択できる。詳細は[MqttBroker](mqtt-broker.md)。 | 認証、TLS。 |
+| SerialOut | `OUTPUT` | TS、FS、Vector、Matrix、JSON Message | なし | 同じポートのSerialInと接続を共有し、TS/FSをCSV、Vector/MatrixとJSON MessageをJSON行で送信する。詳細は[SerialOut](serial-output.md)。 | 画像。 |
+| BleNotify | `INPUT` | JSON Message（任意） | TS、FSまたはVector | PayloadのStart/StopでBLE通知の受信を制御する。詳細は[BleNotify](ble-notify.md)。 | Windows以外でのBLE接続。 |
+| BleOut | `OUTPUT` | TS、FS、Vector、Matrix、JSON Message | なし | BLE UART形式の書き込み特性へUTF-8行を送信する。詳細は[BleOut](ble-out.md)。 | Windows以外でのBLE接続、UART形式以外の特性。 |
 | ChartOutput | `OUTPUT` | TSまたはFSの`FastStreamFrame` | なし | 最大16系列をDashboardへ描画する。TSとFSは混在不可。 | 表示時間幅、Inspectorでの系列選択、任意のDashboard系列選択。 |
 | Low-pass Filter | `Basic Process` | `FastStreamFrame` | `FastStreamFrame` | チャンネルごとに状態を保持する一次平滑化（固定係数0.25）を適用する。 | カットオフ・次数設定、High-passを含む追加フィルター。 |
 | WaveFrequencyFilter | `Basic Process` | TSまたはFSの`FastStreamFrame` | 入力と同じ形式 | 旧FilterTSとFilterFSを統合し、LPF、HPF、バンドパス、バンド阻止、ノッチを選択できる。詳細は[波形フィルター](wave-filters.md)。 | 係数設計方式の選択。 |
@@ -136,7 +140,7 @@ BleInputFSはBLE GATT通知をFast Streamへ変換する入力Blockです。Insp
 
 | 略称 | スキーマ | 意味 | 代表例 |
 |---|---|---|---|
-| TS | `TimeSeries1D` | Time Series。送信元タイムスタンプまたは公称サンプル周期で時刻付けされる時系列。`SampleRateHertz`は任意。 | Arduino等の`millis,data`シリアル/BLE入力、Serial Input、WaveFrequencyFilter |
+| TS | `TimeSeries1D` | Time Series。送信元タイムスタンプまたは公称サンプル周期で時刻付けされる時系列。`SampleRateHertz`は任意。 | Arduino等の`millis,data`シリアル/BLE入力、SerialIn、WaveFrequencyFilter |
 | FS | `FixedRateTimeSeries1D` | Fast Speed Time Series。整数Hzの固定サンプルレートを持つ高速時系列。全フレームで`SampleRateHertz`必須。 | 44.1 kHz音声、Mic Input (FS)、WaveFrequencyFilter |
 
 Block名の接尾辞`TS`/`FS`は、主に扱う時系列スキーマを表します。

@@ -35,6 +35,21 @@
   <data name="WaveFilterInput" xml:space="preserve"><value>時刻付きまたは固定レートの波形を1つ入力します。固定レートには正のサンプルレートが必要です。</value></data>
   <data name="WaveFilterOutput" xml:space="preserve"><value>処理後の波形です。入力の形式、チャンネル、時刻を保持します。</value></data>
   <data name="CameraDescription" xml:space="preserve"><value>ローカルカメラまたは動画からRGB24フレームを取得し、JSON制御を受けて状態をJSONで出力します。</value></data>
+  <data name="MqttInDescription" xml:space="preserve"><value>MQTTトピックフィルターを購読し、JSON Messageを出力します。</value></data>
+  <data name="MqttInOutput" xml:space="preserve"><value>受信したJSON payload、MQTT topic、ローカル受信時刻を含むJSON Messageです。</value></data>
+  <data name="MqttInHelp" xml:space="preserve"><value>MqttInはMQTTブローカーのトピックフィルターを購読し、有効なJSON payloadを受信topicとローカル受信時刻を付けたJSON Messageとして出力します。Inspectorでブローカー、TLS、認証情報、トピックフィルター、QoSを設定します。接続が切れると再接続します。パスワードはプロジェクト設定に平文で保存されます。</value></data>
+  <data name="MqttInSettings" xml:space="preserve"><value>MqttIn 設定</value></data>
+  <data name="MqttOutDescription" xml:space="preserve"><value>JSON MessageのpayloadをMQTTブローカーに送信します。</value></data>
+  <data name="MqttOutInput" xml:space="preserve"><value>設定したtopicまたはメッセージのtopicを使い、payloadを送信するJSON Messageです。</value></data>
+  <data name="MqttOutHelp" xml:space="preserve"><value>MqttOutは入力メッセージのJSON payloadを送信します。Inspectorでブローカー、TLS、認証情報、topic、QoS、retainを設定します。topicが空なら入力messageのtopicを使用し、timestampとcorrelation IDは送信しません。パスワードはプロジェクト設定に平文で保存されます。</value></data>
+  <data name="MqttOutSettings" xml:space="preserve"><value>MqttOut 設定</value></data>
+  <data name="MqttBrokerDescription" xml:space="preserve"><value>認証なしのテスト用MQTTブローカーを起動し、受信内容をデバッグ用に出力します。</value></data>
+  <data name="MqttBrokerOutput" xml:space="preserve"><value>受信したMQTT topicと、送信元ID、内容、エンコーディング、QoS、retainを含むデバッグ情報です。</value></data>
+  <data name="MqttBrokerSettings" xml:space="preserve"><value>MqttBroker 設定</value></data>
+  <data name="MqttBrokerPort" xml:space="preserve"><value>TCPポート</value></data>
+  <data name="MqttBrokerLocalOnly" xml:space="preserve"><value>このPCからの接続のみに制限</value></data>
+  <data name="MqttBrokerWarning" xml:space="preserve"><value>テスト用です。認証・暗号化はありません。ネットワーク上の機器が送受信できます。信頼できるネットワークでのみ使用してください。</value></data>
+  <data name="MqttBrokerHelp" xml:space="preserve"><value>MqttBrokerはFlowの実行中にテスト用MQTTブローカーを起動します。既定のTCPポートは1883で、ネットワーク上の機器から接続できます。ローカル限定を選ぶとこのPCからの接続のみに制限します。認証とTLSはないため、信頼できるネットワークでのみ使用してください。受信ごとにJSON Messageを出力します。topicはMQTT topic、payloadはclientId、content、encoding（utf8またはbase64）、qos、retainです。Payload Outputに接続するとデバッグ表示できます。Flowの停止でブローカーも停止します。</value></data>
   <data name="Mic2WaveDescription" xml:space="preserve"><value>Windowsの既定マイクから波形を取得します。</value></data>
   <data name="Mic2WaveSettings" xml:space="preserve"><value>Mic2Wave 設定</value></data>
   <data name="Mic2WaveOutput" xml:space="preserve"><value>サンプルレートと時刻情報を持つ、固定レートのモノラルまたはステレオのマイク波形です。</value></data>
@@ -72,6 +87,15 @@
   <data name="ChartOutputFirstPort" xml:space="preserve"><value>最初のTS系列、または複数チャンネルの固定レートFSを入力します。TSとFSは混在できません。</value></data>
   <data name="ChartOutputAdditionalPort" xml:space="preserve"><value>追加のTS系列を入力します。各入力には1つの接続元を接続します。</value></data>
   <data name="SerialInputDescription" xml:space="preserve"><value>シリアルCSV行を読み取り、時系列またはベクトルを出力します。</value></data>
+  <data name="BleInDescription" xml:space="preserve"><value>BLE GATT通知を受信し、型付きFast Streamデータを出力します。</value></data>
+  <data name="BleNotifyDescription" xml:space="preserve"><value>BLE通知を受信し、Payloadで受信の開始・停止を制御します。</value></data>
+  <data name="BleOutDescription" xml:space="preserve"><value>数値データとJSON MessageをUTF-8の行としてBLE UART形式の書き込み特性へ送信します。</value></data>
+  <data name="BleNotifyControlPort" xml:space="preserve"><value>JSON payloadのcommandにStartまたはStopを指定して通知受信を制御します。</value></data>
+  <data name="SerialOutDescription" xml:space="preserve"><value>数値データとJSON MessageをUTF-8の改行区切りでシリアル機器へ送信します。</value></data>
+  <data name="SerialOutDataPort" xml:space="preserve"><value>TS/FSはCSV行、VectorとMatrixはJSON配列で送信します。</value></data>
+  <data name="SerialOutMessagePort" xml:space="preserve"><value>JSON Messageのエンベロープ全体をJSON行として送信します。</value></data>
+  <data name="BleInDataPort" xml:space="preserve"><value>接続先の入力によりTS、FS、Numeric Vectorを選択します。異なる形式を同じ出力で同時に使用することはできません。</value></data>
+  <data name="BleInHelp" xml:space="preserve"><value>BleInはBLE GATT通知を受信します。Inspectorでデバイス、サービス、通知キャラクタリスティックを選択し、受信ノードとの接続でTS、FS、Numeric Vectorを選びます。TSはmillisとチャンネル値、Vectorはmillis,x,y,zのCSVを受信します。FSはCSVまたはヘッダーなしバイナリを受信し、設定したサンプリング周波数、チャンネル数、数値型、バイト順を使用します。サンプリング周波数はデータの情報であり、デバイスの設定は変更しません。CSVはデバイスとの境界でのみ使用します。実際のBLE接続は現在Windowsで利用できます。通知、解析、タイムアウトのエラーはノードを停止します。</value></data>
   <data name="SerialInputDataPort" xml:space="preserve"><value>InspectorでTS（millisと1～16チャンネル）またはVector（millis,x,y,z）を選択し、Fast Streamとして出力します。</value></data>
   <data name="TestSignalOutputDescription" xml:space="preserve"><value>TS・FS・Vector・Imageのテスト信号を生成します。</value></data>
   <data name="Image2BreathDescription" xml:space="preserve"><value>Image2Breath（旧BreathImage）は画像の色変化から呼吸を実験的に推定します。医療診断には使用できません。</value></data>

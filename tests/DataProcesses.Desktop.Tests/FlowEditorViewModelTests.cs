@@ -9,6 +9,7 @@ using DataProcesses.Desktop.ViewModels;
 using DataProcesses.Engine;
 using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
@@ -70,6 +71,10 @@ public sealed class FlowEditorViewModelTests
     [InlineData("en", UVCameraInputImageBlock.TypeId, "UVCamera2Image", "RGB24", "isPlay")]
     [InlineData("ja", TestSignalOutputBlock.TypeId, "TestSignal", "Vector", "Payload")]
     [InlineData("en", TestSignalOutputBlock.TypeId, "TestSignal", "Vector", "Payload")]
+    [InlineData("ja", MqttInBlock.TypeId, "MqttIn", "MQTT", "topic")]
+    [InlineData("en", MqttInBlock.TypeId, "MqttIn", "MQTT", "topic")]
+    [InlineData("ja", MqttOutBlock.TypeId, "MqttOut", "MQTT", "payload")]
+    [InlineData("en", MqttOutBlock.TypeId, "MqttOut", "MQTT", "payload")]
     public void RenamedSource_HelpMatchesPaletteAndPlacedNode(
         string culture, string typeId, string title, string description, string portDetail)
     {
@@ -1124,6 +1129,27 @@ public sealed class FlowEditorViewModelTests
         sink.TextOutputInputSchema = "Vector";
         fixedEditor.HandlePortConnection(source.Outputs.Single(), sink.Inputs.Single(port => port.Id == TextOutputBlock.InputPortId));
         Assert.Equal(PortDataSchema.FixedRateTimeSeries1D, Assert.Single(fixedEditor.Connections).Connection.DataSchema);
+    }
+
+    [Fact]
+    public void BleOut_UpdatesFlexibleConnectionAndPersistsSettings()
+    {
+        INodeFactory[] factories = [new BleInputNodeFactory(), new BleOutNodeFactory()];
+        var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService());
+        var source = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == BleInputBlock.TypeId), 0, 0);
+        var sink = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == BleOutBlock.TypeId), 200, 0);
+        editor.HandlePortConnection(source.Outputs.Single(), sink.Inputs.Single(port => port.Id == BleOutBlock.DataPortId));
+        Assert.Equal(PortDataSchema.TimeSeries1D, Assert.Single(editor.Connections).DataSchema);
+        sink.SerialOutInputSchema = "Vector";
+        sink.BleInputDeviceId = "synthetic-device";
+        sink.BleOutWriteCharacteristicUuid = "12345678-1234-1234-1234-123456789abc";
+        Assert.Equal(PortDataSchema.NumericVector1D, Assert.Single(editor.Connections).DataSchema);
+        using var settings = JsonDocument.Parse(sink.SettingsJson);
+        Assert.Equal("Vector", settings.RootElement.GetProperty("inputSchema").GetString());
+        Assert.Equal("synthetic-device", settings.RootElement.GetProperty("deviceId").GetString());
+        Assert.Equal("12345678-1234-1234-1234-123456789abc", settings.RootElement.GetProperty("writeCharacteristicUuid").GetString());
+        sink.BleInputResetUuidsCommand.Execute(null);
+        Assert.Equal(BleOutSettings.NordicUartRxCharacteristicUuid, sink.BleOutWriteCharacteristicUuid);
     }
 
     [Fact]
@@ -3259,6 +3285,137 @@ public sealed class FlowEditorViewModelTests
 
         Assert.Equal(["DEBUG", "INPUT", "Basic Process", "OUTPUT"], viewModel.Palette.Groups.Select(static group => group.DisplayName));
         Assert.All(viewModel.Palette.Groups, group => Assert.Single(group.Nodes));
+    }
+
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
+    public void Palette_GroupsCommunicationNodesWithoutChangingNodeTypes(string culture)
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var palette = new NodePaletteViewModel(new BuiltInNodePlugin().NodeFactories);
+            var communication = palette.Groups.Single(group => group.DisplayName == NodeLibraryStrings.Communication);
+
+            Assert.Equal(
+                new[] { BleInputBlock.TypeId, "dataprocesses.input.ble-notify", "dataprocesses.output.ble", SerialInputBlock.TypeId, "dataprocesses.output.serial", MqttInBlock.TypeId, MqttOutBlock.TypeId, "dataprocesses.communication.mqtt-broker" }.OrderBy(id => id),
+                communication.Nodes.Where(node => node.IsAvailable).Select(node => node.TypeId).OrderBy(id => id));
+            Assert.Equal(NodeType.Output, communication.Nodes.Single(node => node.TypeId == MqttOutBlock.TypeId).NodeType);
+            Assert.All(communication.Nodes.Where(node => node.IsAvailable && node.TypeId is not (MqttOutBlock.TypeId or "dataprocesses.output.serial" or "dataprocesses.output.ble")),
+                node => Assert.Equal(NodeType.Input, node.NodeType));
+            Assert.DoesNotContain(palette.Groups.Where(group => group != communication).SelectMany(group => group.Nodes),
+                node => node.TypeId is BleInputBlock.TypeId or SerialInputBlock.TypeId or MqttInBlock.TypeId or MqttOutBlock.TypeId);
+            Assert.Contains(palette.Groups, group => group.NodeType == NodeType.Input);
+            Assert.True(communication.ShowCategoryHeaders);
+            Assert.Equal(["Serial", "BLE", "MQTT"], communication.Categories.Select(category => category.DisplayName));
+            Assert.Equal(["SerialIn", "SerialOut"], communication.Categories[0].Nodes.Select(node => node.DisplayName));
+            Assert.Equal(["BleIn", "BleNotify", "BleOut"], communication.Categories[1].Nodes.Select(node => node.DisplayName));
+            Assert.Equal(["MqttBroker", "MqttIn", "MqttOut"], communication.Categories[2].Nodes.Select(node => node.DisplayName));
+            var placeholders = communication.Nodes.Where(node => node.IsUnavailable).ToArray();
+            Assert.Empty(placeholders);
+            Assert.All(placeholders, node =>
+            {
+                Assert.Contains(NodeLibraryStrings.NotImplemented, node.InfoText);
+                Assert.Equal(node.InfoText, node.ToolTipText);
+                Assert.Equal(node.InfoText, node.AccessibleName);
+            });
+
+            communication.IsExpanded = false;
+            palette.SearchText = "Communication";
+            var searchGroup = Assert.Single(palette.Groups);
+            Assert.True(searchGroup.IsExpanded);
+            Assert.Equal(8, searchGroup.Count);
+            palette.SearchText = "BLE";
+            var bleGroup = Assert.Single(palette.Groups);
+            Assert.True(bleGroup.ShowCategoryHeaders);
+            Assert.Equal("BLE", Assert.Single(bleGroup.Categories).DisplayName);
+            Assert.Equal(["BleIn", "BleNotify", "BleOut"], bleGroup.Nodes.Select(node => node.DisplayName));
+            palette.SearchText = string.Empty;
+            Assert.False(palette.Groups.Single(group => group.DisplayName == NodeLibraryStrings.Communication).IsExpanded);
+            Assert.True(palette.Groups.Single(group => group.NodeType == NodeType.Input).IsExpanded);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
+    }
+
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
+    public void CommunicationNodes_ShowDescriptionsAndPortsInLibraryAndCanvas(string culture)
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var factories = new BuiltInNodePlugin().NodeFactories;
+            var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService());
+            foreach (var typeId in new[] { "dataprocesses.output.serial", "dataprocesses.input.ble-notify", "dataprocesses.output.ble", "dataprocesses.communication.mqtt-broker" })
+            {
+                var paletteNode = editor.Palette.FilteredNodes.Single(node => node.TypeId == typeId);
+                var placed = editor.PlacePaletteNode(paletteNode, 0, 0);
+                Assert.Equal(paletteNode.InfoText, paletteNode.ToolTipText);
+                Assert.Equal(paletteNode.InfoText, placed.InfoText);
+                Assert.Contains(paletteNode.DisplayName, placed.InfoText);
+                foreach (var port in placed.Definition.Ports)
+                {
+                    Assert.Contains(port.DisplayName, placed.InfoText);
+                }
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
+    }
+
+    [Fact]
+    public void Palette_UnimplementedNodesCannotBePlacedAndAreReplacedByRegisteredOutput()
+    {
+        INodeFactory[] factories = [new BleInputNodeFactory()];
+        var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService());
+        var placeholder = editor.Palette.FilteredNodes.Single(node => node.DisplayName == "BleOut");
+
+        Assert.False(placeholder.IsAvailable);
+        Assert.Throws<InvalidOperationException>(() => editor.PlacePaletteNode(placeholder, 0, 0));
+        editor.AddNodeCommand.Execute(placeholder);
+        Assert.Empty(editor.Nodes);
+        Assert.Equal(placeholder.InfoText, editor.InteractionStatus);
+
+        var palette = new NodePaletteViewModel([factories[0], new TestNodeFactory("test.ble-output", "BleOut", NodeType.Output)]);
+        var output = Assert.Single(palette.FilteredNodes, node => node.DisplayName == "BleOut");
+        Assert.True(output.IsAvailable);
+        Assert.Equal("BLE", palette.Groups.Single(group => group.DisplayName == NodeLibraryStrings.Communication)
+            .Categories.Single().DisplayName);
+    }
+
+    [Theory]
+    [InlineData("ja", "BLE GATT通知")]
+    [InlineData("en", "BLE GATT notifications")]
+    public void BleIn_InformationAndHelpDescribeOutput(string culture, string description)
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            INodeFactory[] factories = [new BleInputNodeFactory()];
+            var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService());
+            var palette = editor.Palette.FilteredNodes.Single(node => node.TypeId == BleInputBlock.TypeId);
+            var placed = editor.PlacePaletteNode(palette, 0, 0);
+
+            Assert.Equal(palette.InfoText, placed.InfoText);
+            Assert.Contains(description, palette.InfoText, StringComparison.Ordinal);
+            Assert.Contains("Numeric Vector", palette.InfoText, StringComparison.Ordinal);
+            Assert.Contains("millis", SourceNodeStrings.BleInHelp, StringComparison.Ordinal);
+            Assert.Contains("FS", SourceNodeStrings.BleInHelp, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
     }
 
     [Fact]

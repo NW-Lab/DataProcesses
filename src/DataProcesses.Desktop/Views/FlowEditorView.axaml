@@ -185,8 +185,10 @@
                                                                                     FontWeight="Bold"
                                                                                     ToolTip.Tip="{Binding InfoText}"
                                                                                     AutomationProperties.Name="{Binding InfoAccessibleName}" />
+                                                                            <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
+                                                                                       Text="{Binding AvailabilityText}" IsVisible="{Binding IsUnavailable}" FontSize="10" />
                                                                             <ContentControl Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2"
-                                                                                            Content="{Binding}"
+                                                                                            IsVisible="{Binding IsAvailable}" Content="{Binding}"
                                                                                             ContentTemplate="{StaticResource PalettePortFlowTemplate}"
                                                                                             HorizontalAlignment="Stretch" />
                                                                         </Grid>
@@ -211,9 +213,10 @@
                                                                             </Border>
                                                                             <TextBlock Grid.Column="1" Text="{Binding Title}" Foreground="#0F172A" FontWeight="SemiBold" FontSize="12" TextWrapping="Wrap" />
                                                                             <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Subtitle}" IsVisible="{Binding HasSubtitle}" FontSize="9" Foreground="#475569" TextWrapping="Wrap" />
-                                                                            <ContentControl Grid.Row="2" Grid.Column="1"
-                                                                                            Margin="0,3,0,0"
-                                                                                            HorizontalAlignment="Stretch"
+                                                                            <TextBlock Grid.Row="2" Grid.Column="1" Margin="0,3,0,0"
+                                                                                       Text="{Binding AvailabilityText}" IsVisible="{Binding IsUnavailable}" FontSize="10" />
+                                                                            <ContentControl Grid.Row="2" Grid.Column="1" Margin="0,3,0,0"
+                                                                                            IsVisible="{Binding IsAvailable}" HorizontalAlignment="Stretch"
                                                                                             Content="{Binding}"
                                                                                             ContentTemplate="{StaticResource PalettePortFlowTemplate}" />
                                                                             <Button Grid.Column="2"
@@ -863,8 +866,53 @@
                                        IsVisible="{Binding SelectedNode.SerialInputIsTimeSeries}"
                                        AutomationProperties.Name="{x:Static resources:SerialInputStrings.ChannelCount}" />
                     </StackPanel>
-                    <TextBlock Grid.Row="12" Text="BLE Input settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsBleInputNode}" />
+                    <TextBlock Grid.Row="12" Text="{x:Static resources:SerialInputStrings.OutputSettings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsSerialOutNode}" />
+                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsSerialOutNode}">
+                        <TextBlock Text="{x:Static resources:SerialInputStrings.Port}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.SerialInputTSComPorts}"
+                                  SelectedItem="{Binding SelectedNode.SerialInputTSComPortName}"
+                                  AutomationProperties.Name="{x:Static resources:SerialInputStrings.Port}" />
+                        <TextBlock Text="{x:Static resources:SerialInputStrings.BaudRate}" FontWeight="SemiBold" />
+                        <NumericUpDown Minimum="1" Increment="9600" Value="{Binding SelectedNode.SerialInputTSBaudRate}"
+                                       AutomationProperties.Name="{x:Static resources:SerialInputStrings.BaudRate}" />
+                        <TextBlock Text="{x:Static resources:SerialInputStrings.OutputSchema}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.SerialOutInputSchemas}"
+                                  SelectedItem="{Binding SelectedNode.SerialOutInputSchema}"
+                                  AutomationProperties.Name="{x:Static resources:SerialInputStrings.OutputSchema}" />
+                        <CheckBox Content="{x:Static resources:SerialInputStrings.OutputIncludeTime}"
+                                  IsChecked="{Binding SelectedNode.SerialOutIncludeTime}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="12" Text="{x:Static resources:BleInputFSStrings.OutSettings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsBleOutNode}" />
+                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsBleOutNode}">
+                        <TextBlock Text="{x:Static resources:BleInputFSStrings.Device}" FontWeight="SemiBold" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                            <ComboBox Grid.Column="0" ItemsSource="{Binding SelectedNode.BleInputDeviceChoices}"
+                                      SelectedItem="{Binding SelectedNode.BleInputSelectedDevice}"
+                                      AutomationProperties.Name="{x:Static resources:BleInputFSStrings.Device}">
+                                <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="1" Content="{x:Static resources:BleInputFSStrings.Scan}"
+                                    Command="{Binding SelectedNode.BleInputRefreshDevicesCommand}" />
+                        </Grid>
+                        <TextBlock Text="{x:Static resources:BleInputFSStrings.DeviceId}" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding SelectedNode.BleInputDeviceId}" AutomationProperties.Name="{x:Static resources:BleInputFSStrings.DeviceId}" />
+                        <TextBlock Text="{x:Static resources:BleInputFSStrings.DeviceName}" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding SelectedNode.BleInputDeviceName}" AutomationProperties.Name="{x:Static resources:BleInputFSStrings.DeviceName}" />
+                        <TextBlock Text="{x:Static resources:BleInputFSStrings.ServiceUuid}" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding SelectedNode.BleInputServiceUuid}" AutomationProperties.Name="{x:Static resources:BleInputFSStrings.ServiceUuid}" />
+                        <TextBlock Text="{x:Static resources:BleInputFSStrings.WriteUuid}" FontWeight="SemiBold" />
+                        <TextBox Text="{Binding SelectedNode.BleOutWriteCharacteristicUuid}" AutomationProperties.Name="{x:Static resources:BleInputFSStrings.WriteUuid}" />
+                        <Button Content="{x:Static resources:BleInputFSStrings.ResetUuids}" Command="{Binding SelectedNode.BleInputResetUuidsCommand}" />
+                        <TextBlock Text="{x:Static resources:SerialInputStrings.OutputSchema}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.SerialOutInputSchemas}" SelectedItem="{Binding SelectedNode.SerialOutInputSchema}"
+                                  AutomationProperties.Name="{x:Static resources:SerialInputStrings.OutputSchema}" />
+                        <CheckBox Content="{x:Static resources:SerialInputStrings.OutputIncludeTime}" IsChecked="{Binding SelectedNode.SerialOutIncludeTime}" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="12" Text="{Binding SelectedNode.BleInputSettingsTitle}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsBleInputNode}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsBleInputNode}">
+                        <CheckBox Content="{x:Static resources:BleInputFSStrings.NotifyAutoStart}"
+                                  IsVisible="{Binding SelectedNode.IsBleNotifyNode}"
+                                  IsChecked="{Binding SelectedNode.BleNotifyStartOnFlowStart}" />
                         <TextBlock Text="BLE device" FontWeight="SemiBold" />
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                             <ComboBox Grid.Column="0"
@@ -1214,7 +1262,16 @@
                         <ComboBox ItemsSource="{Binding SelectedNode.FilterFSOrders}"
                                   SelectedItem="{Binding SelectedNode.FilterFSOrder}" />
                     </StackPanel>
-                    <TextBlock Grid.Row="12" Text="MQTT_In settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMqttInNode}" />
+                    <TextBlock Grid.Row="12" Text="{x:Static resources:SourceNodeStrings.MqttBrokerSettings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMqttBrokerNode}" />
+                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsMqttBrokerNode}">
+                        <TextBlock Text="{x:Static resources:SourceNodeStrings.MqttBrokerPort}" FontWeight="SemiBold" />
+                        <NumericUpDown Minimum="1" Maximum="65535" Value="{Binding SelectedNode.MqttBrokerPort}"
+                                       AutomationProperties.Name="{x:Static resources:SourceNodeStrings.MqttBrokerPort}" />
+                        <CheckBox Content="{x:Static resources:SourceNodeStrings.MqttBrokerLocalOnly}"
+                                  IsChecked="{Binding SelectedNode.MqttBrokerLocalOnly}" />
+                        <TextBlock Text="{x:Static resources:SourceNodeStrings.MqttBrokerWarning}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <TextBlock Grid.Row="12" Text="{x:Static resources:SourceNodeStrings.MqttInSettings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMqttInNode}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsMqttInNode}">
                         <TextBlock Text="Broker host" FontWeight="SemiBold" />
                         <TextBox Text="{Binding SelectedNode.MqttInBrokerHost}" />
@@ -1233,7 +1290,7 @@
                         <ComboBox ItemsSource="{Binding SelectedNode.MqttQualityOfServiceLevels}"
                                   SelectedItem="{Binding SelectedNode.MqttInQualityOfService}" />
                     </StackPanel>
-                    <TextBlock Grid.Row="12" Text="MQTT_Out settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMqttOutNode}" />
+                    <TextBlock Grid.Row="12" Text="{x:Static resources:SourceNodeStrings.MqttOutSettings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMqttOutNode}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsMqttOutNode}">
                         <TextBlock Text="Broker host" FontWeight="SemiBold" />
                         <TextBox Text="{Binding SelectedNode.MqttOutBrokerHost}" />

@@ -12,6 +12,7 @@ using DataProcesses.Desktop.Services;
 using DataProcesses.Desktop.Resources;
 using DataProcesses.Engine;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleNotify;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
@@ -32,6 +33,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeatmapOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalImg;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalVec;
@@ -624,6 +626,12 @@ public sealed class FlowEditorViewModel : ViewModelBase
             return;
         }
 
+        if (!paletteNode.IsAvailable)
+        {
+            InteractionStatus = paletteNode.InfoText;
+            return;
+        }
+
         AddNodeAt(paletteNode, nextNodeX, nextNodeY);
         nextNodeX += 48;
         nextNodeY += 36;
@@ -631,6 +639,11 @@ public sealed class FlowEditorViewModel : ViewModelBase
 
     private CanvasNodeViewModel AddNodeAt(PaletteNodeViewModel paletteNode, double x, double y)
     {
+        if (!paletteNode.IsAvailable)
+        {
+            throw new InvalidOperationException(paletteNode.InfoText);
+        }
+
         var initialSettingsJson = CreateInitialSettingsJson(paletteNode.TypeId);
         var node = new CanvasNodeViewModel(
             new NodeInstance(GetNextNodeId(), paletteNode.TypeId, Math.Max(0, x), Math.Max(0, y), initialSettingsJson, Name: paletteNode.Title),
@@ -646,7 +659,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
 
     private static string CreateInitialSettingsJson(string nodeTypeId)
     {
-        if (string.Equals(nodeTypeId, BleInputBlock.TypeId, StringComparison.Ordinal))
+        if (nodeTypeId is BleInputBlock.TypeId or BleNotifyBlock.TypeId)
         {
             var settings = BleInputSettings.Default;
             return JsonSerializer.Serialize(new
@@ -852,6 +865,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
         SelectedPaletteNode = paletteNode;
         InteractionStatus = paletteNode is null
             ? "Drag a Block from the Node Library onto the canvas."
+            : !paletteNode.IsAvailable ? paletteNode.InfoText
             : $"Drag {paletteNode.DisplayName} onto the canvas, then release it.";
     }
 
@@ -1078,6 +1092,11 @@ public sealed class FlowEditorViewModel : ViewModelBase
             if (target.SupportedDataSchemas is { Count: > 0 } && targetNode.IsTextOutputSettingsNode)
             {
                 return targetNode.SelectedTextOutputSchema;
+            }
+
+            if (target.SupportedDataSchemas is { Count: > 0 } && targetNode.IsLineOutputNode)
+            {
+                return targetNode.SelectedSerialOutSchema;
             }
 
             if (target.SupportedDataSchemas is { Count: > 0 } && targetNode.IsFftOrWaveletNode)
@@ -1932,6 +1951,24 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 return source is not null && !source.IsUnifiedTestSignal && !source.IsSerialInputNode
                     && output?.Definition.SupportedDataSchemas is { Count: > 0 }
                     ? connection with { DataSchema = node.SelectedFftInputSchema } : connection;
+            }).ToArray();
+            RebuildConnections(updated);
+            Validate();
+        }
+        else if (e.PropertyName == nameof(CanvasNodeViewModel.SelectedSerialOutSchema) && node.IsLineOutputNode)
+        {
+            var updated = Connections.Select(static item => item.Connection).Select(connection =>
+            {
+                if (connection.TargetNodeId != node.Id || connection.TargetPortId != SerialOutBlock.DataPortId)
+                {
+                    return connection;
+                }
+
+                var source = Nodes.FirstOrDefault(candidate => candidate.Id == connection.SourceNodeId);
+                var output = source?.Outputs.FirstOrDefault(port => port.Id == connection.SourcePortId);
+                return source is not null && !source.IsUnifiedTestSignal && !source.IsSerialInputNode
+                    && output?.Definition.SupportedDataSchemas is { Count: > 0 }
+                    ? connection with { DataSchema = node.SelectedSerialOutSchema } : connection;
             }).ToArray();
             RebuildConnections(updated);
             Validate();

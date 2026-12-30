@@ -76,14 +76,18 @@ Block-specific settings use this JSON shape:
 |---|---|---|
 | `CsvInput/` | `dataprocesses.input.csv` | CSV source that reads `millis,CH1...` records from file or COM input and emits per-channel Fast Stream outputs as `millis,value`. |
 | `SerialInput/` | `dataprocesses.input.serial-st` | Unified serial CSV source with Inspector-selected TS or Vector output. |
+| `SerialOut/` | `dataprocesses.output.serial` | Serial output for numeric CSV rows, JSON arrays, and JSON Message envelopes; shares a COM connection with SerialIn. |
 | `BleInput/` | `dataprocesses.input.ble` | Single BLE GATT source. The connected receiver selects TS, fixed-rate FS, or Numeric Vector output; the Block retains common device settings and the selected mode's format settings. |
+| `BleNotify/` | `dataprocesses.input.ble-notify` | BLE notification receiver with Payload-controlled start and stop. |
+| `BleOut/` | `dataprocesses.output.ble` | Writes numeric and JSON lines to a BLE UART-style writable characteristic. |
 | `CameraInputImage/` | `dataprocesses.input.camera-image` | Camera2Image: Camera/Movie source with JSON `mode`, `play`, `getCameraInfo`, `setCameraNo`, AutoGain/WB controls, status JSON, and RGB24 image output. |
 | `MovieInputImage/` | `dataprocesses.input.movie-image` | MovieFile2Image: standalone movie source emitting RGB24 frames at a configured FPS while JSON `isPlay` is true. |
 | `UVCameraInputImage/` | `dataprocesses.input.uv-camera-image` | UVCamera2Image: UV camera source emitting RGB24 frames while JSON `isPlay` is true. |
 | `MicInputFS/` | `dataprocesses.input.mic-fs` | Mic2Wave: Windows default microphone source with configurable sample rate and Stereo/Left/Right Fast Stream output. |
 | `AudioOutFS/` | `dataprocesses.output.audio-fs` | Wave2Audio: WASAPI fixed-rate audio playback with Dashboard mute/record controls and Inspector-selected WAV folder/prefix. |
-| `MqttIn/` | `dataprocesses.input.mqtt-in` | MQTT subscription source that parses broker payloads as JSON and emits `JsonMessage` packets. |
-| `MqttOut/` | `dataprocesses.output.mqtt-out` | Publishes JSON Message payloads to an MQTT broker with configurable topic, QoS, and retain behavior. |
+| `MqttIn/` | `dataprocesses.input.mqtt-in` | MqttIn: MQTT subscription source that parses broker payloads as JSON and emits `JsonMessage` packets. |
+| `MqttOut/` | `dataprocesses.output.mqtt-out` | MqttOut: publishes JSON Message payloads to an MQTT broker with configurable topic, QoS, and retain behavior. |
+| `MqttBroker/` | `dataprocesses.communication.mqtt-broker` | Unauthenticated test MQTT broker with JSON Message debug output. |
 | `TestSignalOutput/` | `dataprocesses.test-signal` | TestSignal: test signal source with Inspector-selectable TS, FS, Vector and Image output. |
 | `Trigger/` | `dataprocesses.trigger` | Payload source that emits configured values on manual action, execution start, and periodic timing. |
 | `WaveFrequencyFilter/` | `dataprocesses.filter.filter-st` | TS/FS frequency filter; the former FilterFS ID migrates to this Block. |

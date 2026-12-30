@@ -1,5 +1,6 @@
 using Avalonia.Media.Imaging;
 
+using DataProcesses.Desktop.Resources;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Desktop.ViewModels;
@@ -11,10 +12,19 @@ public sealed class PaletteNodeViewModel : ViewModelBase
         ArgumentNullException.ThrowIfNull(factory);
 
         Factory = factory;
+        Definition = factory.Definition;
         IconImage = NodeIconLoader.Load(Definition.IconPath);
         InputBadges = PalettePortBadgeViewModel.Create(Definition.Ports, PortDirection.Input);
         OutputBadges = PalettePortBadgeViewModel.Create(Definition.Ports, PortDirection.Output);
         InfoText = NodeHelpText.Create(Definition);
+    }
+
+    internal PaletteNodeViewModel(string typeId, string title, string category)
+    {
+        Definition = new NodeDefinition(typeId, title, category, string.Empty, [], NodeType.Output, Title: title);
+        InputBadges = [];
+        OutputBadges = [];
+        InfoText = $"{title}: {NodeLibraryStrings.NotImplemented}";
     }
 
     public IReadOnlyList<PalettePortBadgeViewModel> InputBadges { get; }
@@ -29,15 +39,21 @@ public sealed class PaletteNodeViewModel : ViewModelBase
 
     public string ToolTipText => InfoText;
 
-    public string AccessibleName => $"{Title}, {PortSummary}";
+    public string AccessibleName => IsAvailable ? $"{Title}, {PortSummary}" : InfoText;
+
+    public bool IsAvailable => Factory is not null;
+
+    public bool IsUnavailable => !IsAvailable;
+
+    public string AvailabilityText => NodeLibraryStrings.NotImplementedLabel;
 
     public string InfoText { get; }
 
     public string InfoAccessibleName => NodeHelpText.CreateAccessibleName(Title);
 
-    public INodeFactory Factory { get; }
+    public INodeFactory? Factory { get; }
 
-    public NodeDefinition Definition => Factory.Definition;
+    public NodeDefinition Definition { get; }
 
     public string TypeId => Definition.TypeId;
 

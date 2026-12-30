@@ -6,6 +6,90 @@ namespace DataProcesses.Engine.Tests;
 
 public sealed class FlowRunnerTests
 {
+    [Fact]
+    public async Task RunAsync_StartsIndependentNodesConcurrently()
+    {
+        var firstStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var definition = new NodeDefinition("wait", "Wait", "Tests", "1", []);
+        var runner = new FlowRunner([new TestNodeFactory(definition, id =>
+            id == "first"
+                ? new CoordinatedNode(definition, firstStarted, secondStarted.Task)
+                : new CoordinatedNode(definition, secondStarted, firstStarted.Task))]);
+        var flow = new FlowDocument(Guid.NewGuid(), "Parallel",
+            [new NodeInstance("first", "wait", 0, 0, "{}"), new NodeInstance("second", "wait", 0, 0, "{}")], []);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+
+        var result = await runner.RunAsync(flow, timeout.Token);
+
+        Assert.Equal(FlowExecutionState.Stopped, result.State);
+        Assert.True(firstStarted.Task.IsCompletedSuccessfully);
+        Assert.True(secondStarted.Task.IsCompletedSuccessfully);
+    }
+
+    [Fact]
+    public async Task RunAsync_CancelsOtherNodesWhenOneFails()
+    {
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var canceled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var definition = new NodeDefinition("failure", "Failure", "Tests", "1", []);
+        var runner = new FlowRunner([new TestNodeFactory(definition, id =>
+            new FailureNode(definition, id == "fail", entered, canceled))]);
+        var flow = new FlowDocument(Guid.NewGuid(), "Failure",
+            [new NodeInstance("wait", "failure", 0, 0, "{}"), new NodeInstance("fail", "failure", 0, 0, "{}")], []);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+
+        var result = await runner.RunAsync(flow, timeout.Token);
+
+        Assert.Equal(FlowExecutionState.Faulted, result.State);
+        Assert.True(canceled.Task.IsCompletedSuccessfully);
+        Assert.Contains(result.Logs, log => log.Message.Contains("synthetic failure", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task RunAsync_SerializesConcurrentInputsToOneNode()
+    {
+        var firstEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondAttempted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var source = new NodeDefinition("source", "Source", "Tests", "1",
+            [new PortDefinition("out", "Output", PortDirection.Output, PortDataKind.FastStream)]);
+        var sink = new NodeDefinition("sink", "Sink", "Tests", "1",
+            [
+                new PortDefinition("first", "First", PortDirection.Input, PortDataKind.FastStream),
+                new PortDefinition("second", "Second", PortDirection.Input, PortDataKind.FastStream),
+            ]);
+        var runner = new FlowRunner([
+            new TestNodeFactory(source, id => new ConcurrentSourceNode(source, id == "second", firstEntered, secondAttempted)),
+            new TestNodeFactory(sink, _ => new ConcurrentSinkNode(sink, firstEntered, secondEntered, release)),
+        ]);
+        var flow = new FlowDocument(Guid.NewGuid(), "Concurrent inputs",
+            [
+                new NodeInstance("first", "source", 0, 0, "{}"),
+                new NodeInstance("second", "source", 0, 0, "{}"),
+                new NodeInstance("sink", "sink", 0, 0, "{}"),
+            ],
+            [
+                new Connection("first", "out", "sink", "first", PortDataKind.FastStream),
+                new Connection("second", "out", "sink", "second", PortDataKind.FastStream),
+            ]);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var run = runner.RunAsync(flow, timeout.Token).AsTask();
+        try
+        {
+            await secondAttempted.Task.WaitAsync(timeout.Token);
+            Assert.False(secondEntered.Task.IsCompleted);
+        }
+        finally
+        {
+            release.TrySetResult();
+        }
+
+        Assert.Equal(FlowExecutionState.Stopped, (await run).State);
+        Assert.True(secondEntered.Task.IsCompletedSuccessfully);
+    }
+
     [Theory]
     [InlineData(true, PortDataSchema.TimeSeries1D)]
     [InlineData(false, PortDataSchema.Unspecified)]
@@ -429,6 +513,88 @@ public sealed class FlowRunnerTests
 
         Assert.Equal(FlowExecutionState.Faulted, result.State);
         Assert.Contains(result.ValidationIssues, issue => issue.Code == FlowValidationIssueCode.MissingRequiredInput);
+    }
+
+    private sealed class CoordinatedNode(NodeDefinition definition, TaskCompletionSource entered, Task other) : INode
+    {
+        public NodeDefinition Definition => definition;
+        public ValueTask InitializeAsync(INodeContext context, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+        public ValueTask OnPacketAsync(string inputPortId, IDataPacket packet, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+        public async ValueTask StartAsync(CancellationToken cancellationToken)
+        {
+            entered.SetResult();
+            await other.WaitAsync(cancellationToken);
+        }
+        public ValueTask StopAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    }
+
+    private sealed class FailureNode(NodeDefinition definition, bool fail, TaskCompletionSource entered, TaskCompletionSource canceled) : INode
+    {
+        public NodeDefinition Definition => definition;
+        public ValueTask InitializeAsync(INodeContext context, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+        public ValueTask OnPacketAsync(string inputPortId, IDataPacket packet, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+        public async ValueTask StartAsync(CancellationToken cancellationToken)
+        {
+            if (fail)
+            {
+                await entered.Task.WaitAsync(cancellationToken);
+                throw new InvalidOperationException("synthetic failure");
+            }
+
+            entered.SetResult();
+            try
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+            finally
+            {
+                canceled.SetResult();
+            }
+        }
+        public ValueTask StopAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    }
+
+    private sealed class ConcurrentSourceNode(
+        NodeDefinition definition, bool second, TaskCompletionSource firstEntered, TaskCompletionSource attempted) : INode
+    {
+        private INodeContext? context;
+        public NodeDefinition Definition => definition;
+        public ValueTask InitializeAsync(INodeContext nodeContext, CancellationToken cancellationToken)
+        {
+            context = nodeContext;
+            return ValueTask.CompletedTask;
+        }
+        public ValueTask OnPacketAsync(string inputPortId, IDataPacket packet, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+        public async ValueTask StartAsync(CancellationToken cancellationToken)
+        {
+            if (second) await firstEntered.Task.WaitAsync(cancellationToken);
+            var delivery = context!.EmitAsync("out", new TestPacket(), cancellationToken);
+            if (second) attempted.SetResult();
+            await delivery;
+        }
+        public ValueTask StopAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    }
+
+    private sealed class ConcurrentSinkNode(
+        NodeDefinition definition, TaskCompletionSource firstEntered, TaskCompletionSource secondEntered,
+        TaskCompletionSource release) : INode
+    {
+        public NodeDefinition Definition => definition;
+        public ValueTask InitializeAsync(INodeContext context, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+        public async ValueTask OnPacketAsync(string inputPortId, IDataPacket packet, CancellationToken cancellationToken)
+        {
+            if (inputPortId == "first")
+            {
+                firstEntered.SetResult();
+                await release.Task.WaitAsync(cancellationToken);
+            }
+            else
+            {
+                secondEntered.SetResult();
+            }
+        }
+        public ValueTask StartAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
+        public ValueTask StopAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
     }
 
     private sealed class SessionState : IDisposable

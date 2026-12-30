@@ -4,6 +4,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
+using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.UVCameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
@@ -32,11 +34,60 @@ public sealed class ProjectFileServiceTests : IDisposable
     private readonly string projectDirectory = Path.Combine(Path.GetTempPath(), "DataProcesses.Tests", Guid.NewGuid().ToString("N"));
 
     [Theory]
+    [InlineData(MqttInBlock.TypeId, "MQTT_In", "MqttIn", true)]
+    [InlineData(MqttOutBlock.TypeId, "MQTT_Out", "MqttOut", false)]
+    public async Task LoadAsync_RenamesMqttDefaultsWithoutChangingCustomNamesOrConnections(
+        string typeId, string oldName, string newName, bool isInput)
+    {
+        var service = new ProjectFileService();
+        var flowId = Guid.NewGuid();
+        var otherId = Guid.NewGuid();
+        var connection = isInput
+            ? new Connection("default", "message", "sink", "input", PortDataKind.JsonMessage, DataSchema: PortDataSchema.JsonEnvelope)
+            : new Connection("source", "output", "default", "message", PortDataKind.JsonMessage, DataSchema: PortDataSchema.JsonEnvelope);
+        var flow = new FlowDocument(flowId, "MQTT",
+            [new NodeInstance("default", typeId, 0, 0, """{"brokerHost":"localhost","port":1883}""", Name: oldName),
+             new NodeInstance("custom", typeId, 0, 0, "{}", Name: "Custom MQTT")], [connection]);
+        var other = new FlowDocument(otherId, "Other",
+            [new NodeInstance("default", typeId, 0, 0, "{}", Name: "Other MQTT")], []);
+        var dashboard = new DashboardDocument(Guid.NewGuid(), "MQTT",
+            [new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 0, 0, 2, 1,
+                 flowId.ToString(), "default", JsonSerializer.Serialize(new { title = oldName, content = "keep" })),
+             new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 2, 0, 2, 1,
+                 flowId.ToString(), "default", """{"title":"Custom widget"}"""),
+             new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 4, 0, 2, 1,
+                 flowId.ToString(), "custom", JsonSerializer.Serialize(new { title = oldName })),
+             new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 6, 0, 2, 1,
+                 otherId.ToString(), "default", JsonSerializer.Serialize(new { title = oldName }))]);
+        await service.SaveAsync(projectDirectory, "MQTT", [flow, other], [dashboard], CancellationToken.None);
+        var project = await service.LoadAsync(projectDirectory, CancellationToken.None);
+        Assert.Equal(newName, project.Flows[0].Nodes[0].Name);
+        Assert.Equal("Custom MQTT", project.Flows[0].Nodes[1].Name);
+        Assert.Equal(flow.Nodes[0].TypeId, project.Flows[0].Nodes[0].TypeId);
+        Assert.Equal(flow.Nodes[0].SettingsJson, project.Flows[0].Nodes[0].SettingsJson);
+        Assert.Equal(flow.Connections, project.Flows[0].Connections);
+        var widgets = Assert.Single(project.Dashboards).Widgets;
+        using (var settings = JsonDocument.Parse(widgets[0].SettingsJson))
+        {
+            Assert.Equal(newName, settings.RootElement.GetProperty("title").GetString());
+            Assert.Equal("keep", settings.RootElement.GetProperty("content").GetString());
+        }
+        Assert.Equal(dashboard.Widgets.Skip(1), widgets.Skip(1));
+        await service.SaveAsync(projectDirectory, "MQTT", project.Flows, project.Dashboards, CancellationToken.None);
+        var reloaded = await service.LoadAsync(projectDirectory, CancellationToken.None);
+        Assert.Equal(project.Flows[0].Nodes, reloaded.Flows[0].Nodes);
+        Assert.Equal(project.Flows[0].Connections, reloaded.Flows[0].Connections);
+        Assert.Equal(widgets, Assert.Single(reloaded.Dashboards).Widgets);
+    }
+
+    [Theory]
     [InlineData(CameraInputImageBlock.TypeId, "CameraInputImage", "Camera2Image", "image", PortDataSchema.Image2D)]
     [InlineData(MicInputFSBlock.TypeId, "MicInputFS", "Mic2Wave", "stream", PortDataSchema.FixedRateTimeSeries1D)]
     [InlineData(MovieInputImageBlock.TypeId, "MovieInputImage", "MovieFile2Image", "image", PortDataSchema.Image2D)]
     [InlineData(UVCameraInputImageBlock.TypeId, "UVCameraInputImage", "UVCamera2Image", "image", PortDataSchema.Image2D)]
     [InlineData(TestSignalOutputBlock.TypeId, "TestSignal Output", "TestSignal", "stream", PortDataSchema.TimeSeries1D)]
+    [InlineData(SerialInputBlock.TypeId, "Serial Input", "SerialIn", "stream", PortDataSchema.TimeSeries1D)]
+    [InlineData(BleInputBlock.TypeId, "BLE Input", "BleIn", "data", PortDataSchema.TimeSeries1D)]
     public async Task LoadAsync_RenamesSourceDefaultsWithoutChangingCustomNamesOrOtherFlows(
         string typeId, string oldName, string newName, string outputPort, PortDataSchema schema)
     {

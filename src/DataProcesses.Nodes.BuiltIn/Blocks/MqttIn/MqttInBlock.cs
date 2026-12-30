@@ -10,7 +10,7 @@ public static class MqttInBlock
 
     public static readonly NodeDefinition Definition = new(
         TypeId: TypeId,
-        DisplayName: "MQTT_In",
+        DisplayName: "MqttIn",
         Category: "Sources",
         Version: "0.1.0",
         Ports:
@@ -20,10 +20,12 @@ public static class MqttInBlock
                 "JSON Message",
                 PortDirection.Output,
                 PortDataKind.JsonMessage,
-                DataSchema: PortDataSchema.JsonEnvelope),
+                DataSchema: PortDataSchema.JsonEnvelope,
+                Description: "Received JSON payload with the MQTT topic and local receive timestamp."),
         ],
         NodeType: NodeType.Input,
-        Title: "MQTT_In",
+        Title: "MqttIn",
         Subtitle: "MQTT JSON input",
-        IconPath: IconPath);
+        IconPath: IconPath,
+        Description: "Subscribes to an MQTT topic filter and emits JSON Messages.");
 }

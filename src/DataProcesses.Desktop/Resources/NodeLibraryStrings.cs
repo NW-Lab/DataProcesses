@@ -11,6 +11,9 @@ public static class NodeLibraryStrings
     public static string Compact => Get(nameof(Compact));
     public static string CompactToolTip => Get(nameof(CompactToolTip));
     public static string CompactAccessibleName => Get(nameof(CompactAccessibleName));
+    public static string Communication => Get(nameof(Communication));
+    public static string NotImplemented => Get(nameof(NotImplemented));
+    public static string NotImplementedLabel => Get(nameof(NotImplementedLabel));
 
     private static string Get(string key) => Manager.GetString(key, CultureInfo.CurrentUICulture)
         ?? throw new MissingManifestResourceException($"Missing Node Library resource '{key}'.");

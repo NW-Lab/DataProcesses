@@ -15,6 +15,8 @@ public sealed class BleInputBlockTests
         var port = Assert.Single(factory.Definition.Ports);
 
         Assert.Equal(BleInputBlock.TypeId, factory.Definition.TypeId);
+        Assert.Equal("BleIn", factory.Definition.DisplayName);
+        Assert.Equal("BleIn", factory.Definition.Title);
         Assert.Equal(BleInputBlock.DataPortId, port.Id);
         Assert.Equal(PortDirection.Output, port.Direction);
         Assert.Equal(PortDataKind.FastStream, port.DataKind);

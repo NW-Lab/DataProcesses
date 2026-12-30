@@ -1,4 +1,4 @@
-# MQTT_Out Block
+# MqttOut Block
 
 Publishes the JSON payload from each incoming JSON Message to an MQTT broker.
 
@@ -25,3 +25,5 @@ The MQTT application payload contains only the input message's JSON `payload`, e
 | `retain` | boolean | `false` | Requests that the broker retain the latest message for the topic. |
 
 When the topic setting is empty, each incoming message must provide a non-empty topic. The node connects on the first received packet and disposes its client when the flow stops.
+
+Existing default `MQTT_Out` node and Dashboard widget titles migrate to `MqttOut`. Custom names, the type ID, port ID, and settings are preserved.

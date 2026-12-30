@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+
 using DataProcesses.Core;
 using DataProcesses.Plugin.Abstractions;
 
@@ -40,10 +42,10 @@ public sealed class FlowRunner
         ArgumentNullException.ThrowIfNull(session);
         session.Bind(document.Id);
 
-        var logs = new List<FlowExecutionLogEntry>();
-        var outputPackets = new List<FlowOutputPacket>();
+        var logs = new ConcurrentQueue<FlowExecutionLogEntry>();
+        var outputPackets = new ConcurrentQueue<FlowOutputPacket>();
         State = FlowExecutionState.Validating;
-        logs.Add(CreateLog(FlowExecutionLogLevel.Information, "Validating flow."));
+        logs.Enqueue(CreateLog(FlowExecutionLogLevel.Information, "Validating flow."));
 
         var validationResult = FlowValidator.Validate(
             document,
@@ -52,18 +54,19 @@ public sealed class FlowRunner
         if (!validationResult.IsValid)
         {
             State = FlowExecutionState.Faulted;
-            logs.Add(CreateLog(FlowExecutionLogLevel.Error, "Flow validation failed."));
-            return new FlowRunResult(State, validationResult.Issues, logs);
+            logs.Enqueue(CreateLog(FlowExecutionLogLevel.Error, "Flow validation failed."));
+            return new FlowRunResult(State, validationResult.Issues, logs.ToArray());
         }
 
         var orderedNodes = GetTopologicalOrder(document);
         var enabledNodes = orderedNodes.Where(static node => node.IsEnabled).ToArray();
         var runtimeNodes = new Dictionary<string, INode>(StringComparer.Ordinal);
+        var initializedNodes = new List<NodeInstance>();
 
         try
         {
             State = FlowExecutionState.Starting;
-            logs.Add(CreateLog(FlowExecutionLogLevel.Information, "Starting flow."));
+            logs.Enqueue(CreateLog(FlowExecutionLogLevel.Information, "Starting flow."));
 
             foreach (var node in enabledNodes)
             {
@@ -76,9 +79,10 @@ public sealed class FlowRunner
                 runtimeNodes.Add(node.Id, runtimeNode);
             }
 
+            var inputGates = runtimeNodes.Keys.ToDictionary(static id => id, static _ => new SemaphoreSlim(1, 1), StringComparer.Ordinal);
             var contexts = runtimeNodes.ToDictionary(
                 static pair => pair.Key,
-                pair => new FlowNodeContext(pair.Key, document.Connections, document.Nodes, factoriesByTypeId, runtimeNodes, logs, outputPackets, session),
+                pair => new FlowNodeContext(pair.Key, document.Connections, document.Nodes, factoriesByTypeId, runtimeNodes, inputGates, logs, outputPackets, session),
                 StringComparer.Ordinal);
 
             foreach (var node in enabledNodes)
@@ -86,56 +90,65 @@ public sealed class FlowRunner
                 cancellationToken.ThrowIfCancellationRequested();
 
                 await runtimeNodes[node.Id].InitializeAsync(contexts[node.Id], cancellationToken).ConfigureAwait(false);
-                logs.Add(CreateLog(FlowExecutionLogLevel.Information, "Initialized node.", node.Id));
+                initializedNodes.Add(node);
+                logs.Enqueue(CreateLog(FlowExecutionLogLevel.Information, "Initialized node.", node.Id));
             }
 
             State = FlowExecutionState.Running;
-            logs.Add(CreateLog(FlowExecutionLogLevel.Information, "Flow is running."));
+            logs.Enqueue(CreateLog(FlowExecutionLogLevel.Information, "Flow is running."));
 
-            foreach (var node in enabledNodes)
+            using var runCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var startTasks = enabledNodes.Select(node => Task.Run(async () =>
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                await runtimeNodes[node.Id].StartAsync(cancellationToken).ConfigureAwait(false);
-                logs.Add(CreateLog(FlowExecutionLogLevel.Information, "Started node.", node.Id));
-            }
+                try
+                {
+                    await runtimeNodes[node.Id].StartAsync(runCancellation.Token).ConfigureAwait(false);
+                    logs.Enqueue(CreateLog(FlowExecutionLogLevel.Information, "Started node.", node.Id));
+                }
+                catch
+                {
+                    await runCancellation.CancelAsync().ConfigureAwait(false);
+                    throw;
+                }
+            }, CancellationToken.None)).ToArray();
+            await Task.WhenAll(startTasks).ConfigureAwait(false);
 
             State = FlowExecutionState.Stopping;
-            logs.Add(CreateLog(FlowExecutionLogLevel.Information, "Stopping flow."));
+            logs.Enqueue(CreateLog(FlowExecutionLogLevel.Information, "Stopping flow."));
 
             for (var index = enabledNodes.Length - 1; index >= 0; index--)
             {
                 var node = enabledNodes[index];
                 await runtimeNodes[node.Id].StopAsync(cancellationToken).ConfigureAwait(false);
-                logs.Add(CreateLog(FlowExecutionLogLevel.Information, "Stopped node.", node.Id));
+                logs.Enqueue(CreateLog(FlowExecutionLogLevel.Information, "Stopped node.", node.Id));
             }
 
             State = FlowExecutionState.Stopped;
-            logs.Add(CreateLog(FlowExecutionLogLevel.Information, "Flow stopped."));
-            return new FlowRunResult(State, validationResult.Issues, logs)
+            logs.Enqueue(CreateLog(FlowExecutionLogLevel.Information, "Flow stopped."));
+            return new FlowRunResult(State, validationResult.Issues, logs.ToArray())
             {
-                OutputPackets = outputPackets,
+                OutputPackets = outputPackets.ToArray(),
             };
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
             State = FlowExecutionState.Stopping;
-            await StopInitializedNodesAsync(orderedNodes, runtimeNodes, logs, CancellationToken.None).ConfigureAwait(false);
+            await StopInitializedNodesAsync(initializedNodes, runtimeNodes, logs, CancellationToken.None).ConfigureAwait(false);
             State = FlowExecutionState.Stopped;
-            logs.Add(CreateLog(FlowExecutionLogLevel.Warning, "Flow run was canceled."));
-            return new FlowRunResult(State, validationResult.Issues, logs)
+            logs.Enqueue(CreateLog(FlowExecutionLogLevel.Warning, "Flow run was canceled."));
+            return new FlowRunResult(State, validationResult.Issues, logs.ToArray())
             {
-                OutputPackets = outputPackets,
+                OutputPackets = outputPackets.ToArray(),
             };
         }
         catch (Exception exception)
         {
             State = FlowExecutionState.Faulted;
-            logs.Add(CreateLog(FlowExecutionLogLevel.Error, exception.Message));
-            await StopInitializedNodesAsync(orderedNodes, runtimeNodes, logs, CancellationToken.None).ConfigureAwait(false);
-            return new FlowRunResult(State, validationResult.Issues, logs)
+            logs.Enqueue(CreateLog(FlowExecutionLogLevel.Error, exception.Message));
+            await StopInitializedNodesAsync(initializedNodes, runtimeNodes, logs, CancellationToken.None).ConfigureAwait(false);
+            return new FlowRunResult(State, validationResult.Issues, logs.ToArray())
             {
-                OutputPackets = outputPackets,
+                OutputPackets = outputPackets.ToArray(),
             };
         }
     }
@@ -143,7 +156,7 @@ public sealed class FlowRunner
     private static async ValueTask StopInitializedNodesAsync(
         IReadOnlyList<NodeInstance> orderedNodes,
         IReadOnlyDictionary<string, INode> runtimeNodes,
-        ICollection<FlowExecutionLogEntry> logs,
+        ConcurrentQueue<FlowExecutionLogEntry> logs,
         CancellationToken cancellationToken)
     {
         for (var index = orderedNodes.Count - 1; index >= 0; index--)
@@ -155,7 +168,7 @@ public sealed class FlowRunner
             }
 
             await runtimeNode.StopAsync(cancellationToken).ConfigureAwait(false);
-            logs.Add(CreateLog(FlowExecutionLogLevel.Information, "Stopped node.", node.Id));
+            logs.Enqueue(CreateLog(FlowExecutionLogLevel.Information, "Stopped node.", node.Id));
         }
     }
 
@@ -218,8 +231,9 @@ public sealed class FlowRunner
         IReadOnlyList<NodeInstance> nodes,
         IReadOnlyDictionary<string, INodeFactory> factories,
         IReadOnlyDictionary<string, INode> runtimeNodes,
-        ICollection<FlowExecutionLogEntry> logs,
-        ICollection<FlowOutputPacket> outputPackets,
+        IReadOnlyDictionary<string, SemaphoreSlim> inputGates,
+        ConcurrentQueue<FlowExecutionLogEntry> logs,
+        ConcurrentQueue<FlowOutputPacket> outputPackets,
         FlowExecutionSession session) : IOutputSchemaAwareNodeContext, IInputSchemaAwareNodeContext, IFlowSessionNodeContext
     {
         public string NodeId { get; } = nodeId;
@@ -326,8 +340,8 @@ public sealed class FlowRunner
             ArgumentException.ThrowIfNullOrWhiteSpace(outputPortId);
             ArgumentNullException.ThrowIfNull(packet);
 
-            logs.Add(CreateLog(FlowExecutionLogLevel.Information, $"Emitted packet on '{outputPortId}'.", NodeId));
-            outputPackets.Add(new FlowOutputPacket(NodeId, outputPortId, packet));
+            logs.Enqueue(CreateLog(FlowExecutionLogLevel.Information, $"Emitted packet on '{outputPortId}'.", NodeId));
+            outputPackets.Enqueue(new FlowOutputPacket(NodeId, outputPortId, packet));
 
             foreach (var connection in connections)
             {
@@ -339,22 +353,31 @@ public sealed class FlowRunner
 
                 if (runtimeNodes.TryGetValue(connection.TargetNodeId, out var targetNode))
                 {
-                    if (targetNode is IConnectionAwareNode connectionAwareNode)
+                    var gate = inputGates[connection.TargetNodeId];
+                    await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+                    try
                     {
-                        await connectionAwareNode.OnPacketAsync(
-                            connection.TargetPortId,
-                            packet,
-                            NodeId,
-                            outputPortId,
-                            connection.Tag,
-                            cancellationToken).ConfigureAwait(false);
+                        if (targetNode is IConnectionAwareNode connectionAwareNode)
+                        {
+                            await connectionAwareNode.OnPacketAsync(
+                                connection.TargetPortId,
+                                packet,
+                                NodeId,
+                                outputPortId,
+                                connection.Tag,
+                                cancellationToken).ConfigureAwait(false);
+                        }
+                        else
+                        {
+                            await targetNode.OnPacketAsync(connection.TargetPortId, packet, cancellationToken).ConfigureAwait(false);
+                        }
                     }
-                    else
+                    finally
                     {
-                        await targetNode.OnPacketAsync(connection.TargetPortId, packet, cancellationToken).ConfigureAwait(false);
+                        gate.Release();
                     }
 
-                    logs.Add(CreateLog(FlowExecutionLogLevel.Information, $"Delivered packet to '{connection.TargetPortId}'.", connection.TargetNodeId));
+                    logs.Enqueue(CreateLog(FlowExecutionLogLevel.Information, $"Delivered packet to '{connection.TargetPortId}'.", connection.TargetNodeId));
                 }
             }
         }

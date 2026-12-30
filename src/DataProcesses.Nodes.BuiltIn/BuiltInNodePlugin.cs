@@ -1,5 +1,7 @@
 ﻿using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleNotify;
+using DataProcesses.Nodes.BuiltIn.Blocks.BleOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.CdTimeResolvedMethodTS;
@@ -21,6 +23,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
+using DataProcesses.Nodes.BuiltIn.Blocks.MqttBroker;
 using DataProcesses.Nodes.BuiltIn.Blocks.UVCameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.PayloadOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.PythonOutput;
@@ -30,6 +33,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.SerialOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartVector;
@@ -48,6 +52,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalVec;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Trigger;
 using DataProcesses.Plugin.Abstractions;
+using DataProcesses.Nodes.BuiltIn.SerialConnections;
 
 namespace DataProcesses.Nodes.BuiltIn;
 
@@ -56,11 +61,19 @@ namespace DataProcesses.Nodes.BuiltIn;
 /// </summary>
 public sealed class BuiltInNodePlugin : INodePlugin
 {
-    private static readonly IReadOnlyCollection<INodeFactory> Factories =
-    [
+    private readonly IReadOnlyCollection<INodeFactory> factories;
+
+    public BuiltInNodePlugin()
+    {
+        var connections = new SerialConnectionPool();
+        factories =
+        [
         new CsvInputNodeFactory(),
-        new SerialInputNodeFactory(),
+        new SerialInputNodeFactory(connections),
+        new SerialOutNodeFactory(connections),
         new BleInputNodeFactory(),
+        new BleNotifyNodeFactory(),
+        new BleOutNodeFactory(),
         new CameraInputImageNodeFactory(),
         new MovieInputImageNodeFactory(),
         new UVCameraInputImageNodeFactory(),
@@ -68,6 +81,7 @@ public sealed class BuiltInNodePlugin : INodePlugin
         new AudioOutFSNodeFactory(),
             new MqttInNodeFactory(),
             new MqttOutNodeFactory(),
+            new MqttBrokerNodeFactory(),
         new TestSignalOutputNodeFactory(),
         new TriggerNodeFactory(),
         new WaveFrequencyFilterNodeFactory(),
@@ -90,7 +104,8 @@ public sealed class BuiltInNodePlugin : INodePlugin
         new PythonOutputNodeFactory(),
         new PayloadOutputNodeFactory(),
         new CsvOutputNodeFactory(),
-    ];
+        ];
+    }
 
     /// <summary>
     /// Maps retired built-in type IDs found in saved Flows to their current type IDs.
@@ -119,5 +134,5 @@ public sealed class BuiltInNodePlugin : INodePlugin
 
     public string Version => "0.8.0";
 
-    public IReadOnlyCollection<INodeFactory> NodeFactories => Factories;
+    public IReadOnlyCollection<INodeFactory> NodeFactories => factories;
 }

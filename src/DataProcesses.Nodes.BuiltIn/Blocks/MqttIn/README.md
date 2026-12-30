@@ -1,4 +1,4 @@
-# MQTT_In Block
+# MqttIn Block
 
 Subscribes to an MQTT topic filter and emits each valid UTF-8 JSON payload as a JSON Message.
 
@@ -23,4 +23,6 @@ The emitted envelope uses the broker topic as `topic`, the parsed JSON value as 
 | `topic` | string | `dataprocesses/messages` | MQTT topic filter; `+` and `#` wildcards are accepted. |
 | `qualityOfService` | integer | `0` | Subscription QoS: 0, 1, or 2. |
 
-MQTT_In connects and subscribes when the flow starts, remains active until the flow is stopped, and retries the connection after an established connection is lost. A payload that is not valid JSON is rejected.
+MqttIn connects and subscribes when the flow starts, remains active until the flow is stopped, and retries the connection after an established connection is lost. A payload that is not valid JSON is rejected.
+
+Existing default `MQTT_In` node and Dashboard widget titles migrate to `MqttIn`. Custom names, the type ID, port ID, and settings are preserved.
