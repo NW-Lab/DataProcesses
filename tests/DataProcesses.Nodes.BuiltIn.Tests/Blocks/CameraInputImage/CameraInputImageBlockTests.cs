@@ -10,6 +10,8 @@ public sealed class CameraInputImageBlockTests
     [Fact]
     public void Definition_DeclaresOptionalJsonControlAndStatusPortsAlongsideImage()
     {
+        Assert.Equal("Camera2Image", CameraInputImageBlock.Definition.DisplayName);
+        Assert.Equal("Camera2Image", CameraInputImageBlock.Definition.Title);
         Assert.Collection(
             CameraInputImageBlock.Definition.Ports,
             control =>

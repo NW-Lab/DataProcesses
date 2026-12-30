@@ -6,6 +6,10 @@ using DataProcesses.Core;
 using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.UVCameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
@@ -137,7 +141,17 @@ public sealed class ProjectFileService
                                 : node.TypeId == AudioOutFSBlock.TypeId && node.Name == "AudioOutFS"
                                     ? node with { Name = "Wave2Audio" }
                                     : node.TypeId == ImageOutputBlock.TypeId && node.Name == "Image Output"
-                                        ? node with { Name = "ImageDisplay" } : node).ToArray(),
+                                        ? node with { Name = "ImageDisplay" }
+                                        : node.TypeId == CameraInputImageBlock.TypeId && node.Name == "CameraInputImage"
+                                            ? node with { Name = "Camera2Image" }
+                                            : node.TypeId == MicInputFSBlock.TypeId && node.Name == "MicInputFS"
+                                                ? node with { Name = "Mic2Wave" }
+                                                : node.TypeId == MovieInputImageBlock.TypeId && node.Name == "MovieInputImage"
+                                                    ? node with { Name = "MovieFile2Image" }
+                                                    : node.TypeId == UVCameraInputImageBlock.TypeId && node.Name == "UVCameraInputImage"
+                                                        ? node with { Name = "UVCamera2Image" }
+                                                        : node.TypeId == TestSignalOutputBlock.TypeId && node.Name == "TestSignal Output"
+                                                            ? node with { Name = "TestSignal" } : node).ToArray(),
             };
             flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(MigrateWaveFilters(migratedNames), legacyTypeIdAliases));
         }
@@ -172,6 +186,11 @@ public sealed class ProjectFileService
                 {
                     { TypeId: AudioOutFSBlock.TypeId, Name: "Wave2Audio" } => "AudioOutFS",
                     { TypeId: ImageOutputBlock.TypeId, Name: "ImageDisplay" } => "Image Output",
+                    { TypeId: CameraInputImageBlock.TypeId, Name: "Camera2Image" } => "CameraInputImage",
+                    { TypeId: MicInputFSBlock.TypeId, Name: "Mic2Wave" } => "MicInputFS",
+                    { TypeId: MovieInputImageBlock.TypeId, Name: "MovieFile2Image" } => "MovieInputImage",
+                    { TypeId: UVCameraInputImageBlock.TypeId, Name: "UVCamera2Image" } => "UVCameraInputImage",
+                    { TypeId: TestSignalOutputBlock.TypeId, Name: "TestSignal" } => "TestSignal Output",
                     _ => null,
                 };
                 if (oldTitle is null)

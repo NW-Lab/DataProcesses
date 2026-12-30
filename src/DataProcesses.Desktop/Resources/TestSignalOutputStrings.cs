@@ -14,5 +14,5 @@ public static class TestSignalOutputStrings
     public static string HelpText => Get(nameof(HelpText));
 
     private static string Get(string key) => Manager.GetString(key, CultureInfo.CurrentUICulture)
-        ?? throw new MissingManifestResourceException($"Missing TestSignal Output resource '{key}'.");
+        ?? throw new MissingManifestResourceException($"Missing TestSignal resource '{key}'.");
 }

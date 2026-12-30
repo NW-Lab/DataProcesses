@@ -518,7 +518,8 @@
                                   IsVisible="{Binding SelectedNode.ShowOnDashboard}" />
                     </StackPanel>
                     <TextBlock Grid.Row="8" Text="TestSignal settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsTestSignalOrVector}" />
-                    <TextBlock Grid.Row="8" Text="Signal input settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsSignalInspectorNode}" />
+                    <TextBlock Grid.Row="8" Text="Signal input settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsTestSignalInspectorNode}" />
+                    <TextBlock Grid.Row="8" Text="{x:Static resources:SourceNodeStrings.Mic2WaveSettings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMicInputFSNode}" />
                     <StackPanel Grid.Row="9" Spacing="5" IsVisible="{Binding SelectedNode.IsSignalInspectorNode}">
                         <TextBlock Text="Wave type" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsTestSignalInspectorNode}" />
                         <ComboBox ItemsSource="{Binding SelectedNode.TestSignalWaveTypes}"
@@ -748,7 +749,7 @@
                                        Increment="1"
                                        Value="{Binding SelectedNode.CameraInputImageFramesPerSecond}" />
                     </StackPanel>
-                    <TextBlock Grid.Row="10" Text="UV camera settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsUVCameraInputImageNode}" />
+                    <TextBlock Grid.Row="10" Text="{x:Static resources:SourceNodeStrings.UVCamera2ImageSettings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsUVCameraInputImageNode}" />
                     <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsUVCameraInputImageNode}">
                         <TextBlock Text="Camera device index" FontWeight="SemiBold" />
                         <NumericUpDown Minimum="0" Increment="1" Value="{Binding SelectedNode.CameraInputImageDeviceIndex}" />
@@ -764,7 +765,7 @@
                             <NumericUpDown Minimum="2000" Maximum="10000" Increment="100" Value="{Binding SelectedNode.CameraWhiteBalanceTemperature}" />
                         </StackPanel>
                     </StackPanel>
-                    <TextBlock Grid.Row="10" Text="Movie Input Image settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMovieInputImageNode}" />
+                    <TextBlock Grid.Row="10" Text="{x:Static resources:SourceNodeStrings.MovieFile2ImageSettings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMovieInputImageNode}" />
                     <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsMovieInputImageNode}">
                         <TextBlock Text="Movie file path" FontWeight="SemiBold" />
                         <TextBox Text="{Binding SelectedNode.MovieInputImagePath}"

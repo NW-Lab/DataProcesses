@@ -1,4 +1,4 @@
-# TestSignal Output
+# TestSignal
 
 合成データを生成するノードです。Inspectorの「出力形式」でTS、FS、Vector、Imageを選択します。各形式のInspector設定は切り替えても保持されます。接続先が選択した型に対応している必要があります。
 
@@ -16,3 +16,5 @@
 - **Payload Out (JSON Message)**: TS、Vector、Imageの状態を通知し、設定に応じて受信Payloadを通過させます。FSは出力しません。
 
 既存のTestSignal TS、FS、Vector、Imageを含むFlowは読み込み時に統合ノードへ移行されます。既存の設定と接続を保持し、FS・Vector・Imageの出力スキーマを旧形式に合わせます。形式を切り替えた後は接続先との互換性を確認してください。
+
+旧標準名 `TestSignal Output` は `TestSignal` に移行され、カスタム名は維持されます。型ID、ポートID、設定は変わりません。

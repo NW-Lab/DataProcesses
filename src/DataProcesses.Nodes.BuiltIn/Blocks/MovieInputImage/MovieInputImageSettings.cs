@@ -49,7 +49,7 @@ public sealed record MovieInputImageSettings(
             using var document = JsonDocument.Parse(settingsJson);
             if (document.RootElement.ValueKind != JsonValueKind.Object)
             {
-                throw new ArgumentException("MovieInputImage settings must be a JSON object.", nameof(settingsJson));
+                throw new ArgumentException("MovieFile2Image settings must be a JSON object.", nameof(settingsJson));
             }
 
             var settings = new MovieInputImageSettings(
@@ -64,7 +64,7 @@ public sealed record MovieInputImageSettings(
         }
         catch (JsonException ex)
         {
-            throw new ArgumentException("MovieInputImage settings JSON is invalid.", nameof(settingsJson), ex);
+            throw new ArgumentException("MovieFile2Image settings JSON is invalid.", nameof(settingsJson), ex);
         }
     }
 
@@ -77,7 +77,7 @@ public sealed record MovieInputImageSettings(
 
         if (property.ValueKind != JsonValueKind.String)
         {
-            throw new ArgumentException($"MovieInputImage settings field '{propertyName}' must be a string.", nameof(property));
+            throw new ArgumentException($"MovieFile2Image settings field '{propertyName}' must be a string.", nameof(property));
         }
 
         return property.GetString() ?? string.Empty;
@@ -92,7 +92,7 @@ public sealed record MovieInputImageSettings(
 
         if (property.ValueKind != JsonValueKind.Number || !property.TryGetDouble(out var value))
         {
-            throw new ArgumentException($"MovieInputImage settings field '{propertyName}' must be a number.", nameof(property));
+            throw new ArgumentException($"MovieFile2Image settings field '{propertyName}' must be a number.", nameof(property));
         }
 
         return value;
@@ -107,7 +107,7 @@ public sealed record MovieInputImageSettings(
 
         if (property.ValueKind is not JsonValueKind.True and not JsonValueKind.False)
         {
-            throw new ArgumentException($"MovieInputImage settings field '{propertyName}' must be a boolean.", nameof(property));
+            throw new ArgumentException($"MovieFile2Image settings field '{propertyName}' must be a boolean.", nameof(property));
         }
 
         return property.GetBoolean();
@@ -122,7 +122,7 @@ public sealed record MovieInputImageSettings(
 
         if (property.ValueKind != JsonValueKind.Number || !property.TryGetInt32(out var value))
         {
-            throw new ArgumentException($"MovieInputImage settings field '{propertyName}' must be an integer.", nameof(property));
+            throw new ArgumentException($"MovieFile2Image settings field '{propertyName}' must be an integer.", nameof(property));
         }
 
         return value;
@@ -137,7 +137,7 @@ public sealed record MovieInputImageSettings(
 
         if (property.ValueKind != JsonValueKind.Number || !property.TryGetInt64(out var value))
         {
-            throw new ArgumentException($"MovieInputImage settings field '{propertyName}' must be an integer.", nameof(property));
+            throw new ArgumentException($"MovieFile2Image settings field '{propertyName}' must be an integer.", nameof(property));
         }
 
         return value;

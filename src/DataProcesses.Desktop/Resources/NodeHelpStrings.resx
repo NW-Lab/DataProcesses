@@ -35,6 +35,20 @@
   <data name="WaveFilterInput" xml:space="preserve"><value>One timed or fixed-rate waveform; fixed-rate frames must include a positive sample rate.</value></data>
   <data name="WaveFilterOutput" xml:space="preserve"><value>Processed waveform, preserving the input schema, channels and timing.</value></data>
   <data name="CameraDescription" xml:space="preserve"><value>Captures RGB24 frames from a local camera or movie, accepts JSON controls, and emits source status.</value></data>
+  <data name="Mic2WaveDescription" xml:space="preserve"><value>Captures waveforms from the Windows default microphone.</value></data>
+  <data name="Mic2WaveSettings" xml:space="preserve"><value>Mic2Wave settings</value></data>
+  <data name="Mic2WaveOutput" xml:space="preserve"><value>Fixed-rate mono or stereo microphone samples with sample-rate and timing metadata.</value></data>
+  <data name="Mic2WaveHelp" xml:space="preserve"><value>Mic2Wave captures 4096 samples per frame from the Windows default recording device using WASAPI. Select a sample rate from 8,000 to 192,000 Hz and Stereo, Left or Right in the Inspector. A mono device produces one mono channel. Output is fixed-rate Fast Stream with sample-rate and timing metadata; there are no inputs.</value></data>
+  <data name="MovieFile2ImageDescription" xml:space="preserve"><value>Reads and loops a movie file, emitting RGB24 image frames during playback.</value></data>
+  <data name="MovieFile2ImageControl" xml:space="preserve"><value>Optional JSON Message with boolean isPlay to start or stop playback.</value></data>
+  <data name="MovieFile2ImageOutput" xml:space="preserve"><value>Sequential RGB24 ImageFrame values resized to the configured width and height.</value></data>
+  <data name="MovieFile2ImageHelp" xml:space="preserve"><value>MovieFile2Image decodes a local movie to RGB24 frames at the configured FPS and dimensions. It loops at the end of the file. Set the path, FPS and output dimensions in the Inspector; an optional JSON Message with boolean isPlay starts or stops playback.</value></data>
+  <data name="MovieFile2ImageSettings" xml:space="preserve"><value>MovieFile2Image settings</value></data>
+  <data name="UVCamera2ImageDescription" xml:space="preserve"><value>Captures RGB24 image frames from a UV camera accessible by camera index.</value></data>
+  <data name="UVCamera2ImageControl" xml:space="preserve"><value>Optional JSON Message with boolean isPlay to start or stop capture.</value></data>
+  <data name="UVCamera2ImageOutput" xml:space="preserve"><value>RGB24 ImageFrame values at the dimensions returned by the camera.</value></data>
+  <data name="UVCamera2ImageHelp" xml:space="preserve"><value>UVCamera2Image captures RGB24 frames at the configured FPS from the camera index. An optional JSON Message with boolean isPlay starts or stops capture. Requested dimensions may differ from the actual output. Some UV cameras do not expose a UVC interface and cannot be opened by camera index.</value></data>
+  <data name="UVCamera2ImageSettings" xml:space="preserve"><value>UVCamera2Image settings</value></data>
   <data name="CameraControlPort" xml:space="preserve"><value>payload.Trigger=true captures one frame. payload.mode accepts Camera|Movie; payload.play accepts Play|Stop; payload.command accepts getCameraInfo|setCameraNo; setCameraNo requires integer payload.cameraNo. payload.autoGain and payload.WB accept On|Off; payload.whiteBalanceTemperature accepts 2000-10000 K. Unrecognized fields are ignored; invalid values for recognized controls are rejected.</value></data>
   <data name="CameraStatusPort" xml:space="preserve"><value>Emits current payload.isMode (Camera|Movie), payload.isPlay (boolean), payload.cameraNo, configured payload.width/height and payload.fps, plus requested payload.autoGain, payload.WB, and payload.whiteBalanceTemperature. Emitted after control changes and getCameraInfo.</value></data>
   <data name="CameraImagePort" xml:space="preserve"><value>RGB24 ImageFrame from the selected camera or movie source; dimensions are the dimensions returned by the source.</value></data>

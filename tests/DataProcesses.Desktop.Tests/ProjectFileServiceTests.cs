@@ -2,6 +2,10 @@ using DataProcesses.Core;
 using DataProcesses.Desktop.Services;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.UVCameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
@@ -26,6 +30,55 @@ namespace DataProcesses.Desktop.Tests;
 public sealed class ProjectFileServiceTests : IDisposable
 {
     private readonly string projectDirectory = Path.Combine(Path.GetTempPath(), "DataProcesses.Tests", Guid.NewGuid().ToString("N"));
+
+    [Theory]
+    [InlineData(CameraInputImageBlock.TypeId, "CameraInputImage", "Camera2Image", "image", PortDataSchema.Image2D)]
+    [InlineData(MicInputFSBlock.TypeId, "MicInputFS", "Mic2Wave", "stream", PortDataSchema.FixedRateTimeSeries1D)]
+    [InlineData(MovieInputImageBlock.TypeId, "MovieInputImage", "MovieFile2Image", "image", PortDataSchema.Image2D)]
+    [InlineData(UVCameraInputImageBlock.TypeId, "UVCameraInputImage", "UVCamera2Image", "image", PortDataSchema.Image2D)]
+    [InlineData(TestSignalOutputBlock.TypeId, "TestSignal Output", "TestSignal", "stream", PortDataSchema.TimeSeries1D)]
+    public async Task LoadAsync_RenamesSourceDefaultsWithoutChangingCustomNamesOrOtherFlows(
+        string typeId, string oldName, string newName, string outputPort, PortDataSchema schema)
+    {
+        var service = new ProjectFileService();
+        var flowId = Guid.NewGuid();
+        var otherFlowId = Guid.NewGuid();
+        var flow = new FlowDocument(flowId, "Sources",
+            [new NodeInstance("default", typeId, 0, 0, """{"example":"keep"}""", Name: oldName),
+             new NodeInstance("custom", typeId, 0, 0, "{}", Name: "Custom source")],
+            [new Connection("default", outputPort, "sink", "input", PortDataKind.FastStream, DataSchema: schema)]);
+        var otherFlow = new FlowDocument(otherFlowId, "Other",
+            [new NodeInstance("default", typeId, 0, 0, "{}", Name: "Other source")], []);
+        var dashboard = new DashboardDocument(Guid.NewGuid(), "Sources",
+            [new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 0, 0, 3, 2,
+                 flowId.ToString(), "default", JsonSerializer.Serialize(new { title = oldName, content = "keep" })),
+             new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 3, 0, 3, 2,
+                 flowId.ToString(), "default", """{"title":"Custom widget"}"""),
+             new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 6, 0, 3, 2,
+                 flowId.ToString(), "custom", JsonSerializer.Serialize(new { title = oldName })),
+             new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 9, 0, 3, 2,
+                 otherFlowId.ToString(), "default", JsonSerializer.Serialize(new { title = oldName }))]);
+        await service.SaveAsync(projectDirectory, "Sources", [flow, otherFlow], [dashboard], CancellationToken.None);
+        var project = await service.LoadAsync(projectDirectory, CancellationToken.None);
+        var migrated = project.Flows[0];
+        Assert.Equal(newName, migrated.Nodes[0].Name);
+        Assert.Equal("Custom source", migrated.Nodes[1].Name);
+        Assert.Equal(flow.Nodes[0].TypeId, migrated.Nodes[0].TypeId);
+        Assert.Equal(flow.Nodes[0].SettingsJson, migrated.Nodes[0].SettingsJson);
+        Assert.Equal(flow.Connections, migrated.Connections);
+        var widgets = Assert.Single(project.Dashboards).Widgets;
+        using (var settings = JsonDocument.Parse(widgets[0].SettingsJson))
+        {
+            Assert.Equal(newName, settings.RootElement.GetProperty("title").GetString());
+            Assert.Equal("keep", settings.RootElement.GetProperty("content").GetString());
+        }
+        Assert.Equal(dashboard.Widgets.Skip(1), widgets.Skip(1));
+        await service.SaveAsync(projectDirectory, "Sources", project.Flows, project.Dashboards, CancellationToken.None);
+        var reloaded = await service.LoadAsync(projectDirectory, CancellationToken.None);
+        Assert.Equal(migrated.Nodes, reloaded.Flows[0].Nodes);
+        Assert.Equal(migrated.Connections, reloaded.Flows[0].Connections);
+        Assert.Equal(widgets, Assert.Single(reloaded.Dashboards).Widgets);
+    }
 
     [Fact]
     public async Task LoadAsync_RenamesImageDefaultAndWidgetWithoutChangingCustomNamesOrOtherFlows()

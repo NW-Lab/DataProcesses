@@ -38,7 +38,7 @@ public sealed class MicInputFSNode : INode
         ArgumentException.ThrowIfNullOrWhiteSpace(inputPortId);
         ArgumentNullException.ThrowIfNull(packet);
         cancellationToken.ThrowIfCancellationRequested();
-        throw new ArgumentException("MicInputFS does not define input ports.", nameof(inputPortId));
+        throw new ArgumentException("Mic2Wave does not define input ports.", nameof(inputPortId));
     }
 
     public async ValueTask StartAsync(CancellationToken cancellationToken)

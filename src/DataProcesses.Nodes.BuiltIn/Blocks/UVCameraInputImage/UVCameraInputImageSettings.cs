@@ -37,7 +37,7 @@ public sealed record UVCameraInputImageSettings(
         try
         {
             using var document = JsonDocument.Parse(settingsJson);
-            if (document.RootElement.ValueKind != JsonValueKind.Object) throw new ArgumentException("UVCameraInputImage settings must be a JSON object.", nameof(settingsJson));
+            if (document.RootElement.ValueKind != JsonValueKind.Object) throw new ArgumentException("UVCamera2Image settings must be a JSON object.", nameof(settingsJson));
             var settings = new UVCameraInputImageSettings(
                 GetInt(document.RootElement, "deviceIndex", Default.DeviceIndex),
                 GetInt(document.RootElement, "width", Default.RequestedWidth),
@@ -52,12 +52,12 @@ public sealed record UVCameraInputImageSettings(
         }
         catch (JsonException ex)
         {
-            throw new ArgumentException("UVCameraInputImage settings JSON is invalid.", nameof(settingsJson), ex);
+            throw new ArgumentException("UVCamera2Image settings JSON is invalid.", nameof(settingsJson), ex);
         }
     }
 
-    private static int GetInt(JsonElement element, string name, int fallback) => element.TryGetProperty(name, out var value) ? value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var parsed) ? parsed : throw new ArgumentException($"UVCameraInputImage settings field '{name}' must be an integer.") : fallback;
-    private static long GetLong(JsonElement element, string name, long fallback) => element.TryGetProperty(name, out var value) ? value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var parsed) ? parsed : throw new ArgumentException($"UVCameraInputImage settings field '{name}' must be an integer.") : fallback;
-    private static double GetDouble(JsonElement element, string name, double fallback) => element.TryGetProperty(name, out var value) ? value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var parsed) ? parsed : throw new ArgumentException($"UVCameraInputImage settings field '{name}' must be a number.") : fallback;
-    private static bool GetBool(JsonElement element, string name, bool fallback) => element.TryGetProperty(name, out var value) ? value.ValueKind is JsonValueKind.True or JsonValueKind.False ? value.GetBoolean() : throw new ArgumentException($"UVCameraInputImage settings field '{name}' must be a boolean.") : fallback;
+    private static int GetInt(JsonElement element, string name, int fallback) => element.TryGetProperty(name, out var value) ? value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out var parsed) ? parsed : throw new ArgumentException($"UVCamera2Image settings field '{name}' must be an integer.") : fallback;
+    private static long GetLong(JsonElement element, string name, long fallback) => element.TryGetProperty(name, out var value) ? value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out var parsed) ? parsed : throw new ArgumentException($"UVCamera2Image settings field '{name}' must be an integer.") : fallback;
+    private static double GetDouble(JsonElement element, string name, double fallback) => element.TryGetProperty(name, out var value) ? value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out var parsed) ? parsed : throw new ArgumentException($"UVCamera2Image settings field '{name}' must be a number.") : fallback;
+    private static bool GetBool(JsonElement element, string name, bool fallback) => element.TryGetProperty(name, out var value) ? value.ValueKind is JsonValueKind.True or JsonValueKind.False ? value.GetBoolean() : throw new ArgumentException($"UVCamera2Image settings field '{name}' must be a boolean.") : fallback;
 }

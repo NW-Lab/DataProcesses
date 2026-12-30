@@ -1,4 +1,4 @@
-# MovieInputImage Block
+# MovieFile2Image Block
 
 Reads sequential RGB24 image frames from a movie file while playback is enabled.
 
@@ -6,7 +6,7 @@ Reads sequential RGB24 image frames from a movie file while playback is enabled.
 
 | Field | Value |
 |---|---|
-| Title | `MovieInputImage` |
+| Title | `MovieFile2Image` |
 | Subtitle | `Movie playback` |
 | Icon | `icon.png`, 64 x 64 PNG source rendered in the Node Library and canvas. |
 
@@ -50,3 +50,7 @@ Unknown fields are ignored. A supplied `isPlay` value must be a JSON boolean.
 ## Fast Stream output / processing
 
 Each emitted frame is decoded from the current movie position, converted from BGR to RGB24, resized to the configured width and height, and output as an `ImageFrame` named `movie`. At end of file, the next playback interval starts again at the first frame.
+
+## Compatibility
+
+The type ID, ports and settings remain unchanged. Existing default `MovieInputImage` node and Dashboard widget titles migrate to `MovieFile2Image`; custom names are preserved. The internal implementation retains the `MovieInputImage` name.

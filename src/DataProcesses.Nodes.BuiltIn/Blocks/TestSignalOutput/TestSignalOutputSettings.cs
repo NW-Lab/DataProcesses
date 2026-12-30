@@ -16,7 +16,7 @@ public static class TestSignalOutputSettings
         using var document = JsonDocument.Parse(json);
         if (document.RootElement.ValueKind != JsonValueKind.Object)
         {
-            throw new ArgumentException("TestSignal Output settings must be a JSON object.", nameof(json));
+            throw new ArgumentException("TestSignal settings must be a JSON object.", nameof(json));
         }
 
         if (!document.RootElement.TryGetProperty("outputFormat", out var value))
@@ -26,7 +26,7 @@ public static class TestSignalOutputSettings
 
         if (value.ValueKind != JsonValueKind.String)
         {
-            throw new ArgumentException("TestSignal Output outputFormat must be a string.", nameof(json));
+            throw new ArgumentException("TestSignal outputFormat must be a string.", nameof(json));
         }
 
         return value.GetString() switch
@@ -35,7 +35,7 @@ public static class TestSignalOutputSettings
             "FS" => PortDataSchema.FixedRateTimeSeries1D,
             "Vector" => PortDataSchema.NumericVector1D,
             "Image" => PortDataSchema.Image2D,
-            _ => throw new ArgumentException("TestSignal Output outputFormat must be TS, FS, Vector or Image.", nameof(json)),
+            _ => throw new ArgumentException("TestSignal outputFormat must be TS, FS, Vector or Image.", nameof(json)),
         };
     }
 }

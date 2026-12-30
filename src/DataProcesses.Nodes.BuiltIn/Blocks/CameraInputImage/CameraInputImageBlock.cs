@@ -3,7 +3,7 @@ using DataProcesses.Plugin.Abstractions;
 namespace DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 
 /// <summary>
-/// Declares the stable identity and port contract for the CameraInputImage Block.
+/// Declares the stable identity and port contract for the Camera2Image Block.
 /// </summary>
 public static class CameraInputImageBlock
 {
@@ -17,7 +17,7 @@ public static class CameraInputImageBlock
 
     public static NodeDefinition Definition { get; } = new(
         TypeId: TypeId,
-        DisplayName: "CameraInputImage",
+        DisplayName: "Camera2Image",
         Category: "Sources",
         Version: "0.2.0",
         Ports:
@@ -47,7 +47,7 @@ public static class CameraInputImageBlock
                 Description: "RGB24 image frames from the selected local camera or movie source."),
         ],
         NodeType: NodeType.Input,
-        Title: "CameraInputImage",
+        Title: "Camera2Image",
         Subtitle: "Camera / Movie source",
         IconPath: IconPath,
         DashboardWidget: new DashboardWidgetDefinition(

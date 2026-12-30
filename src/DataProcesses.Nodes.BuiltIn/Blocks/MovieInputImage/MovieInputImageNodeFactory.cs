@@ -3,7 +3,7 @@ using DataProcesses.Plugin.Abstractions;
 namespace DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
 
 /// <summary>
-/// Creates runtime instances of the MovieInputImage Block.
+/// Creates runtime instances of the MovieFile2Image Block.
 /// </summary>
 public sealed class MovieInputImageNodeFactory : IConfiguredNodeFactory
 {

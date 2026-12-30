@@ -77,14 +77,14 @@ Block-specific settings use this JSON shape:
 | `CsvInput/` | `dataprocesses.input.csv` | CSV source that reads `millis,CH1...` records from file or COM input and emits per-channel Fast Stream outputs as `millis,value`. |
 | `SerialInput/` | `dataprocesses.input.serial-st` | Unified serial CSV source with Inspector-selected TS or Vector output. |
 | `BleInput/` | `dataprocesses.input.ble` | Single BLE GATT source. The connected receiver selects TS, fixed-rate FS, or Numeric Vector output; the Block retains common device settings and the selected mode's format settings. |
-| `CameraInputImage/` | `dataprocesses.input.camera-image` | Camera/Movie source with JSON `mode`, `play`, `getCameraInfo`, `setCameraNo`, AutoGain/WB controls, status JSON, and RGB24 image output. |
-| `MovieInputImage/` | `dataprocesses.input.movie-image` | Standalone movie source that emits RGB24 `ImageFrame` values at a configured FPS while JSON `isPlay` is true; retained alongside the Camera/Movie source. |
-| `UVCameraInputImage/` | `dataprocesses.input.uv-camera-image` | UV camera source that emits RGB24 `ImageFrame` values while JSON `isPlay` is true. |
-| `MicInputFS/` | `dataprocesses.input.mic-fs` | Windows default microphone source with configurable sample rate and Stereo/Left/Right Fast Stream output. |
+| `CameraInputImage/` | `dataprocesses.input.camera-image` | Camera2Image: Camera/Movie source with JSON `mode`, `play`, `getCameraInfo`, `setCameraNo`, AutoGain/WB controls, status JSON, and RGB24 image output. |
+| `MovieInputImage/` | `dataprocesses.input.movie-image` | MovieFile2Image: standalone movie source emitting RGB24 frames at a configured FPS while JSON `isPlay` is true. |
+| `UVCameraInputImage/` | `dataprocesses.input.uv-camera-image` | UVCamera2Image: UV camera source emitting RGB24 frames while JSON `isPlay` is true. |
+| `MicInputFS/` | `dataprocesses.input.mic-fs` | Mic2Wave: Windows default microphone source with configurable sample rate and Stereo/Left/Right Fast Stream output. |
 | `AudioOutFS/` | `dataprocesses.output.audio-fs` | Wave2Audio: WASAPI fixed-rate audio playback with Dashboard mute/record controls and Inspector-selected WAV folder/prefix. |
 | `MqttIn/` | `dataprocesses.input.mqtt-in` | MQTT subscription source that parses broker payloads as JSON and emits `JsonMessage` packets. |
 | `MqttOut/` | `dataprocesses.output.mqtt-out` | Publishes JSON Message payloads to an MQTT broker with configurable topic, QoS, and retain behavior. |
-| `TestSignalOutput/` | `dataprocesses.test-signal` | Test signal source with Inspector-selectable TS, FS, Vector and Image output. |
+| `TestSignalOutput/` | `dataprocesses.test-signal` | TestSignal: test signal source with Inspector-selectable TS, FS, Vector and Image output. |
 | `Trigger/` | `dataprocesses.trigger` | Payload source that emits configured values on manual action, execution start, and periodic timing. |
 | `WaveFrequencyFilter/` | `dataprocesses.filter.filter-st` | TS/FS frequency filter; the former FilterFS ID migrates to this Block. |
 | `WaveMovingAverage/` | `dataprocesses.filter.moving-average` | TS/FS moving average with a sample-count or elapsed-time window. |
@@ -120,7 +120,7 @@ The retired `StreamOutputFS` and `StreamOutputVector` type IDs migrate to
 The retired `StreamChartFS` type ID migrates to `ChartOutput`; the former
 `StreamChartTS` type ID is retained by ChartOutput.
 
-`MovieInputImage/` and `UVCameraInputImage/` remain separate selectable Blocks for existing Flows and direct use. `CameraInputImage/` additionally offers camera and movie source modes through one node.
+MovieFile2Image and UVCamera2Image remain separate selectable Blocks for existing Flows and direct use. Camera2Image (`CameraInputImage/`) additionally offers camera and movie source modes through one node.
 
 ## Adding a Block
 

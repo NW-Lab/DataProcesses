@@ -53,7 +53,7 @@ public sealed class MovieInputImageNode : INode
 
         if (packet is not JsonMessage message)
         {
-            throw new ArgumentException("MovieInputImage control input accepts JsonMessage packets only.", nameof(packet));
+            throw new ArgumentException("MovieFile2Image control input accepts JsonMessage packets only.", nameof(packet));
         }
 
         if (message.Payload.ValueKind != JsonValueKind.Object
@@ -64,7 +64,7 @@ public sealed class MovieInputImageNode : INode
 
         if (isPlay.ValueKind is not JsonValueKind.True and not JsonValueKind.False)
         {
-            throw new ArgumentException("MovieInputImage payload field 'isPlay' must be a boolean.", nameof(packet));
+            throw new ArgumentException("MovieFile2Image payload field 'isPlay' must be a boolean.", nameof(packet));
         }
 
         var state = GetRuntimeState();
@@ -152,7 +152,7 @@ public sealed class MovieInputImageNode : INode
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(moviePath))
         {
-            throw new InvalidOperationException("MovieInputImage requires a movie file path.");
+            throw new InvalidOperationException("MovieFile2Image requires a movie file path.");
         }
 
         using var capture = new VideoCapture(moviePath);

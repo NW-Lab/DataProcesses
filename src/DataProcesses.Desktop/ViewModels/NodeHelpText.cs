@@ -4,6 +4,9 @@ using System.Text;
 
 using DataProcesses.Desktop.Resources;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.UVCameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
@@ -54,6 +57,9 @@ internal static class NodeHelpText
             SerialInputBlock.TypeId when definition.Ports[0].SupportedDataSchemas is { Count: > 0 } => Get("SerialInputDescription"),
             ChartOutputBlock.TypeId when definition.Ports.Count == ChartOutputBlock.MaximumSeries => Get("ChartOutputDescription"),
             CameraInputImageBlock.TypeId => Get("CameraDescription"),
+            MicInputFSBlock.TypeId => Get("Mic2WaveDescription"),
+            MovieInputImageBlock.TypeId => Get("MovieFile2ImageDescription"),
+            UVCameraInputImageBlock.TypeId => Get("UVCamera2ImageDescription"),
             ImageOutputBlock.TypeId => Get("ImageOutputDescription"),
             HeatmapOutputBlock.TypeId => Get("HeatmapOutputDescription"),
             ImageFileOutputBlock.TypeId => Get("ImageFileOutputDescription"),
@@ -118,6 +124,31 @@ internal static class NodeHelpText
 
     private static string GetPortDescription(NodeDefinition definition, PortDefinition port)
     {
+        if (definition.TypeId == MicInputFSBlock.TypeId && port.Id == MicInputFSBlock.StreamOutputPortId)
+        {
+            return Get("Mic2WaveOutput");
+        }
+
+        if (definition.TypeId == MovieInputImageBlock.TypeId)
+        {
+            return port.Id switch
+            {
+                MovieInputImageBlock.ControlInputPortId => Get("MovieFile2ImageControl"),
+                MovieInputImageBlock.ImageOutputPortId => Get("MovieFile2ImageOutput"),
+                _ => throw new InvalidOperationException($"Unknown MovieFile2Image port '{port.Id}'."),
+            };
+        }
+
+        if (definition.TypeId == UVCameraInputImageBlock.TypeId)
+        {
+            return port.Id switch
+            {
+                UVCameraInputImageBlock.ControlInputPortId => Get("UVCamera2ImageControl"),
+                UVCameraInputImageBlock.ImageOutputPortId => Get("UVCamera2ImageOutput"),
+                _ => throw new InvalidOperationException($"Unknown UVCamera2Image port '{port.Id}'."),
+            };
+        }
+
         if (definition.TypeId == AudioOutFSBlock.TypeId && port.Id == AudioOutFSBlock.InputPortId)
         {
             return Wave2AudioStrings.Input;

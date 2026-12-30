@@ -37,6 +37,8 @@ public sealed class TestSignalOutputBlockTests
     [Fact]
     public void Definition_ExposesAllFormatsAndPayloadPorts()
     {
+        Assert.Equal("TestSignal", TestSignalOutputBlock.Definition.DisplayName);
+        Assert.Equal("TestSignal", TestSignalOutputBlock.Definition.Title);
         var ports = TestSignalOutputBlock.Definition.Ports;
         var stream = Assert.Single(ports, port => port.Id == TestSignalOutputBlock.StreamPortId);
         Assert.Equal(4, stream.SupportedDataSchemas!.Count);

@@ -8,6 +8,14 @@ namespace DataProcesses.Nodes.BuiltIn.Tests.Blocks.UVCameraInputImage;
 public sealed class UVCameraInputImageBlockTests
 {
     [Fact]
+    public void Definition_UsesRenamedSourceAndDescribesPorts()
+    {
+        Assert.Equal("UVCamera2Image", UVCameraInputImageBlock.Definition.DisplayName);
+        Assert.Equal("UVCamera2Image", UVCameraInputImageBlock.Definition.Title);
+        Assert.All(UVCameraInputImageBlock.Definition.Ports, port => Assert.False(string.IsNullOrWhiteSpace(port.Description)));
+    }
+
+    [Fact]
     public async Task StartAsync_WhenPlaying_Emits4kFramesWithIncreasingSequenceNumbers()
     {
         var timestamp = DateTimeOffset.UnixEpoch;

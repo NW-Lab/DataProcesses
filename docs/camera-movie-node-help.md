@@ -1,6 +1,6 @@
-# Camera / Movie source node
+# Camera2Image node
 
-The CameraInputImage node selects a local camera or movie source, accepts JSON Message controls, and emits RGB24 images with JSON status. In the application, open **Help** in the top toolbar for the same guide; the node's information icon also shows its concise input/output contract.
+The Camera2Image node selects a local camera or movie source, accepts JSON Message controls, and emits RGB24 images with JSON status. In the application, open **Help** in the top toolbar for the same guide; the node's information icon also shows its concise input/output contract.
 
 ## Inspector settings
 
@@ -84,4 +84,4 @@ Camera settings are requests to OpenCV `VideoCapture` and the installed camera b
 
 ## Compatibility
 
-The `dataprocesses.input.camera-image` type ID and existing `trigger` input and `image` output IDs are unchanged. Existing `{ "Trigger": true }` messages and saved camera settings continue to work. A non-required `status` JSON output and additive settings were introduced in Block version 0.2.0. Standalone `MovieInputImage` and `UVCameraInputImage` Blocks remain available for existing Flows and separate use cases.
+The `dataprocesses.input.camera-image` type ID, ports, status topic and settings are unchanged. Existing default `CameraInputImage` node and Dashboard widget titles migrate to `Camera2Image`, while custom names are preserved. Existing `{ "Trigger": true }` messages continue to work. Standalone `MovieFile2Image` and `UVCamera2Image` Blocks remain available for existing Flows and separate use cases.

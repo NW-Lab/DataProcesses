@@ -13,7 +13,7 @@ public static class TestSignalOutputBlock
     public const string PayloadOutputPortId = "payload-out";
 
     public static NodeDefinition Definition { get; } = new(
-        TypeId, "TestSignal Output", "Sources", "0.2.0",
+        TypeId, "TestSignal", "Sources", "0.2.0",
         [
             new PortDefinition(PayloadInputPortId, "Payload In", PortDirection.Input, PortDataKind.JsonMessage,
                 IsRequired: false, DataSchema: PortDataSchema.JsonEnvelope,
@@ -26,7 +26,7 @@ public static class TestSignalOutputBlock
                 IsRequired: false, DataSchema: PortDataSchema.JsonEnvelope,
                 Description: "TS, Vector and Image emit status and optionally pass through Payload messages. FS emits no Payload."),
         ],
-        NodeType: NodeType.Input, Title: "TestSignal Output", Subtitle: "TS / FS / Vector / Image",
+        NodeType: NodeType.Input, Title: "TestSignal", Subtitle: "TS / FS / Vector / Image",
         IconPath: "Blocks/TestSignalTS/icon.png",
         DashboardWidget: new DashboardWidgetDefinition(IsVisibleByDefault: true, GridWidth: 2, GridHeight: 1),
         Description: "Generates a configurable test signal as TS, FS, Vector or Image.");

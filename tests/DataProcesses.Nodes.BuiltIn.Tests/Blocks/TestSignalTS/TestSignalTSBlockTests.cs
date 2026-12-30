@@ -18,8 +18,8 @@ public sealed class TestSignalBlockTests
             factory => string.Equals(factory.Definition.TypeId, TestSignalBlock.TypeId, StringComparison.Ordinal));
 
         Assert.Equal(TestSignalBlock.TypeId, factory.Definition.TypeId);
-        Assert.Equal("TestSignal Output", factory.Definition.DisplayName);
-        Assert.Equal("TestSignal Output", factory.Definition.Title);
+        Assert.Equal("TestSignal", factory.Definition.DisplayName);
+        Assert.Equal("TestSignal", factory.Definition.Title);
         Assert.Equal("TS / FS / Vector / Image", factory.Definition.Subtitle);
         Assert.Equal(TestSignalBlock.IconPath, factory.Definition.IconPath);
         var dashboardWidget = Assert.IsType<DashboardWidgetDefinition>(factory.Definition.DashboardWidget);

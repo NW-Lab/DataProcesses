@@ -21,7 +21,7 @@ public sealed class TestSignalOutputNode : INode
             PortDataSchema.FixedRateTimeSeries1D => new TestSignalFSNode(TestSignalFSSettings.FromJson(settingsJson), getTimestamp),
             PortDataSchema.NumericVector1D => new TestSignalVecNode(TestSignalVecSettings.FromJson(settingsJson), getTimestamp),
             PortDataSchema.Image2D => new TestSignalImgNode(TestSignalImgSettings.FromJson(settingsJson), getTimestamp),
-            _ => throw new InvalidOperationException($"Unsupported TestSignal Output schema '{format}'."),
+            _ => throw new InvalidOperationException($"Unsupported TestSignal schema '{format}'."),
         };
     }
 
@@ -36,7 +36,7 @@ public sealed class TestSignalOutputNode : INode
             var schema = schemaContext.GetResolvedOutputSchema(TestSignalOutputBlock.StreamPortId);
             if (schema != PortDataSchema.Unspecified && schema != format)
             {
-                throw new InvalidOperationException("TestSignal Output format does not match the connected schema.");
+                throw new InvalidOperationException("TestSignal format does not match the connected schema.");
             }
         }
 

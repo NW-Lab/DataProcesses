@@ -3,7 +3,7 @@ using DataProcesses.Plugin.Abstractions;
 namespace DataProcesses.Nodes.BuiltIn.Blocks.UVCameraInputImage;
 
 /// <summary>
-/// Creates runtime instances of the UVCameraInputImage Block.
+/// Creates runtime instances of the UVCamera2Image Block.
 /// </summary>
 public sealed class UVCameraInputImageNodeFactory : IConfiguredNodeFactory
 {

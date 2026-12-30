@@ -33,7 +33,7 @@ public sealed record MicInputFSSettings(
         using var document = JsonDocument.Parse(settingsJson);
         if (document.RootElement.ValueKind != JsonValueKind.Object)
         {
-            throw new ArgumentException("MicInputFS settings must be a JSON object.", nameof(settingsJson));
+            throw new ArgumentException("Mic2Wave settings must be a JSON object.", nameof(settingsJson));
         }
 
         var settings = Default;
@@ -42,7 +42,7 @@ public sealed record MicInputFSSettings(
         {
             if (sampleRateElement.ValueKind != JsonValueKind.Number || !sampleRateElement.TryGetInt32(out var sampleRateHertz))
             {
-                throw new ArgumentException("MicInputFS setting 'sampleRateHertz' must be an integer.", nameof(settingsJson));
+                throw new ArgumentException("Mic2Wave setting 'sampleRateHertz' must be an integer.", nameof(settingsJson));
             }
 
             settings = settings with { SampleRateHertz = sampleRateHertz };
@@ -52,7 +52,7 @@ public sealed record MicInputFSSettings(
         {
             if (channelModeElement.ValueKind != JsonValueKind.String)
             {
-                throw new ArgumentException("MicInputFS setting 'channelMode' must be a string.", nameof(settingsJson));
+                throw new ArgumentException("Mic2Wave setting 'channelMode' must be a string.", nameof(settingsJson));
             }
 
             settings = settings with { ChannelMode = ParseChannelMode(channelModeElement.GetString()) };
@@ -85,7 +85,7 @@ public sealed record MicInputFSSettings(
             "stereo" => MicInputFSChannelMode.Stereo,
             "left" => MicInputFSChannelMode.Left,
             "right" => MicInputFSChannelMode.Right,
-            _ => throw new ArgumentException($"Unsupported MicInputFS channel mode '{value}'.", nameof(value)),
+            _ => throw new ArgumentException($"Unsupported Mic2Wave channel mode '{value}'.", nameof(value)),
         };
     }
 }

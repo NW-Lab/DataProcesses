@@ -1,4 +1,4 @@
-# CameraInputImage Block
+# Camera2Image Block
 
 Selects a local camera or movie source, accepts JSON control commands, and emits RGB24 images with JSON status.
 
@@ -6,7 +6,7 @@ Selects a local camera or movie source, accepts JSON control commands, and emits
 
 | Field | Value |
 |---|---|
-| Title | `CameraInputImage` |
+| Title | `Camera2Image` |
 | Subtitle | `Camera / Movie source` |
 | Icon | `icon.png`, 64 x 64 PNG source rendered in the Node Library and canvas. |
 
@@ -82,3 +82,7 @@ Camera capture uses OpenCV `VideoCapture` properties for device index, requested
 ## Fast Stream output / processing
 
 Camera frames are read from the selected device; movie frames are read at the requested frame index and resized to the configured movie dimensions. Both sources convert BGR input to RGB24 and emit an `ImageFrame`. Camera dimensions are those returned by the device and may differ from the requested dimensions. The frame owns its copied pixel buffer after the OpenCV handle is released.
+
+## Compatibility
+
+The type ID, ports, status topic and settings are unchanged. Existing default `CameraInputImage` node and Dashboard widget titles migrate to `Camera2Image`; custom names are preserved. The internal implementation retains the `CameraInputImage` name.

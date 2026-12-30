@@ -5,7 +5,7 @@ using DataProcesses.Plugin.Abstractions;
 namespace DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
 
 /// <summary>
-/// Creates configured runtime instances of the MicInputFS Block.
+/// Creates configured runtime instances of the Mic2Wave Block.
 /// </summary>
 public sealed class MicInputFSNodeFactory : IConfiguredNodeFactory
 {

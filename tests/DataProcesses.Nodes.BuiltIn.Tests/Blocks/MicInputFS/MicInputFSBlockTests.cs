@@ -11,6 +11,9 @@ public sealed class MicInputFSBlockTests
     {
         var port = Assert.Single(MicInputFSBlock.Definition.Ports);
 
+        Assert.Equal("Mic2Wave", MicInputFSBlock.Definition.DisplayName);
+        Assert.Equal("Mic2Wave", MicInputFSBlock.Definition.Title);
+        Assert.False(string.IsNullOrWhiteSpace(port.Description));
         Assert.Equal(MicInputFSBlock.StreamOutputPortId, port.Id);
         Assert.Equal(PortDirection.Output, port.Direction);
         Assert.Equal(PortDataKind.FastStream, port.DataKind);

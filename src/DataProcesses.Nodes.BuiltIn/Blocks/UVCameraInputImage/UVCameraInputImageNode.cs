@@ -53,7 +53,7 @@ public sealed class UVCameraInputImageNode : INode
 
         if (packet is not JsonMessage message)
         {
-            throw new ArgumentException("UVCameraInputImage control input accepts JsonMessage packets only.", nameof(packet));
+            throw new ArgumentException("UVCamera2Image control input accepts JsonMessage packets only.", nameof(packet));
         }
 
         if (message.Payload.ValueKind != JsonValueKind.Object
@@ -64,7 +64,7 @@ public sealed class UVCameraInputImageNode : INode
 
         if (isPlay.ValueKind is not JsonValueKind.True and not JsonValueKind.False)
         {
-            throw new ArgumentException("UVCameraInputImage payload field 'isPlay' must be a boolean.", nameof(packet));
+            throw new ArgumentException("UVCamera2Image payload field 'isPlay' must be a boolean.", nameof(packet));
         }
 
         var state = GetRuntimeState();

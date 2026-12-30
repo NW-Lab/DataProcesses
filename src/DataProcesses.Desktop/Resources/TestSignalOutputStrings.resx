@@ -2,8 +2,8 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="Settings" xml:space="preserve"><value>TestSignal Output</value></data>
+  <data name="Settings" xml:space="preserve"><value>TestSignal</value></data>
   <data name="Format" xml:space="preserve"><value>Output format</value></data>
-  <data name="FormatMismatch" xml:space="preserve"><value>TestSignal Output format does not match the connected schema.</value></data>
+  <data name="FormatMismatch" xml:space="preserve"><value>TestSignal format does not match the connected schema.</value></data>
   <data name="HelpText" xml:space="preserve"><value>Select TS, FS, Vector or Image in the Inspector and configure its settings. Each format retains its own settings. Signal emits the selected typed data. TS Payload changes generation settings. Vector and Image report Payload settings as status but generate using Inspector settings. FS does not support Payload. Existing TestSignal flows are migrated on load.</value></data>
 </root>

@@ -57,7 +57,7 @@ public sealed class CameraInputImageNode : INode
 
         if (packet is not JsonMessage message)
         {
-            throw new ArgumentException("CameraInputImage control input accepts JsonMessage packets only.", nameof(packet));
+            throw new ArgumentException("Camera2Image control input accepts JsonMessage packets only.", nameof(packet));
         }
 
         if (message.Payload.ValueKind != JsonValueKind.Object)
@@ -70,13 +70,13 @@ public sealed class CameraInputImageNode : INode
         if (requestedMode is not null
             && requestedMode is not CameraInputImageBlock.CameraMode and not CameraInputImageBlock.MovieMode)
         {
-            throw new ArgumentException("CameraInputImage payload field 'mode' must be Camera or Movie.", nameof(packet));
+            throw new ArgumentException("Camera2Image payload field 'mode' must be Camera or Movie.", nameof(packet));
         }
 
         var requestedPlay = ReadOptionalString(payload, "play");
         if (requestedPlay is not null && requestedPlay is not "Play" and not "Stop")
         {
-            throw new ArgumentException("CameraInputImage payload field 'play' must be Play or Stop.", nameof(packet));
+            throw new ArgumentException("Camera2Image payload field 'play' must be Play or Stop.", nameof(packet));
         }
 
         var requestedAutoGain = ReadOptionalOnOff(payload, "autoGain");
@@ -89,7 +89,7 @@ public sealed class CameraInputImageNode : INode
             throw new ArgumentOutOfRangeException(
                 "whiteBalanceTemperature",
                 requestedWhiteBalanceTemperature,
-                $"CameraInputImage payload field 'whiteBalanceTemperature' must be between {CameraInputImageSettings.MinimumWhiteBalanceTemperature} and {CameraInputImageSettings.MaximumWhiteBalanceTemperature} K.");
+                $"Camera2Image payload field 'whiteBalanceTemperature' must be between {CameraInputImageSettings.MinimumWhiteBalanceTemperature} and {CameraInputImageSettings.MaximumWhiteBalanceTemperature} K.");
         }
 
         var command = ReadOptionalString(payload, "command");
@@ -98,7 +98,7 @@ public sealed class CameraInputImageNode : INode
         {
             if (command is not "getCameraInfo" and not "setCameraNo")
             {
-                throw new ArgumentException("CameraInputImage payload field 'command' must be getCameraInfo or setCameraNo.", nameof(packet));
+                throw new ArgumentException("Camera2Image payload field 'command' must be getCameraInfo or setCameraNo.", nameof(packet));
             }
 
             if (command == "setCameraNo")
@@ -108,7 +108,7 @@ public sealed class CameraInputImageNode : INode
                     || !cameraNo.TryGetInt32(out var parsedCameraNo)
                     || parsedCameraNo < 0)
                 {
-                    throw new ArgumentException("CameraInputImage setCameraNo requires a non-negative integer payload field 'cameraNo'.", nameof(packet));
+                    throw new ArgumentException("Camera2Image setCameraNo requires a non-negative integer payload field 'cameraNo'.", nameof(packet));
                 }
 
                 requestedCameraNo = parsedCameraNo;
@@ -355,7 +355,7 @@ public sealed class CameraInputImageNode : INode
 
         if (property.ValueKind != JsonValueKind.String)
         {
-            throw new ArgumentException($"CameraInputImage payload field '{propertyName}' must be a string.", nameof(payload));
+            throw new ArgumentException($"Camera2Image payload field '{propertyName}' must be a string.", nameof(payload));
         }
 
         return property.GetString();
@@ -369,7 +369,7 @@ public sealed class CameraInputImageNode : INode
             null => null,
             "On" => true,
             "Off" => false,
-            _ => throw new ArgumentException($"CameraInputImage payload field '{propertyName}' must be On or Off.", nameof(payload)),
+            _ => throw new ArgumentException($"Camera2Image payload field '{propertyName}' must be On or Off.", nameof(payload)),
         };
     }
 
@@ -382,7 +382,7 @@ public sealed class CameraInputImageNode : INode
 
         if (property.ValueKind != JsonValueKind.Number || !property.TryGetDouble(out var value))
         {
-            throw new ArgumentException($"CameraInputImage payload field '{propertyName}' must be a number.", nameof(payload));
+            throw new ArgumentException($"Camera2Image payload field '{propertyName}' must be a number.", nameof(payload));
         }
 
         return value;
@@ -453,7 +453,7 @@ public sealed class CameraInputImageNode : INode
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(moviePath))
         {
-            throw new InvalidOperationException("CameraInputImage requires a movie file path when mode is Movie.");
+            throw new InvalidOperationException("Camera2Image requires a movie file path when mode is Movie.");
         }
 
         using var capture = new VideoCapture(moviePath);

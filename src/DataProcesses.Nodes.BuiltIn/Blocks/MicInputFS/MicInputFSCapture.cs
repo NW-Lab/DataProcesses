@@ -37,7 +37,7 @@ internal static class MicInputFSCapture
         var waveFormat = recorder.WaveFormat;
         if (waveFormat.Encoding != WaveFormatEncoding.IeeeFloat || waveFormat.BitsPerSample != sizeof(float) * 8)
         {
-            throw new InvalidDataException($"MicInputFS expected IEEE float audio but the capture format was {waveFormat}.");
+            throw new InvalidDataException($"Mic2Wave expected IEEE float audio but the capture format was {waveFormat}.");
         }
 
         var channelCount = waveFormat.Channels;

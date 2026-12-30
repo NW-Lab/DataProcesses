@@ -3,7 +3,7 @@ using DataProcesses.Plugin.Abstractions;
 namespace DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
 
 /// <summary>
-/// Declares the stable identity and port contract for the MovieInputImage Block.
+/// Declares the stable identity and port contract for the MovieFile2Image Block.
 /// </summary>
 public static class MovieInputImageBlock
 {
@@ -14,7 +14,7 @@ public static class MovieInputImageBlock
 
     public static NodeDefinition Definition { get; } = new(
         TypeId: TypeId,
-        DisplayName: "MovieInputImage",
+        DisplayName: "MovieFile2Image",
         Category: "Sources",
         Version: "0.1.0",
         Ports:
@@ -25,20 +25,23 @@ public static class MovieInputImageBlock
                 PortDirection.Input,
                 PortDataKind.JsonMessage,
                 IsRequired: false,
-                DataSchema: PortDataSchema.JsonEnvelope),
+                DataSchema: PortDataSchema.JsonEnvelope,
+                Description: "Optional JSON Message with boolean isPlay to start or stop playback."),
             new PortDefinition(
                 ImageOutputPortId,
                 "Image",
                 PortDirection.Output,
                 PortDataKind.FastStream,
-                DataSchema: PortDataSchema.Image2D),
+                DataSchema: PortDataSchema.Image2D,
+                Description: "Sequential RGB24 frames decoded from the movie and resized to the configured dimensions."),
         ],
         NodeType: NodeType.Input,
-        Title: "MovieInputImage",
+        Title: "MovieFile2Image",
         Subtitle: "Movie playback",
         IconPath: IconPath,
         DashboardWidget: new DashboardWidgetDefinition(
             IsVisibleByDefault: true,
             GridWidth: 3,
-            GridHeight: 2));
+            GridHeight: 2),
+        Description: "Reads and loops a movie file, emitting RGB24 image frames during playback.");
 }

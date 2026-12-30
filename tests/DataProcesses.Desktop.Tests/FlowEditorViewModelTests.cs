@@ -12,6 +12,9 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.UVCameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
@@ -56,6 +59,40 @@ namespace DataProcesses.Desktop.Tests;
 
 public sealed class FlowEditorViewModelTests
 {
+    [Theory]
+    [InlineData("ja", CameraInputImageBlock.TypeId, "Camera2Image", "RGB24", "getCameraInfo")]
+    [InlineData("en", CameraInputImageBlock.TypeId, "Camera2Image", "RGB24", "getCameraInfo")]
+    [InlineData("ja", MicInputFSBlock.TypeId, "Mic2Wave", "Windows", "Fast Stream")]
+    [InlineData("en", MicInputFSBlock.TypeId, "Mic2Wave", "Windows", "Fast Stream")]
+    [InlineData("ja", MovieInputImageBlock.TypeId, "MovieFile2Image", "RGB24", "isPlay")]
+    [InlineData("en", MovieInputImageBlock.TypeId, "MovieFile2Image", "RGB24", "isPlay")]
+    [InlineData("ja", UVCameraInputImageBlock.TypeId, "UVCamera2Image", "RGB24", "isPlay")]
+    [InlineData("en", UVCameraInputImageBlock.TypeId, "UVCamera2Image", "RGB24", "isPlay")]
+    [InlineData("ja", TestSignalOutputBlock.TypeId, "TestSignal", "Vector", "Payload")]
+    [InlineData("en", TestSignalOutputBlock.TypeId, "TestSignal", "Vector", "Payload")]
+    public void RenamedSource_HelpMatchesPaletteAndPlacedNode(
+        string culture, string typeId, string title, string description, string portDetail)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var editor = new MainViewModel().FlowEditor;
+            var palette = editor.Palette.FilteredNodes.Single(item => item.TypeId == typeId);
+            var node = editor.PlacePaletteNode(palette, 0, 0);
+            Assert.Equal(title, palette.Title);
+            Assert.Equal(palette.InfoText, palette.ToolTipText);
+            Assert.Equal(palette.InfoText, node.InfoText);
+            Assert.Contains(title, node.InfoText, StringComparison.Ordinal);
+            Assert.Contains(description, node.InfoText, StringComparison.Ordinal);
+            Assert.Contains(portDetail, node.InfoText, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     [Theory]
     [InlineData("ja", "必須入力", "任意のJSON Message")]
     [InlineData("en", "Required interleaved", "Optional JSON Message")]
@@ -1815,7 +1852,7 @@ public sealed class FlowEditorViewModelTests
         Assert.Equal("dataprocesses.dashboard.node-block", widget.WidgetType);
         Assert.Equal(2, widget.GridWidth);
         Assert.Equal(1, widget.GridHeight);
-        Assert.Equal("TestSignal Output", widget.Title);
+        Assert.Equal("TestSignal", widget.Title);
     }
 
     [Fact]

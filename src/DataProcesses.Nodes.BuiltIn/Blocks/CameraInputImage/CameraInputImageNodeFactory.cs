@@ -3,7 +3,7 @@ using DataProcesses.Plugin.Abstractions;
 namespace DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 
 /// <summary>
-/// Creates runtime instances of the CameraInputImage Block.
+/// Creates runtime instances of the Camera2Image Block.
 /// </summary>
 public sealed class CameraInputImageNodeFactory : IConfiguredNodeFactory
 {

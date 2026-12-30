@@ -10,6 +10,9 @@ public sealed class MovieInputImageBlockTests
     [Fact]
     public void Definition_UsesOptionalJsonControlAndImageOutput()
     {
+        Assert.Equal("MovieFile2Image", MovieInputImageBlock.Definition.DisplayName);
+        Assert.Equal("MovieFile2Image", MovieInputImageBlock.Definition.Title);
+        Assert.All(MovieInputImageBlock.Definition.Ports, port => Assert.False(string.IsNullOrWhiteSpace(port.Description)));
         Assert.Collection(
             MovieInputImageBlock.Definition.Ports,
             control =>
