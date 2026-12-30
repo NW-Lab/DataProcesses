@@ -13,6 +13,7 @@ public static class FftStrings
     public static string Wave => Get(nameof(Wave));
     public static string Vector => Get(nameof(Vector));
     public static string Matrix => Get(nameof(Matrix));
+    public static string FixedRate => Get(nameof(FixedRate));
     public static string SampleCount => Get(nameof(SampleCount));
     public static string Timing => Get(nameof(Timing));
     public static string Strict => Get(nameof(Strict));

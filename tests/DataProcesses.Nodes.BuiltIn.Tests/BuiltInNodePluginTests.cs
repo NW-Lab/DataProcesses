@@ -58,7 +58,7 @@ public sealed class BuiltInNodePluginTests
         var plugin = new BuiltInNodePlugin();
         var typeIds = plugin.NodeFactories.Select(static factory => factory.Definition.TypeId).ToArray();
 
-        Assert.Equal("0.6.0", plugin.Version);
+        Assert.Equal("0.7.0", plugin.Version);
         Assert.Equal(
             new[]
             {
@@ -77,7 +77,6 @@ public sealed class BuiltInNodePluginTests
                 FilterTSBlock.TypeId,
                 FilterFSBlock.TypeId,
                 MovingAverageBlock.TypeId,
-                FftFSBlock.TypeId,
                 FftTSBlock.TypeId,
                 WaveletBlock.TypeId,
                 CdTimeResolvedMethodTSBlock.TypeId,
@@ -138,7 +137,6 @@ public sealed class BuiltInNodePluginTests
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FilterTSBlock.TypeId]);
             Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FilterFSBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[MovingAverageBlock.TypeId]);
-            Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FftFSBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FftTSBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[WaveletBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[CdTimeResolvedMethodTSBlock.TypeId]);

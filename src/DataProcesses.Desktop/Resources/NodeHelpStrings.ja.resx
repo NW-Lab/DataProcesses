@@ -51,10 +51,10 @@
   <data name="TestSignalOutputDescription" xml:space="preserve"><value>TS・FS・Vector・Imageのテスト信号を生成します。</value></data>
   <data name="Image2BreathDescription" xml:space="preserve"><value>Image2Breath（旧BreathImage）は画像の色変化から呼吸を実験的に推定します。医療診断には使用できません。</value></data>
   <data name="Wave2BreathDescription" xml:space="preserve"><value>Wave2Breath（旧BreathTS）は波形のピークから呼吸数を実験的に推定します。医療診断には使用できません。</value></data>
-  <data name="FftDescription" xml:space="preserve"><value>時刻付きWave、数値ベクトル、数値行列の振幅スペクトルを計算します。</value></data>
-  <data name="FftInput" xml:space="preserve"><value>Inspectorで選択したWave、数値ベクトル、数値行列。</value></data>
-  <data name="FftVector" xml:space="preserve"><value>Waveの最初のデータチャンネルまたは入力ベクトルの片側振幅。</value></data>
-  <data name="FftSpectrum" xml:space="preserve"><value>周波数分解能と入力時刻を含むWaveのスペクトル。</value></data>
+  <data name="FftDescription" xml:space="preserve"><value>時刻付きWave、固定レートFS、数値ベクトル、数値行列の振幅スペクトルを計算します。</value></data>
+  <data name="FftInput" xml:space="preserve"><value>Inspectorで選択したWave、固定レートFS、数値ベクトル、数値行列。</value></data>
+  <data name="FftVector" xml:space="preserve"><value>WaveまたはFSの先頭チャンネル、または入力ベクトルの片側振幅。</value></data>
+  <data name="FftSpectrum" xml:space="preserve"><value>周波数分解能と入力時刻を含むWaveまたはFSのスペクトル。</value></data>
   <data name="FftMatrix" xml:space="preserve"><value>DCを左上に置いた2次元振幅行列。</value></data>
   <data name="Wave2BreathInput" xml:space="preserve"><value>時刻付きTS波形を入力します。先頭チャンネルのみを解析し、breathBeltは山、ledOxygenは谷を検出します。</value></data>
   <data name="Wave2BreathStream" xml:space="preserve"><value>選択時に呼吸数を5秒ごとに回/分で出力します。推定不能または古い値はNaNです。</value></data>
@@ -66,8 +66,8 @@
   <data name="TestSignalOutputPayloadInput" xml:space="preserve"><value>TSはwaveType、frequency、amplitude、samplePeriodMillis、isEnabled、payloadThroughを受付。Vectorはさらにlength、Imageはtype、kind、frequency、width、height、isEnabled、payloadThroughを受付。VectorとImageは値を状態に反映しますが、生成にはInspectorの設定を使用します。FSはPayload非対応。</value></data>
   <data name="TestSignalOutputSignal" xml:space="preserve"><value>Inspectorで選んだTS、固定レートFS、Vector、Imageを出力します。</value></data>
   <data name="TestSignalOutputPayloadOutput" xml:space="preserve"><value>TS・Vector・Imageは状態を出力し、設定によりPayloadを通過させます。FSはPayloadを出力しません。</value></data>
-  <data name="WaveletDescription" xml:space="preserve"><value>Wave、数値ベクトル、数値行列をHaar離散ウェーブレット変換で分解します。</value></data>
-  <data name="WaveletInput" xml:space="preserve"><value>Inspectorで選択した時刻付きWave、数値ベクトル、数値行列。</value></data>
-  <data name="WaveletVector" xml:space="preserve"><value>Waveの先頭データチャンネルまたはベクトルの符号付き近似・詳細係数。</value></data>
+  <data name="WaveletDescription" xml:space="preserve"><value>Wave、固定レートFS、数値ベクトル、数値行列をHaar離散ウェーブレット変換で分解します。</value></data>
+  <data name="WaveletInput" xml:space="preserve"><value>Inspectorで選択した時刻付きWave、固定レートFS、数値ベクトル、数値行列。</value></data>
+  <data name="WaveletVector" xml:space="preserve"><value>WaveまたはFSの先頭データチャンネル、またはベクトルの符号付き近似・詳細係数。</value></data>
   <data name="WaveletMatrix" xml:space="preserve"><value>2次元の符号付き近似・詳細係数を配置した行列。</value></data>
 </root>

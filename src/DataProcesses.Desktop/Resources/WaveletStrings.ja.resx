@@ -6,5 +6,5 @@
   <data name="Levels" xml:space="preserve"><value>分解レベル</value></data>
   <data name="SampleCount" xml:space="preserve"><value>Waveの変換点数</value></data>
   <data name="Mismatch" xml:space="preserve"><value>Waveletの接続が選択中の入力形式と一致しません。</value></data>
-  <data name="HelpText" xml:space="preserve"><value>WaveletはWave、1次元ベクトル、2次元数値行列をHaar離散ウェーブレット変換します。入力形式と分解レベルを選択してください。Waveは先頭データチャンネルを重複なしの窓で処理し、時刻と補間はFFTと同じです。ベクトル出力は近似係数、粗い順の詳細係数を格納します。行列出力は近似・詳細係数を四分割して配置します。各次元を2の分解レベル乗の倍数にするため末尾の値を延長します。結果は符号付き係数であり周波数ではありません。サイズと制限はWaveletの説明書を参照してください。</value></data>
+  <data name="HelpText" xml:space="preserve"><value>WaveletはWave、固定レートFS、1次元ベクトル、2次元数値行列をHaar離散ウェーブレット変換します。Waveは先頭データチャンネルを重複なしの窓で処理し、FSは入力フレームごとに先頭チャンネルを変換します。ベクトル出力にはサンプルレートは保持されません。ベクトル出力は近似係数と粗い順の詳細係数、行列出力は近似・詳細係数を四分割して配置します。各次元を2の分解レベル乗の倍数にするため末尾の値を延長します。結果は符号付き係数であり周波数ではありません。</value></data>
 </root>

@@ -7,11 +7,12 @@
   <data name="Wave" xml:space="preserve"><value>Wave</value></data>
   <data name="Vector" xml:space="preserve"><value>1D vector</value></data>
   <data name="Matrix" xml:space="preserve"><value>2D matrix</value></data>
+  <data name="FixedRate" xml:space="preserve"><value>FS (fixed-rate stream)</value></data>
   <data name="SampleCount" xml:space="preserve"><value>Wave samples per transform</value></data>
   <data name="Timing" xml:space="preserve"><value>Wave timing</value></data>
   <data name="Strict" xml:space="preserve"><value>Require equal intervals</value></data>
   <data name="Resample" xml:space="preserve"><value>Linear interpolation</value></data>
   <data name="Interval" xml:space="preserve"><value>Interpolation interval (ms)</value></data>
   <data name="Mismatch" xml:space="preserve"><value>The FFT connection does not match the selected input mode.</value></data>
-  <data name="HelpText" xml:space="preserve"><value>FFT accepts a timed Wave, 1D vector, or 2D numeric matrix. Wave accumulates 256, 512, 1024, or 2048 samples, either requiring equal timestamps or interpolating to the specified millisecond interval. Interpolation does not provide an anti-alias filter. Vector and Wave outputs are one-sided magnitudes; the matrix output is a full 2D magnitude with DC at top left. Select ports matching the input mode. The former FFT and FFT_TS nodes are unified; Wave now emits only after a full window.</value></data>
+  <data name="HelpText" xml:space="preserve"><value>FFT accepts a timed Wave, fixed-rate FS, 1D vector, or 2D numeric matrix. FS transforms each frame separately and preserves the exact sample rate in its spectrum output; the vector output contains the first channel. Wave accumulates 256, 512, 1024, or 2048 samples, requiring equal timestamps or interpolation. Interpolation does not provide an anti-alias filter. Vector, Wave and FS outputs are one-sided magnitudes; the matrix output is a full 2D magnitude with DC at top left. The former FFT, FFT_TS and FFT_FS nodes are unified.</value></data>
 </root>

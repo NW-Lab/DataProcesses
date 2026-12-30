@@ -1,5 +1,8 @@
 # FFT_FS Block
 
+Legacy implementation retained for compatibility tests. It is no longer registered in the node
+library; saved projects migrate to [FFT](../FftTS/README.md) with FS input selected.
+
 Computes the one-sided magnitude spectrum of every channel in a Fast Stream frame.
 
 ## Presentation

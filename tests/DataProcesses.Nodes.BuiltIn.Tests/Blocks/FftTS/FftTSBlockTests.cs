@@ -12,11 +12,87 @@ public sealed class FftTSBlockTests(ITestOutputHelper output)
     {
         var ports = FftTSBlock.Definition.Ports;
         Assert.Equal("FFT", FftTSBlock.Definition.DisplayName);
-        Assert.Equal([PortDataSchema.TimeSeries1D, PortDataSchema.NumericVector1D, PortDataSchema.NumericMatrix2D],
+        Assert.Equal([PortDataSchema.TimeSeries1D, PortDataSchema.NumericVector1D, PortDataSchema.NumericMatrix2D, PortDataSchema.FixedRateTimeSeries1D],
             ports[0].SupportedDataSchemas);
         Assert.Equal(PortDataSchema.NumericVector1D, ports[1].DataSchema);
         Assert.Equal(PortDataSchema.Spectrum1D, ports[2].DataSchema);
         Assert.Equal(PortDataSchema.NumericMatrix2D, ports[3].DataSchema);
+    }
+
+    [Fact]
+    public async Task FixedRate_TransformsEachFrameAndPreservesExactMultichannelMetadata()
+    {
+        var context = new RecordingNodeContext();
+        var node = new FftTSNode(new FftTSSettings(InputMode: "fs"));
+        await node.InitializeAsync(context, CancellationToken.None);
+        var frame = new FastStreamFrame(123_000_000, 22_675, ["sine", "constant"],
+            [new double[] { 0, 1, 0, -1 }, new double[] { 2, 2, 2, 2 }], 42, 44_100);
+        await node.OnPacketAsync(FftTSBlock.InputPortId, frame, CancellationToken.None);
+        await node.OnPacketAsync(FftTSBlock.InputPortId, frame with { SequenceNumber = 43 }, CancellationToken.None);
+
+        Assert.Equal(4, context.EmittedPackets.Count);
+        var vector = Assert.IsType<NumericVectorFrame>(context.EmittedPackets[0].Packet);
+        var spectrum = Assert.IsType<SpectrumFrame>(context.EmittedPackets[1].Packet);
+        Assert.Equal(1, vector.Values.Span[1], 10);
+        Assert.Equal(2, spectrum.Magnitudes[1].Span[0], 10);
+        Assert.Equal(44_100.0 / 4, spectrum.FrequencyResolutionHertz);
+        Assert.Equal(44_100, spectrum.SourceSampleRateHertz);
+        Assert.Equal(frame.StartTimeUnixNanoseconds, spectrum.SourceStartTimeUnixNanoseconds);
+        Assert.Equal(frame.SamplePeriodNanoseconds, spectrum.SourceSamplePeriodNanoseconds);
+        Assert.Equal(frame.ChannelNames, spectrum.ChannelNames);
+        Assert.Equal(42, spectrum.SequenceNumber);
+        Assert.Equal(DateTimeOffset.UnixEpoch.AddMilliseconds(123), vector.Timestamp);
+        Assert.Equal(43, Assert.IsType<SpectrumFrame>(context.EmittedPackets[3].Packet).SequenceNumber);
+    }
+
+    [Fact]
+    public async Task FixedRate_ValidatesRateAndChannelShapeAndAcceptsEmptySamples()
+    {
+        var context = new RecordingNodeContext();
+        var node = new FftTSNode(new FftTSSettings(InputMode: "fs"));
+        await node.InitializeAsync(context, CancellationToken.None);
+        var frame = new FastStreamFrame(0, 1, ["a", "b"], [new double[] { 1 }, new double[] { 1 }], 0, 44_100);
+        await Assert.ThrowsAsync<ArgumentException>(async () => await node.OnPacketAsync(FftTSBlock.InputPortId, frame with { SampleRateHertz = null }, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(async () => await node.OnPacketAsync(FftTSBlock.InputPortId, frame with { Samples = [new double[] { 1 }, Array.Empty<double>()] }, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(async () => await node.OnPacketAsync(FftTSBlock.InputPortId, frame with { ChannelNames = [], Samples = [] }, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(async () => await node.OnPacketAsync(FftTSBlock.InputPortId, frame with { Samples = [new double[] { double.NaN }, new double[] { 1 }] }, CancellationToken.None));
+        await node.OnPacketAsync(FftTSBlock.InputPortId, frame with { ChannelNames = ["a"], Samples = [Array.Empty<double>()] }, CancellationToken.None);
+        Assert.Empty(Assert.IsType<NumericVectorFrame>(context.EmittedPackets[0].Packet).Values.ToArray());
+        Assert.Equal(0, Assert.IsType<SpectrumFrame>(context.EmittedPackets[1].Packet).FrequencyResolutionHertz);
+    }
+
+    [Fact]
+    public async Task FixedRate_TransformsOddFrameLengthAndHonorsCancellation()
+    {
+        var context = new RecordingNodeContext();
+        var node = new FftTSNode(new FftTSSettings(InputMode: "fs"));
+        await node.InitializeAsync(context, CancellationToken.None);
+        var frame = new FastStreamFrame(0, 0, ["a"], [new double[] { 1, 0, 0 }], 0, 44_100);
+        await node.OnPacketAsync(FftTSBlock.InputPortId, frame, CancellationToken.None);
+        var spectrum = Assert.IsType<SpectrumFrame>(context.EmittedPackets[1].Packet);
+        Assert.Equal(1.0 / 3, spectrum.Magnitudes[0].Span[0], 10);
+        Assert.Equal(2.0 / 3, spectrum.Magnitudes[0].Span[1], 10);
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await node.OnPacketAsync(FftTSBlock.InputPortId, frame, cts.Token));
+        Assert.Equal(2, context.EmittedPackets.Count);
+    }
+
+    [Fact]
+    public async Task FixedRate_ReportsSyntheticProcessingCost()
+    {
+        var node = new FftTSNode(new FftTSSettings(InputMode: "fs"));
+        var context = new RecordingNodeContext();
+        await node.InitializeAsync(context, CancellationToken.None);
+        var values = Enumerable.Range(0, 2048).Select(i => Math.Sin(2 * Math.PI * i / 128)).ToArray();
+        var frame = new FastStreamFrame(0, 22_675, ["signal"], [values.AsMemory()], 0, 44_100);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var watch = Stopwatch.StartNew();
+        await node.OnPacketAsync(FftTSBlock.InputPortId, frame, CancellationToken.None);
+        watch.Stop();
+        output.WriteLine($"2048 synthetic FS samples: {watch.Elapsed.TotalMilliseconds:F2} ms, {GC.GetAllocatedBytesForCurrentThread() - before} bytes allocated.");
+        Assert.Equal(2, context.EmittedPackets.Count);
     }
 
     [Theory]

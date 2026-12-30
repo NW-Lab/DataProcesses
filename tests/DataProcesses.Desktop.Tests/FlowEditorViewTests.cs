@@ -143,6 +143,10 @@ public sealed class FlowEditorViewTests
             Assert.Equal(3, settings.Levels);
             Assert.Equal("matrix", settings.InputMode);
             Assert.Equal(PortDataSchema.NumericMatrix2D, editor.SelectedNode.SelectedFftInputSchema);
+            modes.SelectedIndex = 3;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("fs", WaveletSettings.FromJson(editor.SelectedNode.SettingsJson).InputMode);
+            Assert.Equal(PortDataSchema.FixedRateTimeSeries1D, editor.SelectedNode.SelectedFftInputSchema);
         }, CancellationToken.None);
     }
 
@@ -172,6 +176,10 @@ public sealed class FlowEditorViewTests
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(PortDataSchema.NumericMatrix2D, editor.SelectedNode.SelectedFftInputSchema);
             Assert.False(editor.SelectedNode.IsFftWave);
+            modes.SelectedIndex = 3;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("fs", FftTSSettings.FromJson(editor.SelectedNode.SettingsJson).InputMode);
+            Assert.Equal(PortDataSchema.FixedRateTimeSeries1D, editor.SelectedNode.SelectedFftInputSchema);
         }, CancellationToken.None);
     }
 

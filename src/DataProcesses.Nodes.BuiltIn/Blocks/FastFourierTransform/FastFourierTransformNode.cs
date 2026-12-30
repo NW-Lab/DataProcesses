@@ -60,7 +60,7 @@ public sealed class FastFourierTransformNode : INode
                 throw new ArgumentException("All Fast Stream channels must have the same sample count.", nameof(packet));
             }
 
-            magnitudes[channelIndex] = CalculateOneSidedMagnitudes(samples.Span);
+            magnitudes[channelIndex] = CalculateOneSidedMagnitudes(samples.Span, cancellationToken);
         }
 
         var frequencyResolutionHertz = sampleCount == 0
@@ -90,7 +90,7 @@ public sealed class FastFourierTransformNode : INode
         return ValueTask.CompletedTask;
     }
 
-    private static double[] CalculateOneSidedMagnitudes(ReadOnlySpan<double> samples)
+    internal static double[] CalculateOneSidedMagnitudes(ReadOnlySpan<double> samples, CancellationToken cancellationToken)
     {
         if (samples.IsEmpty)
         {
@@ -102,6 +102,7 @@ public sealed class FastFourierTransformNode : INode
 
         for (var bin = 0; bin < binCount; bin++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             var real = 0.0;
             var imaginary = 0.0;
             var angleStep = 2.0 * Math.PI * bin / samples.Length;

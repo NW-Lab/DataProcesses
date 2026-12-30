@@ -13,11 +13,55 @@ public sealed class WaveletBlockTests(ITestOutputHelper output)
     {
         Assert.Equal(WaveletBlock.IconPath, WaveletBlock.Definition.IconPath);
         Assert.NotEqual(FftTSBlock.IconPath, WaveletBlock.Definition.IconPath);
-        Assert.Equal([PortDataSchema.TimeSeries1D, PortDataSchema.NumericVector1D, PortDataSchema.NumericMatrix2D],
+        Assert.Equal([PortDataSchema.TimeSeries1D, PortDataSchema.NumericVector1D, PortDataSchema.NumericMatrix2D, PortDataSchema.FixedRateTimeSeries1D],
             WaveletBlock.Definition.Ports[0].SupportedDataSchemas);
         Assert.All(WaveletBlock.Definition.Ports, port => Assert.False(string.IsNullOrWhiteSpace(port.Description)));
         Assert.Throws<ArgumentOutOfRangeException>(() => WaveletSettings.FromJson("{\"levels\":12}"));
         Assert.Throws<ArgumentException>(() => WaveletSettings.FromJson("{\"levels\":9,\"sampleCount\":256}"));
+    }
+
+    [Fact]
+    public async Task FixedRate_TransformsFirstChannelPerFrameAndPreservesTimestamp()
+    {
+        var context = new RecordingNodeContext();
+        var node = new WaveletNode(new WaveletSettings(InputMode: "fs", Levels: 2));
+        await node.InitializeAsync(context, CancellationToken.None);
+        var frame = new FastStreamFrame(123_000_000, 22_675, ["first", "second"],
+            [new double[] { 1, 2, 3, 4 }, new double[] { 9, 9, 9, 9 }], 5, 44_100);
+        await node.OnPacketAsync(WaveletBlock.InputPortId, frame, CancellationToken.None);
+        await node.OnPacketAsync(WaveletBlock.InputPortId, frame with { SequenceNumber = 6 }, CancellationToken.None);
+        Assert.Equal(2, context.EmittedPackets.Count);
+        var result = Assert.IsType<NumericVectorFrame>(context.EmittedPackets[0].Packet);
+        Assert.Equal(5, result.Values.Span[0], 10);
+        Assert.Equal(-2, result.Values.Span[1], 10);
+        Assert.Equal(DateTimeOffset.UnixEpoch.AddMilliseconds(123), result.Timestamp);
+        Assert.Equal(5, result.SequenceNumber);
+        Assert.Equal(6, Assert.IsType<NumericVectorFrame>(context.EmittedPackets[1].Packet).SequenceNumber);
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await node.OnPacketAsync(WaveletBlock.InputPortId, frame with { SampleRateHertz = 0 }, CancellationToken.None));
+        await Assert.ThrowsAsync<ArgumentException>(async () =>
+            await node.OnPacketAsync(WaveletBlock.InputPortId, frame with { Samples = [new double[] { 1 }, Array.Empty<double>()] }, CancellationToken.None));
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await node.OnPacketAsync(WaveletBlock.InputPortId, frame, cts.Token));
+        Assert.Equal(2, context.EmittedPackets.Count);
+    }
+
+    [Fact]
+    public async Task FixedRate_ReportsSyntheticProcessingCost()
+    {
+        var node = new WaveletNode(new WaveletSettings(InputMode: "fs"));
+        var context = new RecordingNodeContext();
+        await node.InitializeAsync(context, CancellationToken.None);
+        var values = Enumerable.Range(0, 2048).Select(i => Math.Sin(2 * Math.PI * i / 128)).ToArray();
+        var frame = new FastStreamFrame(0, 22_675, ["signal"], [values.AsMemory()], 0, 44_100);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var watch = Stopwatch.StartNew();
+        await node.OnPacketAsync(WaveletBlock.InputPortId, frame, CancellationToken.None);
+        watch.Stop();
+        output.WriteLine($"2048 synthetic FS samples: {watch.Elapsed.TotalMilliseconds:F2} ms, {GC.GetAllocatedBytesForCurrentThread() - before} bytes allocated.");
+        Assert.Single(context.EmittedPackets);
     }
 
     [Fact]

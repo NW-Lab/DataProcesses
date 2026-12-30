@@ -1,4 +1,5 @@
 using System.Numerics;
+using DataProcesses.Nodes.BuiltIn.Blocks.FastFourierTransform;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
@@ -69,6 +70,27 @@ public sealed class FftTSNode : INode
             return;
         }
 
+        if (settings.InputMode == "fs" && packet is FastStreamFrame fixedRateFrame)
+        {
+            ValidateFixedRateFrame(fixedRateFrame);
+            var magnitudes = new ReadOnlyMemory<double>[fixedRateFrame.ChannelCount];
+            for (var channel = 0; channel < magnitudes.Length; channel++)
+            {
+                magnitudes[channel] = Magnitudes(fixedRateFrame.Samples[channel].Span, cancellationToken);
+            }
+
+            var resolution = fixedRateFrame.SampleCount == 0
+                ? 0 : (double)fixedRateFrame.SampleRateHertz!.Value / fixedRateFrame.SampleCount;
+            var spectrum = new SpectrumFrame(fixedRateFrame.StartTimeUnixNanoseconds,
+                fixedRateFrame.SamplePeriodNanoseconds, resolution, fixedRateFrame.ChannelNames, magnitudes,
+                fixedRateFrame.SequenceNumber, fixedRateFrame.SampleRateHertz);
+            var timestamp = DateTimeOffset.UnixEpoch.AddTicks(fixedRateFrame.StartTimeUnixNanoseconds / 100);
+            await target.EmitAsync(FftTSBlock.OutputPortId,
+                new NumericVectorFrame("fft-magnitude", magnitudes[0], fixedRateFrame.SequenceNumber, timestamp), cancellationToken);
+            await target.EmitAsync(FftTSBlock.SpectrumPortId, spectrum, cancellationToken);
+            return;
+        }
+
         if (settings.InputMode != "wave" || packet is not FastStreamFrame frame)
         {
             throw new ArgumentException("FFT packet does not match the selected input mode.", nameof(packet));
@@ -129,8 +151,51 @@ public sealed class FftTSNode : INode
         return ValueTask.CompletedTask;
     }
 
+    internal static void ValidateFixedRateFrame(FastStreamFrame frame)
+    {
+        if (frame.SampleRateHertz is not > 0 || frame.ChannelCount == 0 || frame.ChannelNames.Count != frame.ChannelCount)
+        {
+            throw new ArgumentException("FS input requires a positive sample rate and matching, nonempty channel names.");
+        }
+
+        for (var channel = 0; channel < frame.ChannelCount; channel++)
+        {
+            if (frame.Samples[channel].Length != frame.SampleCount)
+            {
+                throw new ArgumentException("FS input channels must have equal lengths.");
+            }
+        }
+    }
+
     private static double[] Magnitudes(ReadOnlySpan<double> input, CancellationToken cancellationToken)
     {
+        if (input.Length > 0 && (input.Length & (input.Length - 1)) != 0)
+        {
+            for (var index = 0; index < input.Length; index++)
+            {
+                if ((index & 4095) == 0)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                }
+
+                if (!double.IsFinite(input[index]))
+                {
+                    throw new ArgumentException("FFT values must be finite.");
+                }
+            }
+
+            var direct = FastFourierTransformNode.CalculateOneSidedMagnitudes(input, cancellationToken);
+            foreach (var value in direct)
+            {
+                if (!double.IsFinite(value))
+                {
+                    throw new ArithmeticException("FFT magnitude overflowed.");
+                }
+            }
+
+            return direct;
+        }
+
         var values = new Complex[input.Length];
         for (var index = 0; index < input.Length; index++)
         {

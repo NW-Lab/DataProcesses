@@ -19,7 +19,7 @@ public static class FftTSBlock
         TypeId: TypeId,
         DisplayName: "FFT",
         Category: "Signal Analysis",
-        Version: "0.2.0",
+        Version: "0.3.0",
         Ports:
         [
             new PortDefinition(
@@ -27,8 +27,8 @@ public static class FftTSBlock
                 "Stream In",
                 PortDirection.Input,
                 PortDataKind.FastStream,
-                SupportedDataSchemas: [PortDataSchema.TimeSeries1D, PortDataSchema.NumericVector1D, PortDataSchema.NumericMatrix2D],
-                Description: "Wave, numeric vector, or numeric matrix selected in the Inspector.") { MaximumConnections = 1 },
+                SupportedDataSchemas: [PortDataSchema.TimeSeries1D, PortDataSchema.NumericVector1D, PortDataSchema.NumericMatrix2D, PortDataSchema.FixedRateTimeSeries1D],
+                Description: "Timed Wave, fixed-rate FS, numeric vector, or numeric matrix selected in the Inspector.") { MaximumConnections = 1 },
             new PortDefinition(
                 OutputPortId,
                 "FFT Vector",
@@ -36,10 +36,10 @@ public static class FftTSBlock
                 PortDataKind.FastStream,
                 IsRequired: false,
                 DataSchema: PortDataSchema.NumericVector1D,
-                Description: "One-sided magnitude of the Wave's first data channel or the input vector."),
+                Description: "One-sided magnitude of the first Wave or FS data channel, or the input vector."),
             new PortDefinition(SpectrumPortId, "Spectrum", PortDirection.Output, PortDataKind.FastStream,
                 IsRequired: false, DataSchema: PortDataSchema.Spectrum1D,
-                Description: "Wave spectra with frequency resolution and source timing."),
+                Description: "Wave or FS spectra with frequency resolution and source timing."),
             new PortDefinition(MatrixPortId, "FFT Matrix", PortDirection.Output, PortDataKind.FastStream,
                 IsRequired: false, DataSchema: PortDataSchema.NumericMatrix2D,
                 Description: "Two-dimensional magnitude matrix with DC at the top left."),
@@ -52,5 +52,5 @@ public static class FftTSBlock
             IsVisibleByDefault: true,
             GridWidth: 3,
             GridHeight: 2),
-        Description: "Computes magnitude spectra from a timed Wave, numeric vector, or numeric matrix.");
+        Description: "Computes magnitude spectra from a timed Wave, fixed-rate FS, numeric vector, or numeric matrix.");
 }

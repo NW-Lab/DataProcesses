@@ -17,7 +17,8 @@ public sealed record WaveletSettings(
         "wave" => PortDataSchema.TimeSeries1D,
         "vector" => PortDataSchema.NumericVector1D,
         "matrix" => PortDataSchema.NumericMatrix2D,
-        _ => throw new ArgumentException("Wavelet inputMode must be wave, vector, or matrix."),
+        "fs" => PortDataSchema.FixedRateTimeSeries1D,
+        _ => throw new ArgumentException("Wavelet inputMode must be wave, fs, vector, or matrix."),
     };
 
     public static WaveletSettings FromJson(string json)

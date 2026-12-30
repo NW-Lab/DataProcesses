@@ -349,16 +349,16 @@ public sealed class CanvasNodeViewModel : ViewModelBase
         get => (int)ReadSettingsDouble("levels", 1);
         set => UpdateSettingsInt("levels", value, 1, 11);
     }
-    public IReadOnlyList<string> FftInputModes { get; } = [FftStrings.Wave, FftStrings.Vector, FftStrings.Matrix];
+    public IReadOnlyList<string> FftInputModes { get; } = [FftStrings.Wave, FftStrings.Vector, FftStrings.Matrix, FftStrings.FixedRate];
     public IReadOnlyList<string> FftTimingModes { get; } = [FftStrings.Strict, FftStrings.Resample];
     public IReadOnlyList<int> FftSampleCounts { get; } = [256, 512, 1024, 2048];
 
     public int FftInputModeIndex
     {
-        get => ReadSettingsString("inputMode", "wave") switch { "wave" => 0, "vector" => 1, "matrix" => 2, _ => -1 };
+        get => ReadSettingsString("inputMode", "wave") switch { "wave" => 0, "vector" => 1, "matrix" => 2, "fs" => 3, _ => -1 };
         set
         {
-            var mode = value switch { 0 => "wave", 1 => "vector", 2 => "matrix", _ => null };
+            var mode = value switch { 0 => "wave", 1 => "vector", 2 => "matrix", 3 => "fs", _ => null };
             if (mode is not null && value != FftInputModeIndex)
             {
                 UpdateSettingsString("inputMode", mode);
@@ -375,6 +375,7 @@ public sealed class CanvasNodeViewModel : ViewModelBase
         0 => PortDataSchema.TimeSeries1D,
         1 => PortDataSchema.NumericVector1D,
         2 => PortDataSchema.NumericMatrix2D,
+        3 => PortDataSchema.FixedRateTimeSeries1D,
         _ => PortDataSchema.Unspecified,
     };
 

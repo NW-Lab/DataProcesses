@@ -3,6 +3,7 @@ using DataProcesses.Desktop.Services;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.FftFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
@@ -18,6 +19,37 @@ namespace DataProcesses.Desktop.Tests;
 public sealed class ProjectFileServiceTests : IDisposable
 {
     private readonly string projectDirectory = Path.Combine(Path.GetTempPath(), "DataProcesses.Tests", Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public async Task LoadAsync_MigratesFixedRateFftAndRetainsItAfterResave()
+    {
+        var service = new ProjectFileService();
+        var flow = new FlowDocument(Guid.NewGuid(), "Legacy FS",
+            [new NodeInstance("default", FftFSBlock.TypeId, 0, 0, "{\"custom\":123}", Name: "FFT_FS"),
+             new NodeInstance("custom", FftFSBlock.TypeId, 0, 0, "{}", Name: "My FFT")],
+            [new Connection("source", "out", "default", FftFSBlock.InputPortId, PortDataKind.FastStream,
+                DataSchema: PortDataSchema.TimeSeries1D),
+             new Connection("default", FftFSBlock.OutputPortId, "sink", "in", PortDataKind.FastStream,
+                DataSchema: PortDataSchema.Spectrum1D)]);
+        await service.SaveAsync(projectDirectory, "Legacy FS", [flow], [], CancellationToken.None);
+        var migrated = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+        Assert.All(migrated.Nodes, node =>
+        {
+            Assert.Equal(FftTSBlock.TypeId, node.TypeId);
+            Assert.Equal("fs", FftTSSettings.FromJson(node.SettingsJson).InputMode);
+        });
+        Assert.Equal("FFT", migrated.Nodes[0].Name);
+        Assert.Equal("My FFT", migrated.Nodes[1].Name);
+        using var settings = JsonDocument.Parse(migrated.Nodes[0].SettingsJson);
+        Assert.Equal(123, settings.RootElement.GetProperty("custom").GetInt32());
+        Assert.Equal(FftTSBlock.InputPortId, migrated.Connections[0].TargetPortId);
+        Assert.Equal(PortDataSchema.FixedRateTimeSeries1D, migrated.Connections[0].DataSchema);
+        Assert.Equal(FftTSBlock.SpectrumPortId, migrated.Connections[1].SourcePortId);
+        await service.SaveAsync(projectDirectory, "Legacy FS", [migrated], [], CancellationToken.None);
+        var reloaded = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+        Assert.Equal("fs", FftTSSettings.FromJson(reloaded.Nodes[0].SettingsJson).InputMode);
+        Assert.Equal(migrated.Connections, reloaded.Connections);
+    }
 
     [Fact]
     public async Task LoadAsync_UnifiesLegacyFftTypesAndPorts()

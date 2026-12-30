@@ -87,6 +87,54 @@ public sealed class FlowEditorViewModelTests
     }
 
     [Theory]
+    [InlineData(FftTSBlock.TypeId)]
+    [InlineData(WaveletBlock.TypeId)]
+    public void FixedRateInput_ConnectsOnlyWhenModeMatches(string typeId)
+    {
+        var editor = new MainViewModel().FlowEditor;
+        var signal = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == TestSignalOutputBlock.TypeId), 0, 0);
+        var processor = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == typeId), 200, 0);
+        signal.TestSignalOutputFormat = "FS";
+        processor.FftInputModeIndex = 3;
+        Assert.Equal(PortDataSchema.FixedRateTimeSeries1D, processor.SelectedFftInputSchema);
+        editor.HandlePortConnection(signal.Outputs.Single(port => port.Id == TestSignalOutputBlock.StreamPortId),
+            processor.Inputs.Single(port => port.Id == FftTSBlock.InputPortId));
+        Assert.Empty(editor.ValidationIssues);
+        processor.FftInputModeIndex = 0;
+        Assert.NotEmpty(editor.ValidationIssues);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FixedRateInput_FlowRunnerProcessesFrame(bool fft)
+    {
+        var source = new TestNodeFactory("synthetic.fs", "Synthetic", NodeType.Input,
+            packetFactory: () => new FastStreamFrame(0, 22_675, ["signal"],
+                [new double[] { 0, 1, 0, -1 }], 7, 44_100),
+            ports: [new PortDefinition("out", "FS", PortDirection.Output, PortDataKind.FastStream,
+                DataSchema: PortDataSchema.FixedRateTimeSeries1D)]);
+        INodeFactory processor = fft ? new FftTSNodeFactory() : new WaveletNodeFactory();
+        INodeFactory[] factories = [source, processor];
+        var flow = new FlowDocument(Guid.NewGuid(), "FS",
+            [new NodeInstance("source", source.Definition.TypeId, 0, 0, "{}"),
+             new NodeInstance("processor", processor.Definition.TypeId, 0, 0, "{\"inputMode\":\"fs\"}")],
+            [new Connection("source", "out", "processor", FftTSBlock.InputPortId, PortDataKind.FastStream,
+                DataSchema: PortDataSchema.FixedRateTimeSeries1D)]);
+        var result = await new FlowRunner(factories).RunAsync(flow, CancellationToken.None);
+        Assert.Equal(FlowExecutionState.Stopped, result.State);
+        var vector = Assert.Single(result.OutputPackets, item =>
+            item.NodeId == "processor" && item.OutputPortId == (fft ? FftTSBlock.OutputPortId : WaveletBlock.VectorPortId));
+        Assert.Equal(7, Assert.IsType<NumericVectorFrame>(vector.Packet).SequenceNumber);
+        if (fft)
+        {
+            var spectrum = Assert.Single(result.OutputPackets, item =>
+                item.NodeId == "processor" && item.OutputPortId == FftTSBlock.SpectrumPortId);
+            Assert.Equal(44_100, Assert.IsType<SpectrumFrame>(spectrum.Packet).SourceSampleRateHertz);
+        }
+    }
+
+    [Theory]
     [InlineData("ja")]
     [InlineData("en")]
     public void Fft_HelpMatchesPaletteAndPlacedNode(string culture)

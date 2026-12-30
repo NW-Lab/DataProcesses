@@ -14,7 +14,8 @@ public sealed record FftTSSettings(
         "wave" => PortDataSchema.TimeSeries1D,
         "vector" => PortDataSchema.NumericVector1D,
         "matrix" => PortDataSchema.NumericMatrix2D,
-        _ => throw new ArgumentException("FFT inputMode must be wave, vector, or matrix."),
+        "fs" => PortDataSchema.FixedRateTimeSeries1D,
+        _ => throw new ArgumentException("FFT inputMode must be wave, fs, vector, or matrix."),
     };
 
     public static FftTSSettings FromJson(string json)

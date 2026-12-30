@@ -89,10 +89,10 @@ Block-specific settings use this JSON shape:
 | `FilterTS/` | `dataprocesses.filter.filter-st` | `FilterTS`: configurable stateful Fast Stream low-pass, high-pass, band-pass, and band-stop processor. |
 | `FilterFS/` | `dataprocesses.filter.filter-fs` | Fast Stream low-pass, high-pass, band-pass, band-stop, or notch processor with Inspector-configurable frequency and order. |
 | `MovingAverage/` | `dataprocesses.filter.moving-average` | Stateful Fast Stream moving average with a sample-count or elapsed-time window. |
-| `FastFourierTransform/` | `dataprocesses.analysis.fft` | Legacy FFT implementation reused by FFT_FS; saved FFT nodes migrate to unified FFT. |
-| `FftFS/` | `dataprocesses.analysis.fft-fs` | Fast Stream FFT entry point preserving exact integer sample-rate metadata in the spectrum. |
-| `FftTS/` | `dataprocesses.analysis.fft-st` | Unified `FFT`: Wave, numeric vector, or numeric matrix magnitude analysis. |
-| `Wavelet/` | `dataprocesses.analysis.wavelet` | Haar DWT of a Wave, numeric vector, or numeric matrix. |
+| `FastFourierTransform/` | `dataprocesses.analysis.fft` | Legacy implementation; saved FFT nodes migrate to unified FFT. Its direct transform is also used for non-power-of-two vectors. |
+| `FftFS/` | `dataprocesses.analysis.fft-fs` | Legacy implementation; saved FFT_FS nodes migrate to unified FFT in FS mode. |
+| `FftTS/` | `dataprocesses.analysis.fft-st` | Unified `FFT`: Wave, fixed-rate FS, numeric vector, or numeric matrix magnitude analysis. |
+| `Wavelet/` | `dataprocesses.analysis.wavelet` | Haar DWT of a Wave, fixed-rate FS, numeric vector, or numeric matrix. |
 | `CdTimeResolvedMethodTS/` | `dataprocesses.analysis.cd-time-resolved-method-st` | Fast Stream central-difference processor that emits a time-resolved numeric vector. |
 | `HeartRateTS/` | `dataprocesses.analysis.heart-rate-st` (legacy alias `hart-rate-st`) | Fast Stream heart-beat peak detector that emits BPM as a one-channel time-series frame. |
 | `HeartRateImage/` | `dataprocesses.analysis.heart-rate-image` (legacy alias `hart-rate-image`) | Image-frame rPPG processor that predicts BPM from central ROI color changes and emits a one-channel time-series frame. |

@@ -51,10 +51,10 @@
   <data name="TestSignalOutputDescription" xml:space="preserve"><value>Generates a configurable test signal as TS, FS, Vector or Image.</value></data>
   <data name="Image2BreathDescription" xml:space="preserve"><value>Image2Breath (formerly BreathImage) experimentally estimates respiration from image color changes. Not for medical diagnosis.</value></data>
   <data name="Wave2BreathDescription" xml:space="preserve"><value>Wave2Breath (formerly BreathTS) experimentally estimates respiration from waveform peaks. Not for medical diagnosis.</value></data>
-  <data name="FftDescription" xml:space="preserve"><value>Computes magnitude spectra from a timed Wave, numeric vector, or numeric matrix.</value></data>
-  <data name="FftInput" xml:space="preserve"><value>Wave, numeric vector, or numeric matrix selected in the Inspector.</value></data>
-  <data name="FftVector" xml:space="preserve"><value>One-sided magnitude of the Wave's first data channel or the input vector.</value></data>
-  <data name="FftSpectrum" xml:space="preserve"><value>Wave spectra with frequency resolution and source timing.</value></data>
+  <data name="FftDescription" xml:space="preserve"><value>Computes magnitude spectra from a timed Wave, fixed-rate FS, numeric vector, or numeric matrix.</value></data>
+  <data name="FftInput" xml:space="preserve"><value>Wave, fixed-rate FS, numeric vector, or numeric matrix selected in the Inspector.</value></data>
+  <data name="FftVector" xml:space="preserve"><value>One-sided magnitude of the first Wave or FS channel, or the input vector.</value></data>
+  <data name="FftSpectrum" xml:space="preserve"><value>Wave or FS spectra with frequency resolution and source timing.</value></data>
   <data name="FftMatrix" xml:space="preserve"><value>Two-dimensional magnitude matrix with DC at the top left.</value></data>
   <data name="Wave2BreathInput" xml:space="preserve"><value>Timed TS waveform. Only the first channel is analyzed; breathBelt detects peaks and ledOxygen detects troughs.</value></data>
   <data name="Wave2BreathStream" xml:space="preserve"><value>When selected, emits breaths per minute every 5 seconds; NaN means unavailable or stale.</value></data>
@@ -66,8 +66,8 @@
   <data name="TestSignalOutputPayloadInput" xml:space="preserve"><value>TS: waveType, frequency, amplitude, samplePeriodMillis, isEnabled, payloadThrough. Vector additionally accepts length; Image accepts type, kind, frequency, width, height, isEnabled, payloadThrough. Vector and Image report these values as status but generate using Inspector settings. FS does not accept Payload.</value></data>
   <data name="TestSignalOutputSignal" xml:space="preserve"><value>Emits TS, fixed-rate FS, Vector or Image according to Inspector selection.</value></data>
   <data name="TestSignalOutputPayloadOutput" xml:space="preserve"><value>TS, Vector and Image emit status and optionally pass through Payload; FS emits no Payload.</value></data>
-  <data name="WaveletDescription" xml:space="preserve"><value>Decomposes a timed Wave, numeric vector, or numeric matrix using the Haar discrete wavelet transform.</value></data>
-  <data name="WaveletInput" xml:space="preserve"><value>Timed Wave, numeric vector, or numeric matrix selected in the Inspector.</value></data>
-  <data name="WaveletVector" xml:space="preserve"><value>Signed packed approximation and detail coefficients of the first Wave data channel or vector.</value></data>
+  <data name="WaveletDescription" xml:space="preserve"><value>Decomposes a timed Wave, fixed-rate FS, numeric vector, or numeric matrix using the Haar discrete wavelet transform.</value></data>
+  <data name="WaveletInput" xml:space="preserve"><value>Timed Wave, fixed-rate FS, numeric vector, or numeric matrix selected in the Inspector.</value></data>
+  <data name="WaveletVector" xml:space="preserve"><value>Signed packed approximation and detail coefficients of the first Wave or FS channel, or vector.</value></data>
   <data name="WaveletMatrix" xml:space="preserve"><value>Signed two-dimensional approximation and detail coefficient quadrants.</value></data>
 </root>

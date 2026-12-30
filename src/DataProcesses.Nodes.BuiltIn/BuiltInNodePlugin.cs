@@ -71,7 +71,6 @@ public sealed class BuiltInNodePlugin : INodePlugin
         new FilterTSNodeFactory(),
         new FilterFSNodeFactory(),
         new MovingAverageNodeFactory(),
-        new FftFSNodeFactory(),
         new FftTSNodeFactory(),
         new WaveletNodeFactory(),
         new CdTimeResolvedMethodTSNodeFactory(),
@@ -111,11 +110,12 @@ public sealed class BuiltInNodePlugin : INodePlugin
             [TestSignalOutputBlock.LegacyVectorTypeId] = TestSignalOutputBlock.TypeId,
             [TestSignalOutputBlock.LegacyImageTypeId] = TestSignalOutputBlock.TypeId,
             [FftTSBlock.LegacySpectrumTypeId] = FftTSBlock.TypeId,
+            [FftFSBlock.TypeId] = FftTSBlock.TypeId,
         };
 
     public string Id => "dataprocesses.built-in";
 
-    public string Version => "0.6.0";
+    public string Version => "0.7.0";
 
     public IReadOnlyCollection<INodeFactory> NodeFactories => Factories;
 }

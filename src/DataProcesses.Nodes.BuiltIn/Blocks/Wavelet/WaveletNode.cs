@@ -63,6 +63,16 @@ public sealed class WaveletNode : INode
             return;
         }
 
+        if (settings.InputMode == "fs" && packet is FastStreamFrame fixedRateFrame)
+        {
+            FftTSNode.ValidateFixedRateFrame(fixedRateFrame);
+            var result = TransformVector(fixedRateFrame.Samples[0].Span, settings.Levels, cancellationToken);
+            var timestamp = DateTimeOffset.UnixEpoch.AddTicks(fixedRateFrame.StartTimeUnixNanoseconds / 100);
+            await target.EmitAsync(WaveletBlock.VectorPortId,
+                new NumericVectorFrame("wavelet-haar", result, fixedRateFrame.SequenceNumber, timestamp), cancellationToken);
+            return;
+        }
+
         if (settings.InputMode != "wave" || packet is not FastStreamFrame frame)
         {
             throw new ArgumentException("Wavelet packet does not match the selected input mode.", nameof(packet));

@@ -14,15 +14,15 @@ public static class WaveletBlock
         TypeId: TypeId,
         DisplayName: "Wavelet",
         Category: "Signal Analysis",
-        Version: "0.1.0",
+        Version: "0.2.0",
         Ports:
         [
             new PortDefinition(InputPortId, "Stream In", PortDirection.Input, PortDataKind.FastStream,
-                SupportedDataSchemas: [PortDataSchema.TimeSeries1D, PortDataSchema.NumericVector1D, PortDataSchema.NumericMatrix2D],
-                Description: "Timed Wave, numeric vector, or numeric matrix selected in the Inspector.") { MaximumConnections = 1 },
+                SupportedDataSchemas: [PortDataSchema.TimeSeries1D, PortDataSchema.NumericVector1D, PortDataSchema.NumericMatrix2D, PortDataSchema.FixedRateTimeSeries1D],
+                Description: "Timed Wave, fixed-rate FS, numeric vector, or numeric matrix selected in the Inspector.") { MaximumConnections = 1 },
             new PortDefinition(VectorPortId, "Wavelet Vector", PortDirection.Output, PortDataKind.FastStream,
                 IsRequired: false, DataSchema: PortDataSchema.NumericVector1D,
-                Description: "Packed Haar approximation and detail coefficients of the first Wave data channel or vector."),
+                Description: "Packed Haar approximation and detail coefficients of the first Wave or FS data channel, or vector."),
             new PortDefinition(MatrixPortId, "Wavelet Matrix", PortDirection.Output, PortDataKind.FastStream,
                 IsRequired: false, DataSchema: PortDataSchema.NumericMatrix2D,
                 Description: "Packed two-dimensional Haar approximation and detail coefficient quadrants."),
@@ -31,5 +31,5 @@ public static class WaveletBlock
         Title: "Wavelet",
         Subtitle: "Haar DWT",
         IconPath: IconPath,
-        Description: "Decomposes a timed Wave, numeric vector, or numeric matrix using the Haar discrete wavelet transform.");
+        Description: "Decomposes a timed Wave, fixed-rate FS, numeric vector, or numeric matrix using the Haar discrete wavelet transform.");
 }

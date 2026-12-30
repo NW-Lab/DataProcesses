@@ -6,6 +6,7 @@ using DataProcesses.Core;
 using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.FftFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
@@ -142,15 +143,31 @@ public sealed class ProjectFileService
     {
         var oldIds = flow.Nodes.Where(node => node.TypeId == FftTSBlock.LegacySpectrumTypeId)
             .Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
+        var oldFsIds = flow.Nodes.Where(node => node.TypeId == FftFSBlock.TypeId)
+            .Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
         return flow with
         {
             Nodes = flow.Nodes.Select(node =>
-                (node.TypeId == FftTSBlock.TypeId && node.Name == "FFT_TS")
+            {
+                if (oldFsIds.Contains(node.Id))
+                {
+                    var settings = (string.IsNullOrWhiteSpace(node.SettingsJson)
+                        ? new JsonObject() : JsonNode.Parse(node.SettingsJson) as JsonObject)
+                        ?? throw new InvalidOperationException("Legacy FFT_FS settings must be a JSON object.");
+                    settings["inputMode"] = "fs";
+                    return node with { TypeId = FftTSBlock.TypeId, Name = node.Name == "FFT_FS" ? "FFT" : node.Name,
+                        SettingsJson = settings.ToJsonString() };
+                }
+
+                return (node.TypeId == FftTSBlock.TypeId && node.Name == "FFT_TS")
                     ? node with { Name = "FFT" }
-                    : node).ToArray(),
+                    : node;
+            }).ToArray(),
             Connections = flow.Connections.Select(connection =>
                 oldIds.Contains(connection.TargetNodeId) && connection.TargetPortId == "input"
                     ? connection with { TargetPortId = FftTSBlock.InputPortId, DataSchema = PortDataSchema.TimeSeries1D }
+                    : oldFsIds.Contains(connection.TargetNodeId) && connection.TargetPortId == FftFSBlock.InputPortId
+                        ? connection with { TargetPortId = FftTSBlock.InputPortId, DataSchema = PortDataSchema.FixedRateTimeSeries1D }
                     : connection).ToArray(),
         };
     }
