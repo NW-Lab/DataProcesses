@@ -7,6 +7,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
@@ -35,6 +37,8 @@ internal static class NodeHelpText
         {
             TestSignalOutputBlock.TypeId when IsUnifiedTestSignal(definition) => Get("TestSignalOutputDescription"),
             Image2BreathBlock.TypeId => Get("Image2BreathDescription"),
+            HeartRateTSBlock.TypeId => Get("HeartWaveDescription"),
+            HeartRateImageBlock.TypeId => Get("HeartImageDescription"),
             FftTSBlock.TypeId => Get("FftDescription"),
             WaveletBlock.TypeId => Get("WaveletDescription"),
             Wave2BreathBlock.TypeId => Get("Wave2BreathDescription"),
@@ -105,6 +109,21 @@ internal static class NodeHelpText
 
     private static string GetPortDescription(NodeDefinition definition, PortDefinition port)
     {
+        if (definition.TypeId is HeartRateTSBlock.TypeId or HeartRateImageBlock.TypeId)
+        {
+            if (port.Id == HeartRateTSBlock.OutputPortId)
+            {
+                return Get(definition.TypeId == HeartRateTSBlock.TypeId ? "HeartWaveStream" : "HeartImageStream");
+            }
+
+            if (port.Id == HeartRateTSBlock.JsonOutputPortId)
+            {
+                return Get("HeartJson");
+            }
+
+            return Get(definition.TypeId == HeartRateTSBlock.TypeId ? "HeartWaveInput" : "HeartImageInput");
+        }
+
         if (definition.TypeId == WaveletBlock.TypeId)
         {
             return port.Id switch

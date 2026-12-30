@@ -15,6 +15,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
@@ -737,6 +739,11 @@ public sealed class FlowEditorViewModel : ViewModelBase
             });
         }
 
+        if (nodeTypeId is HeartRateTSBlock.TypeId or HeartRateImageBlock.TypeId)
+        {
+            return JsonSerializer.Serialize(new { outputMode = "rate-stream" });
+        }
+
         if (string.Equals(nodeTypeId, Wave2BreathBlock.TypeId, StringComparison.Ordinal))
         {
             return JsonSerializer.Serialize(new
@@ -1110,6 +1117,15 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 ValidationIssues.Add(new ValidationIssueViewModel(new FlowValidationIssue(
                     FlowValidationSeverity.Error, FlowValidationIssueCode.IncompatiblePorts,
                     Image2BreathStrings.InactiveOutput, source.Id, connection.Connection)));
+            }
+
+            if (source.IsHeartRateNode
+                && ((source.HeartRateOutputModeIndex == 0 && connection.SourcePort.Id == HeartRateTSBlock.OutputPortId)
+                    || (source.HeartRateOutputModeIndex != 0 && connection.SourcePort.Id == HeartRateTSBlock.JsonOutputPortId)))
+            {
+                ValidationIssues.Add(new ValidationIssueViewModel(new FlowValidationIssue(
+                    FlowValidationSeverity.Error, FlowValidationIssueCode.IncompatiblePorts,
+                    HeartRateStrings.InactiveOutput, source.Id, connection.Connection)));
             }
 
             if (source.IsWave2BreathNode
@@ -1793,6 +1809,10 @@ public sealed class FlowEditorViewModel : ViewModelBase
             MarkCurrentFlowDirty();
         }
         else if (e.PropertyName == nameof(CanvasNodeViewModel.Image2BreathOutputModeIndex) && node.IsImage2BreathNode)
+        {
+            Validate();
+        }
+        else if (e.PropertyName == nameof(CanvasNodeViewModel.HeartRateOutputModeIndex) && node.IsHeartRateNode)
         {
             Validate();
         }

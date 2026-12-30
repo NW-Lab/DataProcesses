@@ -313,7 +313,7 @@ public sealed class Wave2BreathNode : INode
         }
     }
 
-    private sealed class ExtremaWindow
+    internal sealed class ExtremaWindow
     {
         private readonly MonotonicQueue minimum = new(isMinimum: true);
         private readonly MonotonicQueue maximum = new(isMinimum: false);

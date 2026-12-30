@@ -50,6 +50,13 @@
   <data name="SerialInputDataPort" xml:space="preserve"><value>Inspector format TS: millis and 1–16 channels. Vector: millis,x,y,z. Outputs typed Fast Stream data.</value></data>
   <data name="TestSignalOutputDescription" xml:space="preserve"><value>Generates a configurable test signal as TS, FS, Vector or Image.</value></data>
   <data name="Image2BreathDescription" xml:space="preserve"><value>Image2Breath (formerly BreathImage) experimentally estimates respiration from image color changes. Not for medical diagnosis.</value></data>
+  <data name="HeartWaveDescription" xml:space="preserve"><value>Wave2HeartRate (formerly HeartRateTS) estimates heart rate from waveform peaks. Not for medical diagnosis.</value></data>
+  <data name="HeartImageDescription" xml:space="preserve"><value>Image2HeartRate (formerly HeartRateImage) estimates heart rate from image color changes. Not for medical diagnosis.</value></data>
+  <data name="HeartWaveInput" xml:space="preserve"><value>Timed TS waveform; the first channel is analyzed.</value></data>
+  <data name="HeartImageInput" xml:space="preserve"><value>Image frames; central RGB/RGBA color changes are analyzed.</value></data>
+  <data name="HeartWaveStream" xml:space="preserve"><value>Selected heart rate in BPM every five seconds, or per input sample in legacy mode; NaN when unavailable.</value></data>
+  <data name="HeartImageStream" xml:space="preserve"><value>Selected five-second heart rate, per-image POS pulse waveform, or legacy per-image rate; NaN when unavailable.</value></data>
+  <data name="HeartJson" xml:space="preserve"><value>Selected payload.heartRateBpm every five seconds; null when unavailable.</value></data>
   <data name="Wave2BreathDescription" xml:space="preserve"><value>Wave2Breath (formerly BreathTS) experimentally estimates respiration from waveform peaks. Not for medical diagnosis.</value></data>
   <data name="FftDescription" xml:space="preserve"><value>Computes magnitude spectra from a timed Wave, fixed-rate FS, numeric vector, or numeric matrix.</value></data>
   <data name="FftInput" xml:space="preserve"><value>Wave, fixed-rate FS, numeric vector, or numeric matrix selected in the Inspector.</value></data>

@@ -6,6 +6,8 @@ using DataProcesses.Core;
 using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
@@ -116,7 +118,7 @@ public sealed class ProjectFileService
         {
             var flowPath = Path.Combine(projectDirectory, flowReference.Path);
             var flow = await ReadJsonAsync<FlowDocument>(flowPath, cancellationToken).ConfigureAwait(false);
-            var migratedBleFlow = MigrateLegacyBleInputs(MigrateLegacyFft(flow));
+            var migratedBleFlow = MigrateLegacyBleInputs(MigrateLegacyFft(MigrateHeartRateNodes(flow)));
             var migratedChartFlow = MigrateLegacyCharts(MigrateLegacyTestSignals(MigrateLegacySerialInputs(migratedBleFlow)));
             var migratedNames = migratedChartFlow with
             {
@@ -137,6 +139,34 @@ public sealed class ProjectFileService
         }
 
         return new LoadedProject(project, flows, dashboards, projectDirectory);
+    }
+
+    private static FlowDocument MigrateHeartRateNodes(FlowDocument flow)
+    {
+        return flow with
+        {
+            Nodes = flow.Nodes.Select(node =>
+            {
+                var wave = node.TypeId is HeartRateTSBlock.TypeId or HeartRateTSBlock.LegacyTypeId;
+                var image = node.TypeId is HeartRateImageBlock.TypeId or HeartRateImageBlock.LegacyTypeId;
+                if (!wave && !image)
+                {
+                    return node;
+                }
+
+                var settings = (string.IsNullOrWhiteSpace(node.SettingsJson)
+                    ? new JsonObject() : JsonNode.Parse(node.SettingsJson) as JsonObject)
+                    ?? throw new InvalidOperationException("Heart rate settings must be a JSON object.");
+                if (!settings.ContainsKey("outputMode"))
+                {
+                    settings["outputMode"] = "legacy-stream";
+                }
+
+                var name = wave && node.Name is "HeartRateTS" or "HartRateTS" ? "Wave2HeartRate"
+                    : image && node.Name is "HeartRateImage" or "HartRateImage" ? "Image2HeartRate" : node.Name;
+                return node with { Name = name, SettingsJson = settings.ToJsonString() };
+            }).ToArray(),
+        };
     }
 
     private static FlowDocument MigrateLegacyFft(FlowDocument flow)

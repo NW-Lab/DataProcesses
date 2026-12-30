@@ -50,6 +50,13 @@
   <data name="SerialInputDataPort" xml:space="preserve"><value>InspectorでTS（millisと1～16チャンネル）またはVector（millis,x,y,z）を選択し、Fast Streamとして出力します。</value></data>
   <data name="TestSignalOutputDescription" xml:space="preserve"><value>TS・FS・Vector・Imageのテスト信号を生成します。</value></data>
   <data name="Image2BreathDescription" xml:space="preserve"><value>Image2Breath（旧BreathImage）は画像の色変化から呼吸を実験的に推定します。医療診断には使用できません。</value></data>
+  <data name="HeartWaveDescription" xml:space="preserve"><value>Wave2HeartRate（旧HeartRateTS）は波形のピークから心拍数を推定します。医療診断には使用できません。</value></data>
+  <data name="HeartImageDescription" xml:space="preserve"><value>Image2HeartRate（旧HeartRateImage）は画像の色変化から心拍数を推定します。医療診断には使用できません。</value></data>
+  <data name="HeartWaveInput" xml:space="preserve"><value>時刻付きTS波形を入力します。先頭チャンネルを解析します。</value></data>
+  <data name="HeartImageInput" xml:space="preserve"><value>画像フレームを入力し、中央のRGB/RGBA色変化を解析します。</value></data>
+  <data name="HeartWaveStream" xml:space="preserve"><value>5秒ごとの心拍数（回/分）、または従来の入力サンプルごとの心拍数です。推定不能時はNaNです。</value></data>
+  <data name="HeartImageStream" xml:space="preserve"><value>5秒ごとの心拍数、画像ごとのPOS脈波、または従来の画像ごとの心拍数です。推定不能時はNaNです。</value></data>
+  <data name="HeartJson" xml:space="preserve"><value>選択時にpayload.heartRateBpmを5秒ごとに出力します。推定不能時はnullです。</value></data>
   <data name="Wave2BreathDescription" xml:space="preserve"><value>Wave2Breath（旧BreathTS）は波形のピークから呼吸数を実験的に推定します。医療診断には使用できません。</value></data>
   <data name="FftDescription" xml:space="preserve"><value>時刻付きWave、固定レートFS、数値ベクトル、数値行列の振幅スペクトルを計算します。</value></data>
   <data name="FftInput" xml:space="preserve"><value>Inspectorで選択したWave、固定レートFS、数値ベクトル、数値行列。</value></data>

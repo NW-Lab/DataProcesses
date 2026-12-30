@@ -14,6 +14,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.CsvInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInputTS;
@@ -51,6 +53,124 @@ namespace DataProcesses.Desktop.Tests;
 
 public sealed class FlowEditorViewModelTests
 {
+    [Theory]
+    [InlineData(true, "ja")]
+    [InlineData(true, "en")]
+    [InlineData(false, "ja")]
+    [InlineData(false, "en")]
+    public void HeartRate_InspectorAndInformationMatchSelectedNode(bool wave, string culture)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var editor = new MainViewModel().FlowEditor;
+            var type = wave ? HeartRateTSBlock.TypeId : HeartRateImageBlock.TypeId;
+            var palette = editor.Palette.FilteredNodes.Single(item => item.TypeId == type);
+            var node = editor.PlacePaletteNode(palette, 0, 0);
+            Assert.Equal(wave ? "Wave2HeartRate" : "Image2HeartRate", palette.Title);
+            Assert.Equal(palette.InfoText, node.InfoText);
+            Assert.Contains("heartRateBpm", node.InfoText, StringComparison.Ordinal);
+            Assert.Equal(1, node.HeartRateOutputModeIndex);
+            node.HeartRateOutputModeIndex = 0;
+            Assert.Equal("rate-json", JsonDocument.Parse(node.SettingsJson).RootElement.GetProperty("outputMode").GetString());
+            if (!wave)
+            {
+                node.HeartRateOutputModeIndex = 2;
+                Assert.Equal("waveform", JsonDocument.Parse(node.SettingsJson).RootElement.GetProperty("outputMode").GetString());
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HeartRate_ModeChangeReportsInactiveConnectedOutput(bool wave)
+    {
+        var editor = new MainViewModel().FlowEditor;
+        var type = wave ? HeartRateTSBlock.TypeId : HeartRateImageBlock.TypeId;
+        var heart = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == type), 0, 0);
+        var output = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == TextOutputBlock.TypeId), 200, 0);
+        editor.HandlePortConnection(heart.Outputs.Single(port => port.Id == HeartRateTSBlock.OutputPortId),
+            output.Inputs.Single(port => port.Id == TextOutputBlock.InputPortId));
+        Assert.Single(editor.Connections);
+        Assert.DoesNotContain(editor.ValidationIssues, issue => issue.Message == HeartRateStrings.InactiveOutput);
+        heart.HeartRateOutputModeIndex = 0;
+        Assert.Contains(editor.ValidationIssues, issue => issue.Message == HeartRateStrings.InactiveOutput);
+    }
+
+    [Fact]
+    public async Task Wave2HeartRate_FlowRunnerRetainsSingleSampleHistory()
+    {
+        var index = -1;
+        var source = new TestNodeFactory("synthetic.heart", "Synthetic", NodeType.Input,
+            packetFactory: () =>
+            {
+                var sequence = ++index;
+                return new FastStreamFrame(sequence * 100_000_000L, 100_000_000, ["signal"],
+                    [new double[] { sequence % 10 == 1 ? 1 : 0 }], sequence);
+            },
+            ports: [new PortDefinition("out", "Wave", PortDirection.Output, PortDataKind.FastStream,
+                DataSchema: PortDataSchema.TimeSeries1D)]);
+        INodeFactory[] factories = [source, new HeartRateTSNodeFactory()];
+        var flow = new FlowDocument(Guid.NewGuid(), "Heart",
+            [new NodeInstance("source", source.Definition.TypeId, 0, 0, "{}"),
+             new NodeInstance("heart", HeartRateTSBlock.TypeId, 0, 0, "{\"outputMode\":\"rate-stream\"}")],
+            [new Connection("source", "out", "heart", HeartRateTSBlock.InputPortId,
+                PortDataKind.FastStream, DataSchema: PortDataSchema.TimeSeries1D)]);
+        using var session = new FlowExecutionSession();
+        var runner = new FlowRunner(factories);
+        FlowRunResult? last = null;
+        for (var step = 0; step <= 50; step++)
+        {
+            last = await runner.RunAsync(flow, session, CancellationToken.None);
+            Assert.Equal(FlowExecutionState.Stopped, last.State);
+        }
+
+        var result = Assert.Single(last!.OutputPackets, item =>
+            item.NodeId == "heart" && item.OutputPortId == HeartRateTSBlock.OutputPortId);
+        Assert.Equal(60, Assert.IsType<FastStreamFrame>(result.Packet).Samples[0].Span[0], 8);
+    }
+
+    [Fact]
+    public async Task Image2HeartRate_FlowRunnerRetainsImageHistory()
+    {
+        var index = -1;
+        var source = new TestNodeFactory("synthetic.heart-image", "Synthetic", NodeType.Input,
+            packetFactory: () =>
+            {
+                var sequence = ++index;
+                var green = (byte)Math.Round(100 + (20 * Math.Sin(2 * Math.PI * 1.25 * sequence / 10)));
+                return new ImageFrame("synthetic", 1, 1, ImagePixelFormat.Rgb24,
+                    new byte[] { 80, green, 60 }, sequence, DateTimeOffset.UnixEpoch.AddMilliseconds(sequence * 100));
+            },
+            ports: [new PortDefinition("out", "Image", PortDirection.Output, PortDataKind.FastStream,
+                DataSchema: PortDataSchema.Image2D)]);
+        INodeFactory[] factories = [source, new HeartRateImageNodeFactory()];
+        var flow = new FlowDocument(Guid.NewGuid(), "Heart",
+            [new NodeInstance("source", source.Definition.TypeId, 0, 0, "{}"),
+             new NodeInstance("heart", HeartRateImageBlock.TypeId, 0, 0,
+                 "{\"outputMode\":\"rate-stream\",\"minimumSampleCount\":16,\"windowSeconds\":4}")],
+            [new Connection("source", "out", "heart", HeartRateImageBlock.InputPortId,
+                PortDataKind.FastStream, DataSchema: PortDataSchema.Image2D)]);
+        using var session = new FlowExecutionSession();
+        var runner = new FlowRunner(factories);
+        FlowRunResult? last = null;
+        for (var step = 0; step <= 50; step++)
+        {
+            last = await runner.RunAsync(flow, session, CancellationToken.None);
+            Assert.Equal(FlowExecutionState.Stopped, last.State);
+        }
+
+        var result = Assert.Single(last!.OutputPackets, item =>
+            item.NodeId == "heart" && item.OutputPortId == HeartRateImageBlock.OutputPortId);
+        Assert.InRange(Assert.IsType<FastStreamFrame>(result.Packet).Samples[0].Span[0], 65, 85);
+    }
+
     [Theory]
     [InlineData("ja")]
     [InlineData("en")]

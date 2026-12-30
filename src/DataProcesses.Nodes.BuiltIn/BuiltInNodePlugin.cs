@@ -115,7 +115,7 @@ public sealed class BuiltInNodePlugin : INodePlugin
 
     public string Id => "dataprocesses.built-in";
 
-    public string Version => "0.7.0";
+    public string Version => "0.8.0";
 
     public IReadOnlyCollection<INodeFactory> NodeFactories => Factories;
 }

@@ -59,6 +59,10 @@
                 <TextBlock Text="{x:Static resources:Image2BreathStrings.HelpText}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:Wave2BreathStrings.Settings}" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:Wave2BreathStrings.HelpText}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resources:HeartRateStrings.WaveSettings}" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:HeartRateStrings.WaveHelp}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Static resources:HeartRateStrings.ImageSettings}" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:HeartRateStrings.ImageHelp}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:FftStrings.Settings}" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:FftStrings.HelpText}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:WaveletStrings.Settings}" FontWeight="SemiBold" FontSize="16" />

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="WaveSettings" xml:space="preserve"><value>Wave2HeartRateの設定</value></data>
+  <data name="ImageSettings" xml:space="preserve"><value>Image2HeartRateの設定</value></data>
+  <data name="OutputMode" xml:space="preserve"><value>出力</value></data>
+  <data name="RateJson" xml:space="preserve"><value>5秒ごとの心拍数（JSON）</value></data>
+  <data name="RateStream" xml:space="preserve"><value>5秒ごとの心拍数（Stream 1D）</value></data>
+  <data name="Waveform" xml:space="preserve"><value>POS脈波（Stream 1D）</value></data>
+  <data name="Legacy" xml:space="preserve"><value>従来の心拍数Stream（入力ごと）</value></data>
+  <data name="PortHint" xml:space="preserve"><value>選択した形式の出力ポートのみを接続してください。</value></data>
+  <data name="InactiveOutput" xml:space="preserve"><value>心拍ノードで選択中の形式では使用しない出力ポートに接続されています。</value></data>
+  <data name="WaveHelp" xml:space="preserve"><value>Wave2HeartRate（旧HeartRateTS）は時系列の先頭チャンネルの山の間隔から心拍数を推定します。5秒ごとのJSON・Stream 1D、または従来の入力サンプルごとのStreamを選べます。推定不能や古い値はJSONでnull、StreamでNaNです。実験用であり、医療診断には使用できません。</value></data>
+  <data name="ImageHelp" xml:space="preserve"><value>Image2HeartRate（旧HeartRateImage）は画像中央の色変化から心拍数を推定します。5秒ごとのJSON・Stream 1D、画像ごとの帯域フィルター済みPOS脈波、従来の画像ごとの心拍数Streamを選べます。相対的な脈波の値は解析窓により変化します。推定不能時はJSONでnull、StreamでNaNです。RGB/RGBA画像を使用してください。実験用であり、医療診断には使用できません。</value></data>
+</root>

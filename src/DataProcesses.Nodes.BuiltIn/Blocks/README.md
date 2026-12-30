@@ -94,8 +94,8 @@ Block-specific settings use this JSON shape:
 | `FftTS/` | `dataprocesses.analysis.fft-st` | Unified `FFT`: Wave, fixed-rate FS, numeric vector, or numeric matrix magnitude analysis. |
 | `Wavelet/` | `dataprocesses.analysis.wavelet` | Haar DWT of a Wave, fixed-rate FS, numeric vector, or numeric matrix. |
 | `CdTimeResolvedMethodTS/` | `dataprocesses.analysis.cd-time-resolved-method-st` | Fast Stream central-difference processor that emits a time-resolved numeric vector. |
-| `HeartRateTS/` | `dataprocesses.analysis.heart-rate-st` (legacy alias `hart-rate-st`) | Fast Stream heart-beat peak detector that emits BPM as a one-channel time-series frame. |
-| `HeartRateImage/` | `dataprocesses.analysis.heart-rate-image` (legacy alias `hart-rate-image`) | Image-frame rPPG processor that predicts BPM from central ROI color changes and emits a one-channel time-series frame. |
+| `HeartRateTS/` | `dataprocesses.analysis.heart-rate-st` (legacy alias `hart-rate-st`) | Wave2HeartRate: waveform peak detector with selectable JSON or Stream BPM output. |
+| `HeartRateImage/` | `dataprocesses.analysis.heart-rate-image` (legacy alias `hart-rate-image`) | Image2HeartRate: image rPPG with selectable JSON/Stream BPM or POS waveform. |
 | `HumansImage/` | `dataprocesses.analysis.humans-image` | Image-frame face-region detector that emits a one-channel person-count time-series frame. |
 | `Image2Breath/` | `dataprocesses.analysis.breath-image` | Experimental image-to-respiration estimator with Inspector-selected JSON rate, TS rate, or filtered TS waveform. |
 | `Wave2Breath/` | `dataprocesses.analysis.breath-st` | Experimental waveform respiration estimator with selected JSON or Stream rate and optional JSON anomaly events. |

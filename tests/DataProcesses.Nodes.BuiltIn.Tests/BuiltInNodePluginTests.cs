@@ -58,7 +58,7 @@ public sealed class BuiltInNodePluginTests
         var plugin = new BuiltInNodePlugin();
         var typeIds = plugin.NodeFactories.Select(static factory => factory.Definition.TypeId).ToArray();
 
-        Assert.Equal("0.7.0", plugin.Version);
+        Assert.Equal("0.8.0", plugin.Version);
         Assert.Equal(
             new[]
             {

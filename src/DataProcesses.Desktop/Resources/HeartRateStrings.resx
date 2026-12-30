@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="WaveSettings" xml:space="preserve"><value>Wave2HeartRate settings</value></data>
+  <data name="ImageSettings" xml:space="preserve"><value>Image2HeartRate settings</value></data>
+  <data name="OutputMode" xml:space="preserve"><value>Output</value></data>
+  <data name="RateJson" xml:space="preserve"><value>Heart rate every 5 seconds (JSON)</value></data>
+  <data name="RateStream" xml:space="preserve"><value>Heart rate every 5 seconds (Stream 1D)</value></data>
+  <data name="Waveform" xml:space="preserve"><value>POS pulse waveform (Stream 1D)</value></data>
+  <data name="Legacy" xml:space="preserve"><value>Legacy heart rate stream (per input)</value></data>
+  <data name="PortHint" xml:space="preserve"><value>Connect only the output for the selected mode.</value></data>
+  <data name="InactiveOutput" xml:space="preserve"><value>Heart rate node has a connection to an inactive output.</value></data>
+  <data name="WaveHelp" xml:space="preserve"><value>Wave2HeartRate (formerly HeartRateTS) estimates heart rate from peaks in the first time-series channel. Choose JSON or Stream (1D) every five seconds, or the legacy per-sample stream. An unavailable or stale rate is JSON null or Stream NaN. Experimental only; not for medical diagnosis.</value></data>
+  <data name="ImageHelp" xml:space="preserve"><value>Image2HeartRate (formerly HeartRateImage) estimates heart rate from central image color changes. Choose JSON or Stream (1D) every five seconds, a band-filtered POS pulse waveform per image, or the legacy per-image rate stream. The relative waveform changes with the analysis window. Unavailable values are JSON null or Stream NaN. Use RGB/RGBA images; grayscale cannot provide color variation. Experimental only; not for medical diagnosis.</value></data>
+</root>

@@ -1,3 +1,5 @@
+using System.Text.Json;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
@@ -8,10 +10,16 @@ namespace DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 public sealed class HeartRateImageNode : INode
 {
     private readonly HeartRateImageSettings settings;
-    private readonly List<ColorSample> samples = [];
+    private State state = new();
+    private List<ColorSample> samples => state.Samples;
 
     private INodeContext? _context;
-    private long? _lastImageTimestampNanoseconds;
+    private bool usesSession;
+    private long? _lastImageTimestampNanoseconds
+    {
+        get => state.LastTimestamp;
+        set => state.LastTimestamp = value;
+    }
 
     public HeartRateImageNode(HeartRateImageSettings? settings = null)
     {
@@ -27,6 +35,23 @@ public sealed class HeartRateImageNode : INode
     {
         cancellationToken.ThrowIfCancellationRequested();
         _context = context ?? throw new ArgumentNullException(nameof(context));
+        if (context is IOutputSchemaAwareNodeContext outputs
+            && (settings.OutputMode == HeartRateOutputMode.RateJson
+                ? outputs.GetResolvedOutputSchema(HeartRateImageBlock.OutputPortId) == PortDataSchema.TimeSeries1D
+                : outputs.GetResolvedOutputSchema(HeartRateImageBlock.JsonOutputPortId) == PortDataSchema.JsonEnvelope))
+        {
+            throw new InvalidOperationException("Image2HeartRate has a connection to an inactive output.");
+        }
+
+        usesSession = context is IFlowSessionNodeContext;
+        state = context is IFlowSessionNodeContext session
+            ? session.GetOrCreateSessionState(() => new State()) : new State();
+        if (state.Settings != settings)
+        {
+            state.Reset();
+            state.Settings = settings;
+        }
+
         return ValueTask.CompletedTask;
     }
 
@@ -53,21 +78,62 @@ public sealed class HeartRateImageNode : INode
             ?? throw new InvalidOperationException("The node must be initialized before it receives packets.");
 
         var timestampNanoseconds = ResolveTimestampNanoseconds(image);
+        if (settings.OutputMode != HeartRateOutputMode.LegacyStream && _lastImageTimestampNanoseconds is { } last
+            && (timestampNanoseconds <= last
+                || unchecked((ulong)timestampNanoseconds - (ulong)last) / 1_000_000_000.0 > settings.WindowSeconds))
+        {
+            state.Reset();
+        }
+
         var samplePeriodNanoseconds = ResolveOutputSamplePeriodNanoseconds(timestampNanoseconds);
         var averageColor = CalculateCentralRegionAverage(image, settings.RegionScale);
         samples.Add(new ColorSample(timestampNanoseconds, averageColor.Red, averageColor.Green, averageColor.Blue));
         TrimWindow(timestampNanoseconds);
+        state.FirstTimestamp ??= timestampNanoseconds;
+        _lastImageTimestampNanoseconds = timestampNanoseconds;
+
+        if (settings.OutputMode == HeartRateOutputMode.Waveform)
+        {
+            var value = double.NaN;
+            if (samples.Count >= settings.MinimumSampleCount)
+            {
+                var signal = BuildPosSignal();
+                RemoveMean(signal);
+                value = FilterWaveform(signal[^1], samplePeriodNanoseconds);
+            }
+
+            await context.EmitAsync(HeartRateImageBlock.OutputPortId,
+                new FastStreamFrame(timestampNanoseconds, samplePeriodNanoseconds, ["heart-waveform-pos"],
+                    [new double[] { value }], image.SequenceNumber), cancellationToken);
+            return;
+        }
+
+        const long interval = 5_000_000_000;
+        if (settings.OutputMode != HeartRateOutputMode.LegacyStream
+            && unchecked((ulong)timestampNanoseconds - (ulong)(state.LastReport ?? state.FirstTimestamp.Value)) < interval)
+        {
+            return;
+        }
 
         var heartRateBpm = EstimateHeartRateBpm();
-        var outputFrame = new FastStreamFrame(
-            timestampNanoseconds,
-            samplePeriodNanoseconds,
-            ["heart-rate-bpm"],
-            [new double[] { heartRateBpm }.AsMemory()],
-            image.SequenceNumber);
-
-        _lastImageTimestampNanoseconds = timestampNanoseconds;
-        await context.EmitAsync(HeartRateImageBlock.OutputPortId, outputFrame, cancellationToken);
+        state.LastReport = timestampNanoseconds;
+        if (settings.OutputMode == HeartRateOutputMode.RateJson)
+        {
+            var payload = JsonSerializer.SerializeToElement(new
+            {
+                heartRateBpm = double.IsFinite(heartRateBpm) ? (double?)heartRateBpm : null,
+            });
+            await context.EmitAsync(HeartRateImageBlock.JsonOutputPortId,
+                new JsonMessage("dataprocesses.image2heartrate.rate", payload,
+                    DateTimeOffset.UnixEpoch.AddTicks(timestampNanoseconds / 100)), cancellationToken);
+        }
+        else
+        {
+            await context.EmitAsync(HeartRateImageBlock.OutputPortId,
+                new FastStreamFrame(timestampNanoseconds,
+                    settings.OutputMode == HeartRateOutputMode.LegacyStream ? samplePeriodNanoseconds : interval,
+                    ["heart-rate-bpm"], [new double[] { heartRateBpm }], image.SequenceNumber), cancellationToken);
+        }
     }
 
     public ValueTask StartAsync(CancellationToken cancellationToken)
@@ -79,8 +145,10 @@ public sealed class HeartRateImageNode : INode
     public ValueTask StopAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        samples.Clear();
-        _lastImageTimestampNanoseconds = null;
+        if (!usesSession)
+        {
+            state.Reset();
+        }
         return ValueTask.CompletedTask;
     }
 
@@ -112,6 +180,24 @@ public sealed class HeartRateImageNode : INode
     }
 
     private long DefaultFramePeriodNanoseconds => (long)Math.Round(1_000_000_000.0 / settings.DefaultFrameRateHertz);
+
+    private double FilterWaveform(double sample, long samplePeriodNanoseconds)
+    {
+        if (!state.HasFilterSample)
+        {
+            state.HasFilterSample = true;
+            state.PreviousPos = sample;
+            return 0;
+        }
+
+        var seconds = samplePeriodNanoseconds / 1_000_000_000.0;
+        var highPassTime = 60.0 / (2 * Math.PI * settings.MinimumHeartRateBpm);
+        var lowPassTime = 60.0 / (2 * Math.PI * settings.MaximumHeartRateBpm);
+        state.HighPass = highPassTime / (highPassTime + seconds) * (state.HighPass + sample - state.PreviousPos);
+        state.PreviousPos = sample;
+        state.LowPass += seconds / (lowPassTime + seconds) * (state.HighPass - state.LowPass);
+        return state.LowPass;
+    }
 
     private void TrimWindow(long latestTimestampNanoseconds)
     {
@@ -354,4 +440,29 @@ public sealed class HeartRateImageNode : INode
         double Blue);
 
     private readonly record struct RgbAverage(double Red, double Green, double Blue);
+
+    private sealed class State
+    {
+        public HeartRateImageSettings? Settings { get; set; }
+        public List<ColorSample> Samples { get; } = [];
+        public long? LastTimestamp { get; set; }
+        public long? FirstTimestamp { get; set; }
+        public long? LastReport { get; set; }
+        public bool HasFilterSample { get; set; }
+        public double PreviousPos { get; set; }
+        public double HighPass { get; set; }
+        public double LowPass { get; set; }
+
+        public void Reset()
+        {
+            Samples.Clear();
+            LastTimestamp = null;
+            FirstTimestamp = null;
+            LastReport = null;
+            HasFilterSample = false;
+            PreviousPos = 0;
+            HighPass = 0;
+            LowPass = 0;
+        }
+    }
 }

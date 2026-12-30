@@ -3,6 +3,8 @@ using DataProcesses.Desktop.Services;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
@@ -19,6 +21,35 @@ namespace DataProcesses.Desktop.Tests;
 public sealed class ProjectFileServiceTests : IDisposable
 {
     private readonly string projectDirectory = Path.Combine(Path.GetTempPath(), "DataProcesses.Tests", Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public async Task LoadAsync_MigratesHeartRateNamesAndPreservesLegacyOutputAcrossResave()
+    {
+        var service = new ProjectFileService();
+        var flow = new FlowDocument(Guid.NewGuid(), "Heart",
+            [new NodeInstance("wave", HeartRateTSBlock.LegacyTypeId, 0, 0, "{}", Name: "HartRateTS"),
+             new NodeInstance("image", HeartRateImageBlock.TypeId, 0, 0, "{\"regionScale\":0.7}", Name: "HeartRateImage"),
+             new NodeInstance("custom", HeartRateTSBlock.TypeId, 0, 0, "{\"outputMode\":\"rate-json\"}", Name: "Custom")],
+            [new Connection("wave", HeartRateTSBlock.OutputPortId, "sink", "in", PortDataKind.FastStream,
+                DataSchema: PortDataSchema.TimeSeries1D)]);
+        await service.SaveAsync(projectDirectory, "Heart", [flow], [], CancellationToken.None);
+        var loaded = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+        Assert.Equal("Wave2HeartRate", loaded.Nodes[0].Name);
+        Assert.Equal("Image2HeartRate", loaded.Nodes[1].Name);
+        Assert.Equal("Custom", loaded.Nodes[2].Name);
+        Assert.Equal(HeartRateTSBlock.TypeId, loaded.Nodes[0].TypeId);
+        Assert.Equal(HeartRateOutputMode.LegacyStream, HeartRateTSSettings.FromJson(loaded.Nodes[0].SettingsJson).OutputMode);
+        var image = HeartRateImageSettings.FromJson(loaded.Nodes[1].SettingsJson);
+        Assert.Equal(HeartRateOutputMode.LegacyStream, image.OutputMode);
+        Assert.Equal(0.7, image.RegionScale);
+        Assert.Equal(HeartRateOutputMode.RateJson, HeartRateTSSettings.FromJson(loaded.Nodes[2].SettingsJson).OutputMode);
+        Assert.Equal(flow.Connections, loaded.Connections);
+        await service.SaveAsync(projectDirectory, "Heart", [loaded], [], CancellationToken.None);
+        var reloaded = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+        Assert.Equal(HeartRateOutputMode.LegacyStream, HeartRateTSSettings.FromJson(reloaded.Nodes[0].SettingsJson).OutputMode);
+        Assert.Equal(HeartRateOutputMode.LegacyStream, HeartRateImageSettings.FromJson(reloaded.Nodes[1].SettingsJson).OutputMode);
+        Assert.Equal(flow.Connections, reloaded.Connections);
+    }
 
     [Fact]
     public async Task LoadAsync_MigratesFixedRateFftAndRetainsItAfterResave()

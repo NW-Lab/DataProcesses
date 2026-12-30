@@ -811,6 +811,15 @@
                                            Value="{Binding SelectedNode.CsvInputBaudRate}" />
                         </StackPanel>
                     </StackPanel>
+                    <TextBlock Grid.Row="12" Text="{x:Static resources:HeartRateStrings.WaveSettings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsWave2HeartRateNode}" />
+                    <TextBlock Grid.Row="12" Text="{x:Static resources:HeartRateStrings.ImageSettings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsImage2HeartRateNode}" />
+                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsHeartRateNode}">
+                        <TextBlock Text="{x:Static resources:HeartRateStrings.OutputMode}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.HeartRateOutputModes}"
+                                  SelectedIndex="{Binding SelectedNode.HeartRateOutputModeIndex}"
+                                  AutomationProperties.Name="{x:Static resources:HeartRateStrings.OutputMode}" />
+                        <TextBlock Text="{x:Static resources:HeartRateStrings.PortHint}" TextWrapping="Wrap" />
+                    </StackPanel>
                     <TextBlock Grid.Row="12" Text="{x:Static resources:Image2BreathStrings.Settings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsImage2BreathNode}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsImage2BreathNode}">
                         <TextBlock Text="{x:Static resources:Image2BreathStrings.OutputMode}" FontWeight="SemiBold" />

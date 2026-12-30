@@ -13,13 +13,14 @@ public static class HeartRateImageBlock
     public const string LegacyTypeId = "dataprocesses.analysis.hart-rate-image";
     public const string InputPortId = "image-in";
     public const string OutputPortId = "heart-rate";
+    public const string JsonOutputPortId = "heart-rate-json";
     public const string IconPath = "Blocks/HeartRateImage/icon.png";
 
     public static readonly NodeDefinition Definition = new(
         TypeId: TypeId,
-        DisplayName: "HeartRateImage",
+        DisplayName: "Image2HeartRate",
         Category: "Signal Analysis",
-        Version: "0.1.0",
+        Version: "0.2.0",
         Ports:
         [
             new PortDefinition(
@@ -27,16 +28,23 @@ public static class HeartRateImageBlock
                 "Image In",
                 PortDirection.Input,
                 PortDataKind.FastStream,
-                DataSchema: PortDataSchema.Image2D),
+                DataSchema: PortDataSchema.Image2D,
+                Description: "RGB or RGBA image frames; the center region is analyzed."),
             new PortDefinition(
                 OutputPortId,
                 "Heart Rate",
                 PortDirection.Output,
                 PortDataKind.FastStream,
-                DataSchema: PortDataSchema.TimeSeries1D),
+                IsRequired: false,
+                DataSchema: PortDataSchema.TimeSeries1D,
+                Description: "Five-second heart rate, POS waveform, or legacy per-frame heart rate, depending on settings."),
+            new PortDefinition(JsonOutputPortId, "Heart Rate JSON", PortDirection.Output, PortDataKind.JsonMessage,
+                IsRequired: false, DataSchema: PortDataSchema.JsonEnvelope,
+                Description: "Heart rate in BPM every five seconds; null when unavailable."),
         ],
         NodeType: NodeType.BasicProcess,
-        Title: "HeartRateImage",
+        Title: "Image2HeartRate",
         Subtitle: "rPPG heart rate",
-        IconPath: IconPath);
+        IconPath: IconPath,
+        Description: "Image2HeartRate (formerly HeartRateImage) estimates heart rate from image color changes. Not for medical diagnosis.");
 }

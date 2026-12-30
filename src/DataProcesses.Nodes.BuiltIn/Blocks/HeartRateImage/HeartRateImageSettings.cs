@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 
 namespace DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 
@@ -11,7 +12,8 @@ public sealed record HeartRateImageSettings(
     double WindowSeconds = 12.0,
     double MinimumHeartRateBpm = 42.0,
     double MaximumHeartRateBpm = 210.0,
-    double DefaultFrameRateHertz = 30.0)
+    double DefaultFrameRateHertz = 30.0,
+    HeartRateOutputMode OutputMode = HeartRateOutputMode.LegacyStream)
 {
     public static HeartRateImageSettings Default { get; } = new();
 
@@ -39,6 +41,11 @@ public sealed record HeartRateImageSettings(
         }
 
         var settings = this;
+
+        if (payload.TryGetProperty("outputMode", out _))
+        {
+            settings = settings with { OutputMode = HeartRateTSSettings.ParseOutputMode(payload) };
+        }
 
         if (payload.TryGetProperty("regionScale", out var regionScaleElement))
         {
@@ -76,6 +83,11 @@ public sealed record HeartRateImageSettings(
 
     public void Validate()
     {
+        if (!Enum.IsDefined(OutputMode))
+        {
+            throw new ArgumentOutOfRangeException(nameof(OutputMode));
+        }
+
         if (!double.IsFinite(RegionScale) || RegionScale <= 0.0 || RegionScale > 1.0)
         {
             throw new ArgumentOutOfRangeException(

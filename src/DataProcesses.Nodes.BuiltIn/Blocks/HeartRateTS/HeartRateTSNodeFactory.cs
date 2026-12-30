@@ -5,7 +5,7 @@ namespace DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 /// <summary>
 /// Creates independent runtime instances of the HeartRateTS Block.
 /// </summary>
-public sealed class HeartRateTSNodeFactory : INodeFactory
+public sealed class HeartRateTSNodeFactory : IConfiguredNodeFactory
 {
     public NodeDefinition Definition => HeartRateTSBlock.Definition;
 
@@ -13,5 +13,11 @@ public sealed class HeartRateTSNodeFactory : INodeFactory
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(nodeId);
         return new HeartRateTSNode();
+    }
+
+    public INode CreateNode(string nodeId, string settingsJson)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nodeId);
+        return new HeartRateTSNode(HeartRateTSSettings.FromJson(settingsJson));
     }
 }

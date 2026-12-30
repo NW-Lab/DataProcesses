@@ -15,6 +15,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInputTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
@@ -339,6 +341,43 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     public bool IsSerialInputNode => string.Equals(TypeId, SerialInputBlock.TypeId, StringComparison.Ordinal);
 
     public bool IsImage2BreathNode => TypeId == Image2BreathBlock.TypeId;
+    public bool IsWave2HeartRateNode => TypeId == HeartRateTSBlock.TypeId;
+    public bool IsImage2HeartRateNode => TypeId == HeartRateImageBlock.TypeId;
+    public bool IsHeartRateNode => IsWave2HeartRateNode || IsImage2HeartRateNode;
+    private IReadOnlyList<string> WaveHeartRateOutputModes { get; } =
+        [HeartRateStrings.RateJson, HeartRateStrings.RateStream, HeartRateStrings.Legacy];
+    private IReadOnlyList<string> ImageHeartRateOutputModes { get; } =
+        [HeartRateStrings.RateJson, HeartRateStrings.RateStream, HeartRateStrings.Waveform, HeartRateStrings.Legacy];
+    public IReadOnlyList<string> HeartRateOutputModes => IsImage2HeartRateNode
+        ? ImageHeartRateOutputModes : WaveHeartRateOutputModes;
+
+    public int HeartRateOutputModeIndex
+    {
+        get => ReadSettingsString("outputMode", "legacy-stream") switch
+        {
+            "rate-json" => 0,
+            "rate-stream" => 1,
+            "waveform" when IsImage2HeartRateNode => 2,
+            "legacy-stream" => IsImage2HeartRateNode ? 3 : 2,
+            _ => -1,
+        };
+        set
+        {
+            var mode = value switch
+            {
+                0 => "rate-json",
+                1 => "rate-stream",
+                2 when IsImage2HeartRateNode => "waveform",
+                2 when IsWave2HeartRateNode => "legacy-stream",
+                3 when IsImage2HeartRateNode => "legacy-stream",
+                _ => null,
+            };
+            if (mode is not null && value != HeartRateOutputModeIndex)
+            {
+                UpdateSettingsString("outputMode", mode);
+            }
+        }
+    }
 
     public bool IsFftNode => TypeId == FftTSBlock.TypeId;
     public bool IsWaveletNode => TypeId == WaveletBlock.TypeId;
@@ -1846,6 +1885,7 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
                 OnPropertyChanged(nameof(TestSignalWaveType));
                 OnPropertyChanged(nameof(Image2BreathOutputModeIndex));
+                OnPropertyChanged(nameof(HeartRateOutputModeIndex));
                 OnPropertyChanged(nameof(FftInputModeIndex));
                 OnPropertyChanged(nameof(WaveletLevels));
                 OnPropertyChanged(nameof(FftTimingModeIndex));

@@ -22,6 +22,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.CdTimeResolvedMethodTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
@@ -45,6 +47,34 @@ public static class TestApplication
 
 public sealed class FlowEditorViewTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HeartRateInspector_SelectsOutputMode(bool wave)
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            INodeFactory factory = wave ? new HeartRateTSNodeFactory() : new HeartRateImageNodeFactory();
+            var editor = new FlowEditorViewModel([factory], new FlowRunner([factory]), new ProjectFileService());
+            editor.SelectedNode = editor.PlacePaletteNode(Assert.Single(editor.Palette.FilteredNodes), 0, 0);
+            var view = new FlowEditorView { DataContext = editor };
+            Dispatcher.UIThread.RunJobs();
+            var modes = Assert.Single(view.GetLogicalDescendants().OfType<ComboBox>(),
+                control => ReferenceEquals(control.ItemsSource, editor.SelectedNode.HeartRateOutputModes));
+            modes.SelectedIndex = 0;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(0, editor.SelectedNode.HeartRateOutputModeIndex);
+            Assert.Equal("rate-json", System.Text.Json.JsonDocument.Parse(editor.SelectedNode.SettingsJson).RootElement.GetProperty("outputMode").GetString());
+            if (!wave)
+            {
+                modes.SelectedIndex = 2;
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(HeartRateOutputMode.Waveform, HeartRateImageSettings.FromJson(editor.SelectedNode.SettingsJson).OutputMode);
+            }
+        }, CancellationToken.None);
+    }
+
     [Fact]
     public async Task Wavelet_UsesItsOwnIconInLibraryAndCanvas()
     {
