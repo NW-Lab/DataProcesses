@@ -5,8 +5,10 @@ using System.Text.Json.Nodes;
 using DataProcesses.Core;
 using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftFS;
@@ -131,7 +133,11 @@ public sealed class ProjectFileService
                         : node.TypeId == Wave2BreathBlock.TypeId && node.Name == "BreathTS"
                             ? node with { Name = "Wave2Breath" }
                             : node.TypeId == HumansImageBlock.TypeId && node.Name == "HumansImage"
-                                ? node with { Name = "Image2FaceCount" } : node).ToArray(),
+                                ? node with { Name = "Image2FaceCount" }
+                                : node.TypeId == AudioOutFSBlock.TypeId && node.Name == "AudioOutFS"
+                                    ? node with { Name = "Wave2Audio" }
+                                    : node.TypeId == ImageOutputBlock.TypeId && node.Name == "Image Output"
+                                        ? node with { Name = "ImageDisplay" } : node).ToArray(),
             };
             flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(MigrateWaveFilters(migratedNames), legacyTypeIdAliases));
         }
@@ -140,10 +146,50 @@ public sealed class ProjectFileService
         {
             var dashboardPath = Path.Combine(projectDirectory, dashboardReference.Path);
             var dashboard = await ReadJsonAsync<DashboardDocument>(dashboardPath, cancellationToken).ConfigureAwait(false);
-            dashboards.Add(dashboard);
+            dashboards.Add(MigrateRenamedWidgetNames(dashboard, flows));
         }
 
         return new LoadedProject(project, flows, dashboards, projectDirectory);
+    }
+
+    private static DashboardDocument MigrateRenamedWidgetNames(DashboardDocument dashboard, IReadOnlyList<FlowDocument> flows)
+    {
+        return dashboard with
+        {
+            Widgets = dashboard.Widgets.Select(widget =>
+            {
+                if (widget.WidgetType != "dataprocesses.dashboard.node-block"
+                    || !Guid.TryParse(widget.SourceFlowId, out var flowId)
+                    || widget.SourcePortId is null
+                    || string.IsNullOrWhiteSpace(widget.SettingsJson))
+                {
+                    return widget;
+                }
+
+                var node = flows.FirstOrDefault(flow => flow.Id == flowId)?.Nodes
+                    .FirstOrDefault(candidate => candidate.Id == widget.SourcePortId);
+                var oldTitle = node switch
+                {
+                    { TypeId: AudioOutFSBlock.TypeId, Name: "Wave2Audio" } => "AudioOutFS",
+                    { TypeId: ImageOutputBlock.TypeId, Name: "ImageDisplay" } => "Image Output",
+                    _ => null,
+                };
+                if (oldTitle is null)
+                {
+                    return widget;
+                }
+
+                var settings = JsonNode.Parse(widget.SettingsJson) as JsonObject
+                    ?? throw new InvalidOperationException("Dashboard widget settings must be a JSON object.");
+                if (settings["title"] is not JsonValue title || !title.TryGetValue<string>(out var text) || text != oldTitle)
+                {
+                    return widget;
+                }
+
+                settings["title"] = node!.Name;
+                return widget with { SettingsJson = settings.ToJsonString() };
+            }).ToArray(),
+        };
     }
 
     private static FlowDocument MigrateWaveFilters(FlowDocument flow)

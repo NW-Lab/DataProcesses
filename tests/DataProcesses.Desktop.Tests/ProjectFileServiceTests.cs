@@ -1,9 +1,11 @@
 using DataProcesses.Core;
 using DataProcesses.Desktop.Services;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftFS;
@@ -24,6 +26,91 @@ namespace DataProcesses.Desktop.Tests;
 public sealed class ProjectFileServiceTests : IDisposable
 {
     private readonly string projectDirectory = Path.Combine(Path.GetTempPath(), "DataProcesses.Tests", Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public async Task LoadAsync_RenamesImageDefaultAndWidgetWithoutChangingCustomNamesOrOtherFlows()
+    {
+        var service = new ProjectFileService();
+        var flowId = Guid.NewGuid();
+        var otherFlowId = Guid.NewGuid();
+        var flow = new FlowDocument(flowId, "Images",
+            [new NodeInstance("default", ImageOutputBlock.TypeId, 0, 0,
+                 """{"windowName":"My Window","windowMode":"Normal"}""", Name: "Image Output"),
+             new NodeInstance("custom", ImageOutputBlock.TypeId, 0, 0, "{}", Name: "My image")],
+            [new Connection("source", "out", "default", ImageOutputBlock.InputPortId, PortDataKind.FastStream,
+                DataSchema: PortDataSchema.Image2D),
+             new Connection("control", "out", "default", ImageOutputBlock.PayloadInputPortId, PortDataKind.JsonMessage,
+                DataSchema: PortDataSchema.JsonEnvelope)]);
+        var otherFlow = new FlowDocument(otherFlowId, "Other",
+            [new NodeInstance("default", ImageOutputBlock.TypeId, 0, 0, "{}", Name: "Other image")], []);
+        var dashboard = new DashboardDocument(Guid.NewGuid(), "Images",
+            [new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 0, 0, 3, 2,
+                 flowId.ToString(), "default", """{"title":"Image Output","content":"test"}"""),
+             new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 3, 0, 3, 2,
+                 flowId.ToString(), "default", """{"title":"Custom widget"}"""),
+             new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 6, 0, 3, 2,
+                 flowId.ToString(), "custom", """{"title":"Image Output"}"""),
+             new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 9, 0, 3, 2,
+                 otherFlowId.ToString(), "default", """{"title":"Image Output"}""")]);
+        await service.SaveAsync(projectDirectory, "Images", [flow, otherFlow], [dashboard], CancellationToken.None);
+        var project = await service.LoadAsync(projectDirectory, CancellationToken.None);
+        var migrated = project.Flows[0];
+        Assert.Equal("ImageDisplay", migrated.Nodes[0].Name);
+        Assert.Equal("My image", migrated.Nodes[1].Name);
+        Assert.Equal(flow.Nodes[0].TypeId, migrated.Nodes[0].TypeId);
+        Assert.Equal(flow.Nodes[0].SettingsJson, migrated.Nodes[0].SettingsJson);
+        Assert.Equal(flow.Connections, migrated.Connections);
+        var widgets = Assert.Single(project.Dashboards).Widgets;
+        using (var settings = JsonDocument.Parse(widgets[0].SettingsJson))
+        {
+            Assert.Equal("ImageDisplay", settings.RootElement.GetProperty("title").GetString());
+            Assert.Equal("test", settings.RootElement.GetProperty("content").GetString());
+        }
+        Assert.Equal(dashboard.Widgets.Skip(1), widgets.Skip(1));
+        await service.SaveAsync(projectDirectory, "Images", project.Flows, project.Dashboards, CancellationToken.None);
+        var reloaded = await service.LoadAsync(projectDirectory, CancellationToken.None);
+        Assert.Equal(migrated.Nodes, reloaded.Flows[0].Nodes);
+        Assert.Equal(migrated.Connections, reloaded.Flows[0].Connections);
+        Assert.Equal(widgets, Assert.Single(reloaded.Dashboards).Widgets);
+    }
+
+    [Fact]
+    public async Task LoadAsync_RenamesAudioDefaultAndWidgetWhilePreservingCustomNamesAndConnections()
+    {
+        var service = new ProjectFileService();
+        var flowId = Guid.NewGuid();
+        var flow = new FlowDocument(flowId, "Audio",
+            [new NodeInstance("default", AudioOutFSBlock.TypeId, 0, 0,
+                 """{"recordingFolder":"C:\\Audio","fileNamePrefix":"take"}""", Name: "AudioOutFS"),
+             new NodeInstance("custom", AudioOutFSBlock.TypeId, 0, 0, "{}", Name: "My audio")],
+            [new Connection("source", "out", "default", AudioOutFSBlock.InputPortId, PortDataKind.FastStream,
+                DataSchema: PortDataSchema.FixedRateTimeSeries1D)]);
+        var dashboard = new DashboardDocument(Guid.NewGuid(), "Audio",
+            [new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 0, 0, 3, 2,
+                 flowId.ToString(), "default", """{"title":"AudioOutFS","content":"test"}"""),
+             new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 3, 0, 3, 2,
+                 flowId.ToString(), "custom", """{"title":"My audio"}""")]);
+        await service.SaveAsync(projectDirectory, "Audio", [flow], [dashboard], CancellationToken.None);
+        var project = await service.LoadAsync(projectDirectory, CancellationToken.None);
+        var migrated = Assert.Single(project.Flows);
+        Assert.Equal("Wave2Audio", migrated.Nodes[0].Name);
+        Assert.Equal("My audio", migrated.Nodes[1].Name);
+        Assert.Equal(flow.Nodes[0].TypeId, migrated.Nodes[0].TypeId);
+        Assert.Equal(flow.Nodes[0].SettingsJson, migrated.Nodes[0].SettingsJson);
+        Assert.Equal(flow.Connections, migrated.Connections);
+        var widgets = Assert.Single(project.Dashboards).Widgets;
+        using (var settings = JsonDocument.Parse(widgets[0].SettingsJson))
+        {
+            Assert.Equal("Wave2Audio", settings.RootElement.GetProperty("title").GetString());
+            Assert.Equal("test", settings.RootElement.GetProperty("content").GetString());
+        }
+        Assert.Equal(dashboard.Widgets[1], widgets[1]);
+        await service.SaveAsync(projectDirectory, "Audio", [migrated], project.Dashboards, CancellationToken.None);
+        var reloaded = await service.LoadAsync(projectDirectory, CancellationToken.None);
+        Assert.Equal(migrated.Nodes, Assert.Single(reloaded.Flows).Nodes);
+        Assert.Equal(migrated.Connections, Assert.Single(reloaded.Flows).Connections);
+        Assert.Equal(widgets, Assert.Single(reloaded.Dashboards).Widgets);
+    }
 
     [Fact]
     public async Task LoadAsync_RenamesDefaultHumansImageAndPreservesCustomNameAndConnections()

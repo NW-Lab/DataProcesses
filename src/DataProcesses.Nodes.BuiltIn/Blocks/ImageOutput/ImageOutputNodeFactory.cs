@@ -3,7 +3,7 @@
 namespace DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 
 /// <summary>
-/// Creates independent runtime instances of the Image Output Block.
+/// Creates independent runtime instances of the ImageDisplay Block.
 /// </summary>
 public sealed class ImageOutputNodeFactory : IConfiguredNodeFactory
 {

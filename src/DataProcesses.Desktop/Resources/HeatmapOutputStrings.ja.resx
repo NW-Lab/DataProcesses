@@ -4,5 +4,5 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="SettingsHeading" xml:space="preserve"><value>HeatmapOutput設定</value></data>
   <data name="HelpHeading" xml:space="preserve"><value>HeatmapOutput</value></data>
-  <data name="HelpText" xml:space="preserve"><value>数値ベクトルを入力すると、各要素の時間変化をヒートマップとして表示します。Image出力は各ベクトルに対するRGB24画像です。Image Outputやファイル出力に接続できます。Inspectorではカラーマップ、値の範囲、補間、時間幅を設定します。画像は幅640ピクセル、高さ最大512行です。</value></data>
+  <data name="HelpText" xml:space="preserve"><value>数値ベクトルを入力すると、各要素の時間変化をヒートマップとして表示します。Image出力は各ベクトルに対するRGB24画像です。ImageDisplayやファイル出力に接続できます。Inspectorではカラーマップ、値の範囲、補間、時間幅を設定します。画像は幅640ピクセル、高さ最大512行です。</value></data>
 </root>

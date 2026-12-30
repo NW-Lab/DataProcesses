@@ -8,7 +8,7 @@ Records incoming `ImageFrame` data with OpenCV `VideoWriter`.
 |---|---|
 | Title | `Movie File Output` |
 | Subtitle | `OpenCV video file sink` |
-| Icon | `icon.png`, using the Image Output artwork. |
+| Icon | `icon.png`, using the ImageDisplay artwork. |
 
 ## Ports
 

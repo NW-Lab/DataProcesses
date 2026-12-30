@@ -13,7 +13,7 @@ public static class AudioOutFSBlock
 
     public static NodeDefinition Definition { get; } = new(
         TypeId: TypeId,
-        DisplayName: "AudioOutFS",
+        DisplayName: "Wave2Audio",
         Category: "Output",
         Version: "0.1.0",
         Ports:
@@ -23,14 +23,16 @@ public static class AudioOutFSBlock
                 "Input",
                 PortDirection.Input,
                 PortDataKind.FastStream,
-                DataSchema: PortDataSchema.FixedRateTimeSeries1D),
+                DataSchema: PortDataSchema.FixedRateTimeSeries1D,
+                Description: "Fixed-rate mono or stereo waveform with a sample rate from 8 to 192 kHz."),
         ],
         NodeType: NodeType.Output,
-        Title: "AudioOutFS",
+        Title: "Wave2Audio",
         Subtitle: "Fast Stream Audio Output",
         IconPath: IconPath,
         DashboardWidget: new DashboardWidgetDefinition(
             IsVisibleByDefault: true,
             GridWidth: 3,
-            GridHeight: 2));
+            GridHeight: 2),
+        Description: "Plays fixed-rate mono or stereo waveforms on the Windows default audio output and optionally records WAV.");
 }

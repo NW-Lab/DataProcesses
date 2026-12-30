@@ -62,7 +62,7 @@ internal static class AudioOutFSPlayback
                 idleTimer.Change(IdleTimeout, Timeout.InfiniteTimeSpan);
 
                 var sampleRateHertz = frame.SampleRateHertz
-                    ?? throw new ArgumentException("AudioOutFS requires FS frames with SampleRateHertz.", nameof(frame));
+                    ?? throw new ArgumentException("Wave2Audio requires FS frames with SampleRateHertz.", nameof(frame));
                 var format = WaveFormat.CreateIeeeFloatWaveFormat(sampleRateHertz, frame.ChannelCount);
                 EnsurePlayer(format);
                 player!.IsMuted = settings.IsMuted;

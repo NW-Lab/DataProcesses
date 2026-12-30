@@ -57,6 +57,56 @@ namespace DataProcesses.Desktop.Tests;
 public sealed class FlowEditorViewModelTests
 {
     [Theory]
+    [InlineData("ja", "必須入力", "任意のJSON Message")]
+    [InlineData("en", "Required interleaved", "Optional JSON Message")]
+    public void ImageDisplay_HelpMatchesPaletteAndPlacedNode(string culture, string imageDescription, string payloadDescription)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var editor = new MainViewModel().FlowEditor;
+            var palette = editor.Palette.FilteredNodes.Single(item => item.TypeId == ImageOutputBlock.TypeId);
+            var node = editor.PlacePaletteNode(palette, 0, 0);
+            Assert.Equal("ImageDisplay", palette.Title);
+            Assert.Equal(palette.InfoText, palette.ToolTipText);
+            Assert.Equal(palette.InfoText, node.InfoText);
+            Assert.Contains("ImageDisplay", node.InfoText, StringComparison.Ordinal);
+            Assert.Contains("OpenCV", node.InfoText, StringComparison.Ordinal);
+            Assert.Contains(imageDescription, node.InfoText, StringComparison.Ordinal);
+            Assert.Contains(payloadDescription, node.InfoText, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
+    public void Wave2Audio_HelpMatchesPaletteAndPlacedNode(string culture)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var editor = new MainViewModel().FlowEditor;
+            var palette = editor.Palette.FilteredNodes.Single(item => item.TypeId == AudioOutFSBlock.TypeId);
+            var node = editor.PlacePaletteNode(palette, 0, 0);
+            Assert.Equal("Wave2Audio", palette.Title);
+            Assert.Equal(palette.InfoText, palette.ToolTipText);
+            Assert.Equal(palette.InfoText, node.InfoText);
+            Assert.Contains(Wave2AudioStrings.Description, node.InfoText, StringComparison.Ordinal);
+            Assert.Contains(Wave2AudioStrings.Input, node.InfoText, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Theory]
     [InlineData("ja")]
     [InlineData("en")]
     public void Image2FaceCount_HelpMatchesPaletteAndPlacedNode(string culture)

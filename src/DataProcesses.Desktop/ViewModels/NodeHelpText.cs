@@ -5,6 +5,7 @@ using System.Text;
 using DataProcesses.Desktop.Resources;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
@@ -42,6 +43,7 @@ internal static class NodeHelpText
             TestSignalOutputBlock.TypeId when IsUnifiedTestSignal(definition) => Get("TestSignalOutputDescription"),
             Image2BreathBlock.TypeId => Get("Image2BreathDescription"),
             HumansImageBlock.TypeId => Image2FaceCountStrings.Description,
+            AudioOutFSBlock.TypeId => Wave2AudioStrings.Description,
             HeartRateTSBlock.TypeId => Get("HeartWaveDescription"),
             HeartRateImageBlock.TypeId => Get("HeartImageDescription"),
             FftTSBlock.TypeId => Get("FftDescription"),
@@ -116,6 +118,11 @@ internal static class NodeHelpText
 
     private static string GetPortDescription(NodeDefinition definition, PortDefinition port)
     {
+        if (definition.TypeId == AudioOutFSBlock.TypeId && port.Id == AudioOutFSBlock.InputPortId)
+        {
+            return Wave2AudioStrings.Input;
+        }
+
         if (definition.TypeId == HumansImageBlock.TypeId)
         {
             return port.Id switch

@@ -2,7 +2,8 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="SettingsHeading" xml:space="preserve"><value>Image Output settings</value></data>
+  <data name="SettingsHeading" xml:space="preserve"><value>ImageDisplay settings</value></data>
+  <data name="HelpText" xml:space="preserve"><value>ImageDisplay shows Gray8, RGB24 or RGBA32 frames in an OpenCV window and a Dashboard preview. Configure the window name, mode and Normal-mode size in the Inspector or with an optional JSON Message. Runtime changes apply to the next image and do not change saved settings. A working OpenCV HighGUI backend is required.</value></data>
   <data name="WindowName" xml:space="preserve"><value>Window name</value></data>
   <data name="WindowMode" xml:space="preserve"><value>Window mode</value></data>
   <data name="WindowWidth" xml:space="preserve"><value>Window width</value></data>

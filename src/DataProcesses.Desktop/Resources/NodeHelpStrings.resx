@@ -23,6 +23,11 @@
   <data name="SchemaJsonEnvelope" xml:space="preserve"><value>A JSON Message with topic, payload, timestamp, and optional correlation ID.</value></data>
   <data name="SelectedByInput" xml:space="preserve"><value>The connected input selects the schema</value></data>
   <data name="AcceptedSchemas" xml:space="preserve"><value>Accepted schemas</value></data>
+  <data name="Wave2AudioDescription" xml:space="preserve"><value>Plays fixed-rate mono or stereo waveforms on the Windows default audio output and optionally records WAV.</value></data>
+  <data name="Wave2AudioInput" xml:space="preserve"><value>Fixed-rate mono or stereo waveform with an integer sample rate from 8,000 to 192,000 Hz; timed TS input is not supported.</value></data>
+  <data name="Wave2AudioHelp" xml:space="preserve"><value>Wave2Audio plays fixed-rate mono or stereo Fast Stream frames on the Windows default audio output. Frames must provide an integer sample rate from 8,000 to 192,000 Hz; TS is not converted automatically. The Dashboard controls mute playback and start or stop WAV recording. Muting does not stop recording. The Inspector selects the recording folder and file-name prefix. Existing AudioOutFS Flows retain their settings and connections.</value></data>
+  <data name="Wave2AudioRecordingFolder" xml:space="preserve"><value>Recording folder</value></data>
+  <data name="Wave2AudioFileNamePrefix" xml:space="preserve"><value>Recording file name prefix</value></data>
   <data name="Image2FaceCountDescription" xml:space="preserve"><value>Counts face-like skin-color regions in an image; this is not a validated face detector.</value></data>
   <data name="Image2FaceCountInput" xml:space="preserve"><value>RGB24 or RGBA32 image to analyze. Gray8 images produce zero.</value></data>
   <data name="Image2FaceCountOutput" xml:space="preserve"><value>One-sample time-series frame containing the number of face-like regions; its channel is named humans-count.</value></data>
@@ -36,7 +41,7 @@
   <data name="ImageOutputDescription" xml:space="preserve"><value>Displays incoming ImageFrame data using an OpenCV HighGUI window and also provides a Dashboard preview.</value></data>
   <data name="HeatmapOutputDescription" xml:space="preserve"><value>Displays numeric vectors as an intensity-over-time heatmap and outputs the rendered image.</value></data>
   <data name="HeatmapOutputVectorPort" xml:space="preserve"><value>Numeric Vector frames. The horizontal axis is time, the vertical axis is vector index, and color represents the value.</value></data>
-  <data name="HeatmapOutputImagePort" xml:space="preserve"><value>RGB24 ImageFrame of the current heatmap for each input vector. Connect to Image Output or a file output to display or save it.</value></data>
+  <data name="HeatmapOutputImagePort" xml:space="preserve"><value>RGB24 ImageFrame of the current heatmap for each input vector. Connect to ImageDisplay or a file output to display or save it.</value></data>
   <data name="ImageOutputImagePort" xml:space="preserve"><value>Required interleaved Gray8, RGB24, or RGBA32 image frames. Images are displayed with OpenCV imshow; RGB channels are converted to OpenCV's display order.</value></data>
   <data name="ImageOutputPayloadPort" xml:space="preserve"><value>Optional JSON Message object that updates windowName, windowMode (AutoSize or Normal), windowWidth, and windowHeight. Changes apply to the next image; dimensions are used in Normal mode.</value></data>
   <data name="ImageFileOutputDescription" xml:space="preserve"><value>Writes each incoming image frame to disk with OpenCV imwrite, either as a numbered sequence or to one repeatedly overwritten file.</value></data>

@@ -41,7 +41,7 @@ public sealed class AudioOutFSNode : INode
 
         if (context is null)
         {
-            throw new InvalidOperationException("AudioOutFS must be initialized before it receives packets.");
+            throw new InvalidOperationException("Wave2Audio must be initialized before it receives packets.");
         }
 
         if (!string.Equals(inputPortId, AudioOutFSBlock.InputPortId, StringComparison.Ordinal))
@@ -51,7 +51,7 @@ public sealed class AudioOutFSNode : INode
 
         if (packet is not FastStreamFrame frame)
         {
-            throw new ArgumentException("AudioOutFS accepts Fast Stream input only.", nameof(packet));
+            throw new ArgumentException("Wave2Audio accepts Fast Stream input only.", nameof(packet));
         }
 
         ValidateFrame(frame);
@@ -75,17 +75,17 @@ public sealed class AudioOutFSNode : INode
     {
         if (frame.SampleRateHertz is not int sampleRateHertz)
         {
-            throw new ArgumentException("AudioOutFS requires FS frames with SampleRateHertz.", nameof(frame));
+            throw new ArgumentException("Wave2Audio requires FS frames with SampleRateHertz.", nameof(frame));
         }
 
         if (frame.ChannelCount is < 1 or > 2)
         {
-            throw new ArgumentException("AudioOutFS accepts mono or stereo Fast Stream frames only.", nameof(frame));
+            throw new ArgumentException("Wave2Audio accepts mono or stereo Fast Stream frames only.", nameof(frame));
         }
 
         if (sampleRateHertz is < 8_000 or > 192_000)
         {
-            throw new ArgumentException("AudioOutFS requires a sample rate between 8000 and 192000 Hz.", nameof(frame));
+            throw new ArgumentException("Wave2Audio requires a sample rate between 8000 and 192000 Hz.", nameof(frame));
         }
 
         if (frame.ChannelNames.Count != frame.ChannelCount)

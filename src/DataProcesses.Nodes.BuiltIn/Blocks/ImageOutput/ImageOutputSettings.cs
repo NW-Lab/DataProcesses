@@ -65,7 +65,7 @@ public sealed record ImageOutputSettings(
         }
         catch (JsonException exception)
         {
-            throw new ArgumentException("Image Output settings JSON is invalid.", nameof(settingsJson), exception);
+            throw new ArgumentException("ImageDisplay settings JSON is invalid.", nameof(settingsJson), exception);
         }
     }
 
@@ -73,7 +73,7 @@ public sealed record ImageOutputSettings(
     {
         if (payload.ValueKind != JsonValueKind.Object)
         {
-            throw new ArgumentException("Image Output Payload must be a JSON object.", nameof(payload));
+            throw new ArgumentException("ImageDisplay Payload must be a JSON object.", nameof(payload));
         }
 
         var settings = this;
@@ -105,7 +105,7 @@ public sealed record ImageOutputSettings(
     {
         if (element.ValueKind != JsonValueKind.String)
         {
-            throw new ArgumentException($"Image Output field '{propertyName}' must be a string.", propertyName);
+            throw new ArgumentException($"ImageDisplay field '{propertyName}' must be a string.", propertyName);
         }
 
         return element.GetString() ?? string.Empty;
@@ -115,7 +115,7 @@ public sealed record ImageOutputSettings(
     {
         if (element.ValueKind != JsonValueKind.Number || !element.TryGetInt32(out var value))
         {
-            throw new ArgumentException($"Image Output field '{propertyName}' must be an integer.", propertyName);
+            throw new ArgumentException($"ImageDisplay field '{propertyName}' must be an integer.", propertyName);
         }
 
         return value;

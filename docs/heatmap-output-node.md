@@ -10,7 +10,7 @@ time span.
 | Vector | Input | `NumericVectorFrame` |
 | Image | Output | RGB24 `ImageFrame` after each vector |
 
-Connect Image to Image Output for a separate window, or to Image File Output
+Connect Image to ImageDisplay for a separate window, or to Image File Output
 or Movie File Output to save rendered frames. The image is 640 pixels wide and
 has up to 512 rows. Dashboard pause does not stop image output.
 

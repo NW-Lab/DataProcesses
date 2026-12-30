@@ -570,13 +570,15 @@
                                        Value="{Binding SelectedNode.TestSignalVectorLength}"
                                        IsVisible="{Binding SelectedNode.IsTestSignalVec}" />
                     </StackPanel>
-                    <TextBlock Grid.Row="10" Text="Audio output settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsAudioOutFSNode}" />
+                    <TextBlock Grid.Row="10" Text="Wave2Audio" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsAudioOutFSNode}" />
                     <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsAudioOutFSNode}">
-                        <TextBlock Text="Recording folder" FontWeight="SemiBold" />
+                        <TextBlock Text="{x:Static resources:Wave2AudioStrings.RecordingFolder}" FontWeight="SemiBold" />
                         <TextBox Text="{Binding SelectedNode.AudioOutFSRecordingFolder}"
+                                 AutomationProperties.Name="{x:Static resources:Wave2AudioStrings.RecordingFolder}"
                                  PlaceholderText="C:/Users/you/Music/DataProcesses" />
-                        <TextBlock Text="Recording file name prefix" FontWeight="SemiBold" />
+                        <TextBlock Text="{x:Static resources:Wave2AudioStrings.FileNamePrefix}" FontWeight="SemiBold" />
                         <TextBox Text="{Binding SelectedNode.AudioOutFSFileNamePrefix}"
+                                 AutomationProperties.Name="{x:Static resources:Wave2AudioStrings.FileNamePrefix}"
                                  PlaceholderText="audio" />
                     </StackPanel>
                     <TextBlock Grid.Row="10" Text="Trigger settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsTriggerNode}" />

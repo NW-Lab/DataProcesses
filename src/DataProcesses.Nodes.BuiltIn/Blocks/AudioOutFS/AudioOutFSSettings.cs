@@ -21,7 +21,7 @@ public sealed record AudioOutFSSettings(
         using var document = JsonDocument.Parse(settingsJson);
         if (document.RootElement.ValueKind != JsonValueKind.Object)
         {
-            throw new ArgumentException("AudioOutFS settings must be a JSON object.", nameof(settingsJson));
+            throw new ArgumentException("Wave2Audio settings must be a JSON object.", nameof(settingsJson));
         }
 
         var settings = Default;
@@ -60,7 +60,7 @@ public sealed record AudioOutFSSettings(
             || FileNamePrefix.Contains('\\')
             || !string.Equals(Path.GetFileName(FileNamePrefix), FileNamePrefix, StringComparison.Ordinal))
         {
-            throw new ArgumentException("AudioOutFS file name prefix must not contain path separators or invalid file-name characters.", nameof(FileNamePrefix));
+            throw new ArgumentException("Wave2Audio file name prefix must not contain path separators or invalid file-name characters.", nameof(FileNamePrefix));
         }
     }
 
@@ -82,7 +82,7 @@ public sealed record AudioOutFSSettings(
     {
         if (value.ValueKind is not JsonValueKind.True and not JsonValueKind.False)
         {
-            throw new ArgumentException($"AudioOutFS setting '{propertyName}' must be a boolean.", nameof(value));
+            throw new ArgumentException($"Wave2Audio setting '{propertyName}' must be a boolean.", nameof(value));
         }
 
         return value.GetBoolean();
@@ -92,7 +92,7 @@ public sealed record AudioOutFSSettings(
     {
         if (value.ValueKind != JsonValueKind.String)
         {
-            throw new ArgumentException($"AudioOutFS setting '{propertyName}' must be a string.", nameof(value));
+            throw new ArgumentException($"Wave2Audio setting '{propertyName}' must be a string.", nameof(value));
         }
 
         return value.GetString() ?? string.Empty;

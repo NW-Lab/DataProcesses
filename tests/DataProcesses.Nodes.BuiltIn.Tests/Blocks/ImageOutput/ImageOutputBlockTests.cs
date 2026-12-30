@@ -17,7 +17,8 @@ public sealed class ImageOutputBlockTests
             ImageOutputBlock.Definition.Ports,
             static port => port.Id == ImageOutputBlock.PayloadInputPortId);
 
-        Assert.Equal("Image Output", ImageOutputBlock.Definition.Title);
+        Assert.Equal("ImageDisplay", ImageOutputBlock.Definition.DisplayName);
+        Assert.Equal("ImageDisplay", ImageOutputBlock.Definition.Title);
         Assert.Equal(NodeType.Output, ImageOutputBlock.Definition.NodeType);
         Assert.Equal(PortDataKind.FastStream, imagePort.DataKind);
         Assert.Equal(PortDataSchema.Image2D, imagePort.DataSchema);
@@ -66,7 +67,7 @@ public sealed class ImageOutputBlockTests
         Assert.Equal(12, snapshot.PreviewPixels.Length);
         Assert.True(snapshot.PreviewPixels.Equals(pixels.AsMemory()));
         var displayCall = Assert.Single(displayCalls);
-        Assert.Equal("Image Output (image-node)", displayCall.WindowName);
+        Assert.Equal("ImageDisplay (image-node)", displayCall.WindowName);
         Assert.Same(image, displayCall.Image);
         Assert.True(displayCall.ConfigureWindow);
     }
@@ -112,14 +113,14 @@ public sealed class ImageOutputBlockTests
             CancellationToken.None);
         await node.OnPacketAsync(ImageOutputBlock.InputPortId, image, CancellationToken.None);
 
-        Assert.Equal("Image Output (image-payload)", displayCalls[0].WindowName);
+        Assert.Equal("ImageDisplay (image-payload)", displayCalls[0].WindowName);
         Assert.True(displayCalls[0].ConfigureWindow);
         Assert.Equal("Measurement", displayCalls[1].WindowName);
         Assert.True(displayCalls[1].ConfigureWindow);
         Assert.Equal(ImageOutputWindowMode.Normal, displayCalls[1].Settings.WindowMode);
         Assert.Equal(1280, displayCalls[1].Settings.WindowWidth);
         Assert.Equal(720, displayCalls[1].Settings.WindowHeight);
-        Assert.Equal("Image Output (image-payload)", Assert.Single(closedWindows));
+        Assert.Equal("ImageDisplay (image-payload)", Assert.Single(closedWindows));
     }
 
     [Fact]
@@ -162,7 +163,7 @@ public sealed class ImageOutputBlockTests
 
         await node.StopAsync(CancellationToken.None);
 
-        Assert.Equal("Image Output (image-stop)", Assert.Single(closedWindows));
+        Assert.Equal("ImageDisplay (image-stop)", Assert.Single(closedWindows));
     }
 
     [Fact]

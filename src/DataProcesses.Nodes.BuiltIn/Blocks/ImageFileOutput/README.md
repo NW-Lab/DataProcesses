@@ -8,7 +8,7 @@ Writes each incoming `ImageFrame` to a file with OpenCV `imwrite`.
 |---|---|
 | Title | `Image File Output` |
 | Subtitle | `OpenCV image file sink` |
-| Icon | `icon.png`, using the Image Output artwork. |
+| Icon | `icon.png`, using the ImageDisplay artwork. |
 
 ## Ports
 

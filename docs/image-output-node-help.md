@@ -1,6 +1,6 @@
-# Image Output node
+# ImageDisplay node
 
-Image Output displays incoming `ImageFrame` data in an OpenCV HighGUI window. It also keeps a Dashboard preview, so the preview remains available in the app independently of the native OpenCV window.
+ImageDisplay displays incoming `ImageFrame` data in an OpenCV HighGUI window. It also keeps a Dashboard preview, so the preview remains available in the app independently of the native OpenCV window.
 
 ## Ports
 
@@ -47,4 +47,4 @@ OpenCV HighGUI requires a usable GUI backend. If window creation or display fail
 
 ## Compatibility
 
-The saved Block TypeId (`dataprocesses.output.image`) and existing image input port (`input`) are unchanged. The optional Payload input (`payload-in`) and settings were added without requiring existing connections to be rewritten. `StreamOutputImage` was an internal implementation name and is now `ImageOutput`.
+The saved Block TypeId (`dataprocesses.output.image`), ports and settings are unchanged. Existing default `Image Output` node and Dashboard widget titles are migrated to `ImageDisplay`; custom titles are preserved. An empty window name now defaults to `ImageDisplay (node ID)`; explicitly configured window names are unchanged. `ImageOutput` remains the internal implementation name.

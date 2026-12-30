@@ -3,7 +3,7 @@
 namespace DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 
 /// <summary>
-/// Declares the stable identity and image-display contract for the Image Output Block.
+/// Declares the stable identity and image-display contract for the ImageDisplay Block.
 /// </summary>
 public static class ImageOutputBlock
 {
@@ -14,7 +14,7 @@ public static class ImageOutputBlock
 
     public static readonly NodeDefinition Definition = new(
         TypeId: TypeId,
-        DisplayName: "Image Output",
+        DisplayName: "ImageDisplay",
         Category: "Output",
         Version: "0.2.0",
         Ports:
@@ -36,7 +36,7 @@ public static class ImageOutputBlock
                 Description: "Optionally updates windowName, windowMode, windowWidth, and windowHeight for subsequent images."),
         ],
         NodeType: NodeType.Output,
-        Title: "Image Output",
+        Title: "ImageDisplay",
         Subtitle: "OpenCV image window",
         IconPath: IconPath,
         DashboardWidget: new DashboardWidgetDefinition(

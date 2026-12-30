@@ -95,7 +95,7 @@ Node-REDは、パレットへノードを追加することを主要な拡張方
 | Test Signal | `INPUT` | Payload（内部契約名: JSON Message）（任意） | `FastStreamFrame`、Payload（内部契約名: JSON Message） | 開始時に、設定された有効状態をPayloadで出力し、有効な場合は1 kHz・256サンプルの正弦波または矩形波フレームを1件出力する。Payload入力で`isEnabled`、`waveType`、`frequency`、`amplitude`を更新でき、既定では入力PayloadをそのままPayload出力へ通過させる。 | ホワイトノイズ、チャンネル数・ブロック長の設定、連続生成。 |
 | Test Signal (FS) | `INPUT` | なし | `FastStreamFrame` | 設定された正弦波または矩形波を256サンプル生成し、`SampleRateHertz`に整数サンプルレート（既定44.1 kHz）を設定する。Peak強度と周波数もInspectorで設定できる。 | 複数波形、複数チャンネル、連続生成。 |
 | Mic Input (FS) | `INPUT` | なし | `FastStreamFrame` | Windows既定録音デバイスから4096サンプルを収録し、設定HzとStereoまたはLeft/Right選択に応じたチャンネルで出力する。Monoデバイスは1チャンネルで出力する。 | デバイス選択、ホットスワップ、複数デバイス同期。 |
-| Audio Output (FS) | `OUTPUT` | `FastStreamFrame` | なし | Windows既定再生デバイスへFast Stream音声を出力する。DashboardのMuteは再生のみを一時停止し、録音は継続する。DashboardのRecordボタンでWAV録音を開始/停止し、保存フォルダとprefixはInspectorで設定する。 | 出力デバイス選択、複数出力、録音形式設定。 |
+| Wave2Audio | `OUTPUT` | FSの`FastStreamFrame` | なし | Windows既定再生デバイスへ固定レート音声を出力する。DashboardのMuteは再生のみを一時停止し、録音は継続する。DashboardのRecordボタンでWAV録音を開始/停止し、保存フォルダとprefixはInspectorで設定する。詳細は[Wave2Audio](wave2audio.md)。 | 出力デバイス選択、複数出力、録音形式設定。 |
 | MQTT_In | `INPUT` | なし | JSON Message (`JsonMessage`) | MQTT brokerを購読し、UTF-8 JSON payloadを`JsonMessage`として出力する。受信topicを`topic`に、JSON本文を`payload`に設定し、実行中は切断後に再接続する。 | WebSocket transport、client証明書、secret store連携。 |
 | MQTT_Out | `OUTPUT` | JSON Message (`JsonMessage`) | なし | `payload`のみをUTF-8 JSONでMQTT publishする。Inspector topicが空なら入力messageのtopicを使用し、QoSとretainを選択できる。 | WebSocket transport、client証明書、secret store連携。 |
 | ChartOutput | `OUTPUT` | TSまたはFSの`FastStreamFrame` | なし | 最大16系列をDashboardへ描画する。TSとFSは混在不可。 | 表示時間幅、Inspectorでの系列選択、任意のDashboard系列選択。 |
@@ -111,7 +111,7 @@ Node-REDは、パレットへノードを追加することを主要な拡張方
 | TextOutput | `Debug` | TS、FS、Vector、任意のPayload | なし | 数値フレームをDashboardに表示し、開始・停止、フレーム数と時間の上限を設定できる。旧StreamOutput系を統合する。 | Dashboardは表示用のデータ量と更新頻度を制限する。 |
 | TextFileOutput | `Output` | TS、FS、Vector、任意のPayload | なし | 数値フレームをUTF-8テキストへ追記または新規保存し、開始・停止、フレーム数と時間の上限を設定できる。 | 新規モードは既存ファイルを上書きする。 |
 | HeatmapOutput | `Output` | `NumericVectorFrame` | `ImageFrame` | ベクトルの時間変化をDashboardにヒートマップ表示し、入力ごとにRGB24画像を出力する。 | 画像出力の履歴は1回のFlowRunner実行に限定される。長時間・高レート実行時は出力画像の蓄積に注意。 |
-| Image Output | `OUTPUT` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | 2次元画像をOpenCV `imshow`ウィンドウに表示し、Dashboard用プレビューを保持する。ウィンドウ名、モード、Normalモード時のサイズはInspectorまたはPayloadで設定できる。 | 画像プレビュー、ヒートマップ、ROI表示。 |
+| ImageDisplay | `OUTPUT` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | 2次元画像をOpenCV `imshow`ウィンドウに表示し、Dashboard用プレビューを保持する。ウィンドウ名、モード、Normalモード時のサイズはInspectorまたはPayloadで設定できる。 | 画像プレビュー、ヒートマップ、ROI表示。 |
 | Image File Output | `Output` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | OpenCV `imwrite`で画像を連番保存するか、明示設定により単一ファイルへ上書き保存する。パスと書き込みモードはInspectorまたはPayloadで設定する。 | 対応画像形式はOpenCVビルドに依存する。 |
 | Movie File Output | `Output` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | OpenCV `VideoWriter`で動画を記録する。InspectorでFlow開始時の自動開始を選択でき、PayloadのStart/Stopでも制御できる。 | コーデック／コンテナ対応はOpenCVビルドに依存し、録画中のフレーム寸法変更は不可。 |
 | Python Output | `OUTPUT` | `FastStreamFrame`またはPayload（内部契約名: JSON Message） | Payload（内部契約名: JSON Message）による状態 | 入力系統を検証し、受信記録と`deferred`状態メッセージを出力する。Pythonプロセスは起動しない。 | 実行環境、スクリプト、タイムアウト、送信方式、Pythonワーカーとの実通信。 |
@@ -398,7 +398,7 @@ UIと処理エンジンを分離し、エンジンはGUIなしでテストでき
 | ID | 受け入れ基準 | pre-alpha実装状況 |
 |---|---|---|
 | MVP-01 | Windowsでアプリを起動し、新規プロジェクトを作成・保存・再読込できる | 実装済み |
-| MVP-02 | `BuiltInNodePlugin` に登録された標準Block（Test Signal、Low-pass Filter、FFT、Stream Output、Payload Output、Python Output、CSV Input、CSV Output、Trigger、Numeric Vector Output、Image Output）をキャンバスへ配置できる | 実装済み |
+| MVP-02 | `BuiltInNodePlugin` に登録された標準Block（Test Signal、Low-pass Filter、FFT、Stream Output、Payload Output、Python Output、CSV Input、CSV Output、Trigger、Numeric Vector Output、ImageDisplay）をキャンバスへ配置できる | 実装済み |
 | MVP-03 | Fast StreamとPayloadを色・ラベル・線種で識別でき、型不一致、詳細スキーマ不一致、循環接続を拒否できる | 実装済み |
 | MVP-04 | `Test Signal → Low-pass Filter → Stream Output` を開始・停止できる | 実装済み |
 | MVP-05 | `Test Signal → FFT` の出力を診断Block（Stream Output / Numeric Vector Output）で確認できる | 実装済み |

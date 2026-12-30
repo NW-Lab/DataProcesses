@@ -73,7 +73,7 @@ public sealed class ImageOutputNode : INode
         {
             if (packet is not JsonMessage message)
             {
-                throw new ArgumentException("Image Output Payload input accepts JSON Message packets only.", nameof(packet));
+                throw new ArgumentException("ImageDisplay Payload input accepts JSON Message packets only.", nameof(packet));
             }
 
             ApplyPayload(message.Payload);
@@ -87,12 +87,12 @@ public sealed class ImageOutputNode : INode
 
         if (packet is not ImageFrame image)
         {
-            throw new ArgumentException("Image Output accepts ImageFrame packets only.", nameof(packet));
+            throw new ArgumentException("ImageDisplay accepts ImageFrame packets only.", nameof(packet));
         }
 
         if (image.Width == 0 || image.Height == 0)
         {
-            throw new ArgumentException("Image Output requires images with non-zero width and height.", nameof(packet));
+            throw new ArgumentException("ImageDisplay requires images with non-zero width and height.", nameof(packet));
         }
 
         lock (gate)
@@ -158,7 +158,7 @@ public sealed class ImageOutputNode : INode
     private string ResolveWindowName(ImageOutputSettings currentSettings)
     {
         return string.IsNullOrWhiteSpace(currentSettings.WindowName)
-            ? $"Image Output ({nodeId})"
+            ? $"ImageDisplay ({nodeId})"
             : currentSettings.WindowName;
     }
 

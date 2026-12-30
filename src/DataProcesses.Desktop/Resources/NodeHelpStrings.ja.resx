@@ -23,6 +23,11 @@
   <data name="SchemaJsonEnvelope" xml:space="preserve"><value>topic、payload、timestamp、任意のcorrelationIdを持つJSON Messageです。</value></data>
   <data name="SelectedByInput" xml:space="preserve"><value>接続先の入力ポートがスキーマを選択します</value></data>
   <data name="AcceptedSchemas" xml:space="preserve"><value>受け付けるスキーマ</value></data>
+  <data name="Wave2AudioDescription" xml:space="preserve"><value>固定レートのモノラルまたはステレオ波形をWindowsの既定音声出力で再生し、必要に応じてWAV録音します。</value></data>
+  <data name="Wave2AudioInput" xml:space="preserve"><value>8,000～192,000 Hzの整数サンプルレートを持つモノラルまたはステレオの固定レート波形です。時刻付きTS入力には対応しません。</value></data>
+  <data name="Wave2AudioHelp" xml:space="preserve"><value>Wave2Audioは固定レートのモノラルまたはステレオのFast StreamをWindowsの既定音声出力で再生します。フレームには8,000～192,000 Hzの整数サンプルレートが必要で、TSから自動変換しません。Dashboardで再生のミュートとWAV録音の開始・停止を操作します。ミュート中も録音は継続します。Inspectorで録音先フォルダーとファイル名の接頭辞を指定します。旧AudioOutFSの設定と接続は保持します。</value></data>
+  <data name="Wave2AudioRecordingFolder" xml:space="preserve"><value>録音先フォルダー</value></data>
+  <data name="Wave2AudioFileNamePrefix" xml:space="preserve"><value>録音ファイル名の接頭辞</value></data>
   <data name="Image2FaceCountDescription" xml:space="preserve"><value>画像内の肌色で顔らしい領域を数えます。精度を検証済みの顔検出器ではありません。</value></data>
   <data name="Image2FaceCountInput" xml:space="preserve"><value>解析するRGB24またはRGBA32画像です。Gray8画像では0を出力します。</value></data>
   <data name="Image2FaceCountOutput" xml:space="preserve"><value>顔らしい領域の数を1サンプルの時系列で出力します。チャンネル名はhumans-countです。</value></data>
@@ -36,7 +41,7 @@
   <data name="ImageOutputDescription" xml:space="preserve"><value>ImageFrameをOpenCV HighGUIウィンドウに表示し、Dashboardにもプレビューを表示します。</value></data>
   <data name="HeatmapOutputDescription" xml:space="preserve"><value>数値ベクトルを時間に沿ったヒートマップとして表示し、描画画像を出力します。</value></data>
   <data name="HeatmapOutputVectorPort" xml:space="preserve"><value>数値ベクトルを入力します。横軸は時間、縦軸はベクトルの要素番号、色は値を表します。</value></data>
-  <data name="HeatmapOutputImagePort" xml:space="preserve"><value>各ベクトルの入力時に現在のヒートマップをRGB24 ImageFrameとして出力します。Image Outputやファイル出力に接続できます。</value></data>
+  <data name="HeatmapOutputImagePort" xml:space="preserve"><value>各ベクトルの入力時に現在のヒートマップをRGB24 ImageFrameとして出力します。ImageDisplayやファイル出力に接続できます。</value></data>
   <data name="ImageOutputImagePort" xml:space="preserve"><value>必須入力です。インターリーブ形式のGray8、RGB24、RGBA32画像を受け取り、OpenCV imshowで表示します。RGB系のチャンネル順は表示用に変換します。</value></data>
   <data name="ImageOutputPayloadPort" xml:space="preserve"><value>任意のJSON Messageオブジェクトです。windowName、windowMode（AutoSizeまたはNormal）、windowWidth、windowHeightを更新します。設定は次の画像から反映され、幅と高さはNormalモードで使用します。</value></data>
   <data name="ImageFileOutputDescription" xml:space="preserve"><value>OpenCV imwriteで画像フレームをファイルに保存します。連番保存または1ファイルへの繰り返し上書きを選択できます。</value></data>

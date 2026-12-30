@@ -81,7 +81,7 @@ Block-specific settings use this JSON shape:
 | `MovieInputImage/` | `dataprocesses.input.movie-image` | Standalone movie source that emits RGB24 `ImageFrame` values at a configured FPS while JSON `isPlay` is true; retained alongside the Camera/Movie source. |
 | `UVCameraInputImage/` | `dataprocesses.input.uv-camera-image` | UV camera source that emits RGB24 `ImageFrame` values while JSON `isPlay` is true. |
 | `MicInputFS/` | `dataprocesses.input.mic-fs` | Windows default microphone source with configurable sample rate and Stereo/Left/Right Fast Stream output. |
-| `AudioOutFS/` | `dataprocesses.output.audio-fs` | WASAPI Fast Stream audio playback with Dashboard mute/record controls and Inspector-selected WAV folder/prefix. |
+| `AudioOutFS/` | `dataprocesses.output.audio-fs` | Wave2Audio: WASAPI fixed-rate audio playback with Dashboard mute/record controls and Inspector-selected WAV folder/prefix. |
 | `MqttIn/` | `dataprocesses.input.mqtt-in` | MQTT subscription source that parses broker payloads as JSON and emits `JsonMessage` packets. |
 | `MqttOut/` | `dataprocesses.output.mqtt-out` | Publishes JSON Message payloads to an MQTT broker with configurable topic, QoS, and retain behavior. |
 | `TestSignalOutput/` | `dataprocesses.test-signal` | Test signal source with Inspector-selectable TS, FS, Vector and Image output. |
@@ -102,7 +102,7 @@ Block-specific settings use this JSON shape:
 | `TextFileOutput/` | `dataprocesses.output.text-file` | UTF-8 text file sink with Append/New and Payload-controlled output limits. |
 | `HeatmapOutput/` | `dataprocesses.output.vector-chart` | Fast Stream vector heatmap with a Dashboard display and RGB24 image output. |
 | `ChartOutput/` | `dataprocesses.output.stream-chart-st` | Unified TS/FS chart with up to 16 series, selectable in the Inspector and optionally on the Dashboard. |
-| `ImageOutput/` | `dataprocesses.output.image` | OpenCV `imshow` image sink with window settings, optional JSON Message controls, and a Dashboard preview. |
+| `ImageOutput/` | `dataprocesses.output.image` | ImageDisplay: OpenCV `imshow` image sink with window settings, optional JSON Message controls, and a Dashboard preview. |
 | `ImageFileOutput/` | `dataprocesses.output.image-file` | OpenCV `imwrite` sink with numbered image-sequence output or explicit single-file overwrite mode. |
 | `MovieFileOutput/` | `dataprocesses.output.movie-file` | OpenCV `VideoWriter` sink with Inspector auto-start, Payload Start/Stop control, and explicit overwrite protection. |
 | `PythonOutput/` | `dataprocesses.output.python` | Typed Fast Stream/JSON boundary that emits deferred-delivery status; it does not launch Python yet. |
