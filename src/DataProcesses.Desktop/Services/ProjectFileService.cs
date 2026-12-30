@@ -6,6 +6,7 @@ using DataProcesses.Core;
 using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftFS;
@@ -128,7 +129,9 @@ public sealed class ProjectFileService
                     node.TypeId == Image2BreathBlock.TypeId && node.Name == "BreathImage"
                         ? node with { Name = "Image2Breath" }
                         : node.TypeId == Wave2BreathBlock.TypeId && node.Name == "BreathTS"
-                            ? node with { Name = "Wave2Breath" } : node).ToArray(),
+                            ? node with { Name = "Wave2Breath" }
+                            : node.TypeId == HumansImageBlock.TypeId && node.Name == "HumansImage"
+                                ? node with { Name = "Image2FaceCount" } : node).ToArray(),
             };
             flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(MigrateWaveFilters(migratedNames), legacyTypeIdAliases));
         }

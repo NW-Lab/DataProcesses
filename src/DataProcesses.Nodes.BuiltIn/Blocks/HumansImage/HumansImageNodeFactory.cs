@@ -3,7 +3,7 @@ using DataProcesses.Plugin.Abstractions;
 namespace DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
 
 /// <summary>
-/// Creates independent runtime instances of the HumansImage Block.
+/// Creates independent runtime instances of the Image2FaceCount Block.
 /// </summary>
 public sealed class HumansImageNodeFactory : IConfiguredNodeFactory
 {

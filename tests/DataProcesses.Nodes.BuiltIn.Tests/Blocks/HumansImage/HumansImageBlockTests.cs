@@ -9,6 +9,9 @@ public sealed class HumansImageBlockTests
     public void Definition_UsesImageInputAndCountStreamOutput()
     {
         var ports = HumansImageBlock.Definition.Ports;
+        Assert.Equal("Image2FaceCount", HumansImageBlock.Definition.DisplayName);
+        Assert.Equal("Image2FaceCount", HumansImageBlock.Definition.Title);
+        Assert.Equal("dataprocesses.analysis.humans-image", HumansImageBlock.Definition.TypeId);
 
         Assert.Collection(
             ports,

@@ -8,6 +8,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
@@ -40,6 +41,7 @@ internal static class NodeHelpText
         {
             TestSignalOutputBlock.TypeId when IsUnifiedTestSignal(definition) => Get("TestSignalOutputDescription"),
             Image2BreathBlock.TypeId => Get("Image2BreathDescription"),
+            HumansImageBlock.TypeId => Image2FaceCountStrings.Description,
             HeartRateTSBlock.TypeId => Get("HeartWaveDescription"),
             HeartRateImageBlock.TypeId => Get("HeartImageDescription"),
             FftTSBlock.TypeId => Get("FftDescription"),
@@ -114,6 +116,16 @@ internal static class NodeHelpText
 
     private static string GetPortDescription(NodeDefinition definition, PortDefinition port)
     {
+        if (definition.TypeId == HumansImageBlock.TypeId)
+        {
+            return port.Id switch
+            {
+                HumansImageBlock.InputPortId => Image2FaceCountStrings.Input,
+                HumansImageBlock.OutputPortId => Image2FaceCountStrings.Output,
+                _ => throw new InvalidOperationException($"Unknown Image2FaceCount port '{port.Id}'."),
+            };
+        }
+
         if (definition.TypeId is WaveFrequencyFilterBlock.TypeId or WaveMovingAverageBlock.TypeId
             && port.SupportedDataSchemas is { Count: > 0 })
         {

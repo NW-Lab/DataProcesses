@@ -104,6 +104,7 @@ Node-REDは、パレットへノードを追加することを主要な拡張方
 | WaveMovingAverage | `Basic Process` | TSまたはFSの`FastStreamFrame` | 入力と同じ形式 | サンプル数または時間幅の窓で移動平均する。詳細は[波形フィルター](wave-filters.md)。 | より多様な平滑化方式。 |
 | FFT | `Basic Process` | Wave、FS、1次元または2次元数値 | Vector、SpectrumまたはMatrix | Waveの点数と時刻処理を選択でき、旧FFT、FFT_TS、FFT_FSを統合する。FSはフレーム単位で正確なサンプルレートを保持する。詳細は[FFT](fft.md)。 | 窓関数、オーバーラップ、アンチエイリアスフィルター。 |
 | Wavelet | `Basic Process` | Wave、FS、1次元または2次元数値 | VectorまたはMatrix | Haar離散ウェーブレット変換を行う。FSはフレーム単位で先頭チャンネルを変換する。詳細は[Wavelet](wavelet.md)。 | 逆変換、サンプルレートなどの係数メタデータ。 |
+| Image2FaceCount | `Basic Process` | `ImageFrame` | TS | 肌色の顔らしい領域数を画像ごとに出力する。詳細は[Image2FaceCount](image2facecount.md)。 | 精度は未検証であり、実際の顔数を保証しない。 |
 | Image2Breath | `Basic Process` | `ImageFrame` | JSON MessageまたはTS | 画像中央のCg色変化から実験的に呼吸を推定し、5秒ごとの呼吸数または画像ごとの帯域制限波形を選択できる。詳細は[Image2Breath](image2breath.md)。 | 推定精度は未検証であり医療診断には使用しない。 |
 | Wave2Breath | `Basic Process` | TS | JSON MessageまたはTS | 呼吸に関連する波形から実験的に呼吸数を推定し、5秒ごとのJSONまたはStream出力を選択できる。詳細は[Wave2Breath](wave2breath.md)。 | 推定精度は未検証であり医療診断には使用しない。 |
 | Wave2HeartRate / Image2HeartRate | `Basic Process` | TS / Image | JSON MessageまたはTS | 心拍数を実験的に推定し、5秒ごとのJSONまたはStreamを選択できる。ImageはPOS脈波も選択可能。詳細は[心拍数](heart-rate.md)。 | 精度は未検証であり医療診断には使用しない。 |

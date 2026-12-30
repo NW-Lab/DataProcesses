@@ -95,7 +95,7 @@ Block-specific settings use this JSON shape:
 | `CdTimeResolvedMethodTS/` | `dataprocesses.analysis.cd-time-resolved-method-st` | Fast Stream central-difference processor that emits a time-resolved numeric vector. |
 | `HeartRateTS/` | `dataprocesses.analysis.heart-rate-st` (legacy alias `hart-rate-st`) | Wave2HeartRate: waveform peak detector with selectable JSON or Stream BPM output. |
 | `HeartRateImage/` | `dataprocesses.analysis.heart-rate-image` (legacy alias `hart-rate-image`) | Image2HeartRate: image rPPG with selectable JSON/Stream BPM or POS waveform. |
-| `HumansImage/` | `dataprocesses.analysis.humans-image` | Image-frame face-region detector that emits a one-channel person-count time-series frame. |
+| `HumansImage/` | `dataprocesses.analysis.humans-image` | Image2FaceCount: experimental skin-color face-candidate count from image frames. |
 | `Image2Breath/` | `dataprocesses.analysis.breath-image` | Experimental image-to-respiration estimator with Inspector-selected JSON rate, TS rate, or filtered TS waveform. |
 | `Wave2Breath/` | `dataprocesses.analysis.breath-st` | Experimental waveform respiration estimator with selected JSON or Stream rate and optional JSON anomaly events. |
 | `TextOutput/` | `dataprocesses.output.stream` | Unified TS, FS, or Vector Dashboard text sink with Payload-controlled output limits. |

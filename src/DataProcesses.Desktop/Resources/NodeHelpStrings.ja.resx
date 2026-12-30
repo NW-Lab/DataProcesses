@@ -23,6 +23,10 @@
   <data name="SchemaJsonEnvelope" xml:space="preserve"><value>topic、payload、timestamp、任意のcorrelationIdを持つJSON Messageです。</value></data>
   <data name="SelectedByInput" xml:space="preserve"><value>接続先の入力ポートがスキーマを選択します</value></data>
   <data name="AcceptedSchemas" xml:space="preserve"><value>受け付けるスキーマ</value></data>
+  <data name="Image2FaceCountDescription" xml:space="preserve"><value>画像内の肌色で顔らしい領域を数えます。精度を検証済みの顔検出器ではありません。</value></data>
+  <data name="Image2FaceCountInput" xml:space="preserve"><value>解析するRGB24またはRGBA32画像です。Gray8画像では0を出力します。</value></data>
+  <data name="Image2FaceCountOutput" xml:space="preserve"><value>顔らしい領域の数を1サンプルの時系列で出力します。チャンネル名はhumans-countです。</value></data>
+  <data name="Image2FaceCountHelp" xml:space="preserve"><value>Image2FaceCountはRGB24またはRGBA32画像の肌色領域を連結し、サイズ・形状・塗りつぶし率の条件を満たす領域を数えます。精度を検証済みの顔検出器ではなく、誤検出や検出漏れがあります。Gray8画像では0を出力します。画像ごとに件数を出力し、時刻がない場合は連番をナノ秒として使用します。旧HumansImageの設定と接続は保持します。</value></data>
   <data name="WaveFilterInput" xml:space="preserve"><value>時刻付きまたは固定レートの波形を1つ入力します。固定レートには正のサンプルレートが必要です。</value></data>
   <data name="WaveFilterOutput" xml:space="preserve"><value>処理後の波形です。入力の形式、チャンネル、時刻を保持します。</value></data>
   <data name="CameraDescription" xml:space="preserve"><value>ローカルカメラまたは動画からRGB24フレームを取得し、JSON制御を受けて状態をJSONで出力します。</value></data>

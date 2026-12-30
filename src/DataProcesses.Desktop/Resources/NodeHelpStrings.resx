@@ -23,6 +23,10 @@
   <data name="SchemaJsonEnvelope" xml:space="preserve"><value>A JSON Message with topic, payload, timestamp, and optional correlation ID.</value></data>
   <data name="SelectedByInput" xml:space="preserve"><value>The connected input selects the schema</value></data>
   <data name="AcceptedSchemas" xml:space="preserve"><value>Accepted schemas</value></data>
+  <data name="Image2FaceCountDescription" xml:space="preserve"><value>Counts face-like skin-color regions in an image; this is not a validated face detector.</value></data>
+  <data name="Image2FaceCountInput" xml:space="preserve"><value>RGB24 or RGBA32 image to analyze. Gray8 images produce zero.</value></data>
+  <data name="Image2FaceCountOutput" xml:space="preserve"><value>One-sample time-series frame containing the number of face-like regions; its channel is named humans-count.</value></data>
+  <data name="Image2FaceCountHelp" xml:space="preserve"><value>Image2FaceCount counts connected skin-color regions that meet size, shape and fill thresholds in RGB24 or RGBA32 images. It is not a validated face detector and may miscount; Gray8 images yield zero. Each image produces one count using its timestamp, or its sequence number as nanoseconds when no timestamp is supplied. Existing HumansImage Flows retain their settings and connections.</value></data>
   <data name="WaveFilterInput" xml:space="preserve"><value>One timed or fixed-rate waveform; fixed-rate frames must include a positive sample rate.</value></data>
   <data name="WaveFilterOutput" xml:space="preserve"><value>Processed waveform, preserving the input schema, channels and timing.</value></data>
   <data name="CameraDescription" xml:space="preserve"><value>Captures RGB24 frames from a local camera or movie, accepts JSON controls, and emits source status.</value></data>

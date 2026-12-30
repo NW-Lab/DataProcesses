@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
 
 /// <summary>
-/// Immutable configuration for the HumansImage Block.
+/// Immutable configuration for the Image2FaceCount Block.
 /// </summary>
 public sealed record HumansImageSettings(
     int MinimumFacePixelCount = 16,
@@ -23,7 +23,7 @@ public sealed record HumansImageSettings(
         using var document = JsonDocument.Parse(settingsJson);
         if (document.RootElement.ValueKind != JsonValueKind.Object)
         {
-            throw new ArgumentException("HumansImage settings must be a JSON object.", nameof(settingsJson));
+            throw new ArgumentException("Image2FaceCount settings must be a JSON object.", nameof(settingsJson));
         }
 
         return Default.ApplyPayload(document.RootElement);
@@ -33,7 +33,7 @@ public sealed record HumansImageSettings(
     {
         if (payload.ValueKind != JsonValueKind.Object)
         {
-            throw new ArgumentException("HumansImage payload must be a JSON object.", nameof(payload));
+            throw new ArgumentException("Image2FaceCount payload must be a JSON object.", nameof(payload));
         }
 
         var settings = this;
@@ -97,7 +97,7 @@ public sealed record HumansImageSettings(
     {
         if (element.ValueKind != JsonValueKind.Number || !element.TryGetInt32(out var value))
         {
-            throw new ArgumentException($"HumansImage setting '{propertyName}' must be an integer.", propertyName);
+            throw new ArgumentException($"Image2FaceCount setting '{propertyName}' must be an integer.", propertyName);
         }
 
         return value;
@@ -107,7 +107,7 @@ public sealed record HumansImageSettings(
     {
         if (element.ValueKind != JsonValueKind.Number || !element.TryGetDouble(out var value))
         {
-            throw new ArgumentException($"HumansImage setting '{propertyName}' must be a number.", propertyName);
+            throw new ArgumentException($"Image2FaceCount setting '{propertyName}' must be a number.", propertyName);
         }
 
         return value;

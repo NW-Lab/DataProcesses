@@ -44,7 +44,7 @@ public sealed class HumansImageNode : INode
 
         if (packet is not ImageFrame image)
         {
-            throw new ArgumentException("HumansImage accepts Image input only.", nameof(packet));
+            throw new ArgumentException("Image2FaceCount accepts Image input only.", nameof(packet));
         }
 
         var context = _context

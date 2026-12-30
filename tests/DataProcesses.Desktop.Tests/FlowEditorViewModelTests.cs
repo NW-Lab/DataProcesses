@@ -14,6 +14,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleInputVector;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.CsvInput;
@@ -55,6 +56,31 @@ namespace DataProcesses.Desktop.Tests;
 
 public sealed class FlowEditorViewModelTests
 {
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
+    public void Image2FaceCount_HelpMatchesPaletteAndPlacedNode(string culture)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var editor = new MainViewModel().FlowEditor;
+            var palette = editor.Palette.FilteredNodes.Single(item => item.TypeId == HumansImageBlock.TypeId);
+            var node = editor.PlacePaletteNode(palette, 0, 0);
+            Assert.Equal("Image2FaceCount", palette.Title);
+            Assert.Equal(palette.InfoText, palette.ToolTipText);
+            Assert.Equal(palette.InfoText, node.InfoText);
+            Assert.Contains(Image2FaceCountStrings.Description, node.InfoText, StringComparison.Ordinal);
+            Assert.Contains(Image2FaceCountStrings.Input, node.InfoText, StringComparison.Ordinal);
+            Assert.Contains(Image2FaceCountStrings.Output, node.InfoText, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     [Theory]
     [InlineData(PortDataSchema.TimeSeries1D)]
     [InlineData(PortDataSchema.FixedRateTimeSeries1D)]

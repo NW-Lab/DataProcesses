@@ -3,6 +3,7 @@ using DataProcesses.Desktop.Services;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftFS;
@@ -23,6 +24,30 @@ namespace DataProcesses.Desktop.Tests;
 public sealed class ProjectFileServiceTests : IDisposable
 {
     private readonly string projectDirectory = Path.Combine(Path.GetTempPath(), "DataProcesses.Tests", Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public async Task LoadAsync_RenamesDefaultHumansImageAndPreservesCustomNameAndConnections()
+    {
+        var service = new ProjectFileService();
+        var flow = new FlowDocument(Guid.NewGuid(), "Faces",
+            [new NodeInstance("default", HumansImageBlock.TypeId, 0, 0, "{\"minimumSkinRatio\":0.75}", Name: "HumansImage"),
+             new NodeInstance("custom", HumansImageBlock.TypeId, 0, 0, "{}", Name: "My camera")],
+            [new Connection("source", "out", "default", HumansImageBlock.InputPortId, PortDataKind.FastStream,
+                DataSchema: PortDataSchema.Image2D),
+             new Connection("default", HumansImageBlock.OutputPortId, "sink", "in", PortDataKind.FastStream,
+                DataSchema: PortDataSchema.TimeSeries1D)]);
+        await service.SaveAsync(projectDirectory, "Faces", [flow], [], CancellationToken.None);
+        var migrated = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+        Assert.Equal("Image2FaceCount", migrated.Nodes[0].Name);
+        Assert.Equal("My camera", migrated.Nodes[1].Name);
+        Assert.Equal(flow.Nodes[0].TypeId, migrated.Nodes[0].TypeId);
+        Assert.Equal(flow.Nodes[0].SettingsJson, migrated.Nodes[0].SettingsJson);
+        Assert.Equal(flow.Connections, migrated.Connections);
+        await service.SaveAsync(projectDirectory, "Faces", [migrated], [], CancellationToken.None);
+        var reloaded = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+        Assert.Equal(migrated.Nodes, reloaded.Nodes);
+        Assert.Equal(migrated.Connections, reloaded.Connections);
+    }
 
     [Fact]
     public async Task LoadAsync_MigratesWaveFiltersAndPreservesSchemasAfterResave()
