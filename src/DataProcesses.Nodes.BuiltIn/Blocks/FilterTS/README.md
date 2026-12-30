@@ -1,5 +1,9 @@
 # FilterTS Block
 
+This is the retained legacy implementation used by WaveFrequencyFilter. FilterTS
+is no longer a separate Node Library entry; see
+[WaveFrequencyFilter](../WaveFrequencyFilter/README.md).
+
 Applies a configurable cascaded one-pole filter to Fast Stream time-series input.
 
 ## Presentation

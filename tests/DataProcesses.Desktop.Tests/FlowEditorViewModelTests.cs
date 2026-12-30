@@ -26,6 +26,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovingAverage;
+using DataProcesses.Nodes.BuiltIn.Blocks.WaveFrequencyFilter;
+using DataProcesses.Nodes.BuiltIn.Blocks.WaveMovingAverage;
 using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
@@ -53,6 +55,66 @@ namespace DataProcesses.Desktop.Tests;
 
 public sealed class FlowEditorViewModelTests
 {
+    [Theory]
+    [InlineData(PortDataSchema.TimeSeries1D)]
+    [InlineData(PortDataSchema.FixedRateTimeSeries1D)]
+    public async Task WaveFilters_RunConnectedFlowAndPreserveSchemaTiming(PortDataSchema schema)
+    {
+        var fs = schema == PortDataSchema.FixedRateTimeSeries1D;
+        var source = new TestNodeFactory("synthetic.filter", "Synthetic", NodeType.Input,
+            packetFactory: () => new FastStreamFrame(123, 1_000_000, ["signal"],
+                [new double[] { 0, 1, 1 }.AsMemory()], 3, fs ? 1000 : null),
+            ports: [new PortDefinition("out", "Out", PortDirection.Output, PortDataKind.FastStream, DataSchema: schema)]);
+        INodeFactory[] factories = [source, new WaveFrequencyFilterNodeFactory(), new WaveMovingAverageNodeFactory()];
+        var flow = new FlowDocument(Guid.NewGuid(), "Filters",
+            [new NodeInstance("source", source.Definition.TypeId, 0, 0, "{}"),
+             new NodeInstance("filter", WaveFrequencyFilterBlock.TypeId, 0, 0, "{}"),
+             new NodeInstance("average", WaveMovingAverageBlock.TypeId, 0, 0, """{"windowSize":2}""")],
+            [new Connection("source", "out", "filter", "input", PortDataKind.FastStream, DataSchema: schema),
+             new Connection("filter", "output", "average", "input", PortDataKind.FastStream, DataSchema: schema)]);
+        var result = await new FlowRunner(factories).RunAsync(flow, CancellationToken.None);
+        Assert.Equal(FlowExecutionState.Stopped, result.State);
+        var output = Assert.IsType<FastStreamFrame>(Assert.Single(result.OutputPackets, item => item.NodeId == "average").Packet);
+        Assert.Equal(fs ? 1000 : null, output.SampleRateHertz);
+        Assert.Equal(123, output.StartTimeUnixNanoseconds);
+        Assert.Equal(3, output.SampleCount);
+    }
+
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
+    public void WaveFilters_ShowMatchingLocalizedHelpAndPropagateSourceSchema(string culture)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var editor = new MainViewModel().FlowEditor;
+            var source = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == TestSignalOutputBlock.TypeId), 0, 0);
+            var filterPalette = editor.Palette.FilteredNodes.Single(item => item.TypeId == WaveFrequencyFilterBlock.TypeId);
+            var filter = editor.PlacePaletteNode(filterPalette, 100, 0);
+            var averagePalette = editor.Palette.FilteredNodes.Single(item => item.TypeId == WaveMovingAverageBlock.TypeId);
+            var average = editor.PlacePaletteNode(averagePalette, 200, 0);
+            var sink = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(item => item.TypeId == TextOutputBlock.TypeId), 300, 0);
+            Assert.Equal(filterPalette.InfoText, filter.InfoText);
+            Assert.Equal(averagePalette.InfoText, average.InfoText);
+            Assert.Contains("WaveFrequencyFilter", filter.InfoText, StringComparison.Ordinal);
+            Assert.Contains("WaveMovingAverage", average.InfoText, StringComparison.Ordinal);
+            filter.FilterFSFilterType = "notch";
+            Assert.True(filter.FilterFSIsNotchVisible);
+            editor.HandlePortConnection(source.Outputs.Single(port => port.Id == TestSignalOutputBlock.StreamPortId), filter.Inputs.Single());
+            editor.HandlePortConnection(filter.Outputs.Single(), average.Inputs.Single());
+            editor.HandlePortConnection(average.Outputs.Single(), sink.Inputs.Single(port => port.Id == TextOutputBlock.InputPortId));
+            Assert.All(editor.Connections, connection => Assert.Equal(PortDataSchema.TimeSeries1D, connection.Connection.DataSchema));
+            source.TestSignalOutputFormat = "FS";
+            Assert.All(editor.Connections, connection => Assert.Equal(PortDataSchema.FixedRateTimeSeries1D, connection.Connection.DataSchema));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     [Theory]
     [InlineData(true, "ja")]
     [InlineData(true, "en")]
@@ -3201,7 +3263,9 @@ public sealed class FlowEditorViewModelTests
                 var definition = factory.Definition;
                 var paletteNode = new PaletteNodeViewModel(factory);
                 var helpText = paletteNode.InfoText;
-                var description = definition.TypeId == ImageFileOutputBlock.TypeId
+                var description = definition.TypeId == WaveFrequencyFilterBlock.TypeId ? WaveFilterStrings.FrequencyHelp
+                    : definition.TypeId == WaveMovingAverageBlock.TypeId ? WaveFilterStrings.AverageHelp
+                    : definition.TypeId == ImageFileOutputBlock.TypeId
                     ? "Writes each incoming image frame to disk with OpenCV imwrite, either as a numbered sequence or to one repeatedly overwritten file."
                     : definition.TypeId == MovieFileOutputBlock.TypeId
                         ? "Records incoming image frames to one video file with OpenCV VideoWriter and closes the file when recording stops or the Flow stops."

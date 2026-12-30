@@ -21,6 +21,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.WaveFrequencyFilter;
+using DataProcesses.Nodes.BuiltIn.Blocks.WaveMovingAverage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
@@ -74,9 +76,8 @@ public sealed class BuiltInNodePluginTests
                 MqttOutBlock.TypeId,
                 TestSignalOutputBlock.TypeId,
                 TriggerBlock.TypeId,
-                FilterTSBlock.TypeId,
-                FilterFSBlock.TypeId,
-                MovingAverageBlock.TypeId,
+                WaveFrequencyFilterBlock.TypeId,
+                WaveMovingAverageBlock.TypeId,
                 FftTSBlock.TypeId,
                 WaveletBlock.TypeId,
                 CdTimeResolvedMethodTSBlock.TypeId,
@@ -134,9 +135,9 @@ public sealed class BuiltInNodePluginTests
             Assert.Equal(NodeType.Output, nodeTypesByTypeId[AudioOutFSBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[MqttOutBlock.TypeId]);
         Assert.Equal(NodeType.Input, nodeTypesByTypeId[TriggerBlock.TypeId]);
-        Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FilterTSBlock.TypeId]);
-            Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FilterFSBlock.TypeId]);
-        Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[MovingAverageBlock.TypeId]);
+        Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[WaveFrequencyFilterBlock.TypeId]);
+        Assert.DoesNotContain(FilterFSBlock.TypeId, nodeTypesByTypeId.Keys);
+        Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[WaveMovingAverageBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FftTSBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[WaveletBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[CdTimeResolvedMethodTSBlock.TypeId]);

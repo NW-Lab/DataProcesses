@@ -1,5 +1,9 @@
 # FilterFS Block
 
+This is the retained legacy implementation used by WaveFrequencyFilter. FilterFS
+is no longer a separate Node Library entry; saved FilterFS nodes migrate to
+[WaveFrequencyFilter](../WaveFrequencyFilter/README.md).
+
 Applies a configurable stateful low-pass, high-pass, band-pass, band-stop, or notch filter to Fast Stream time-series input.
 
 ## Presentation

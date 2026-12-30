@@ -67,6 +67,10 @@
                 <TextBlock Text="{x:Static resources:FftStrings.HelpText}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:WaveletStrings.Settings}" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:WaveletStrings.HelpText}" TextWrapping="Wrap" />
+                <TextBlock Text="WaveFrequencyFilter" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:WaveFilterStrings.FrequencyHelp}" TextWrapping="Wrap" />
+                <TextBlock Text="WaveMovingAverage" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:WaveFilterStrings.AverageHelp}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:TextOutputStrings.HelpHeading}"
                            FontWeight="SemiBold"
                            FontSize="16" />

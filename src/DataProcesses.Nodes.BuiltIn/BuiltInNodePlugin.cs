@@ -9,6 +9,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.WaveFrequencyFilter;
+using DataProcesses.Nodes.BuiltIn.Blocks.WaveMovingAverage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
@@ -68,9 +70,8 @@ public sealed class BuiltInNodePlugin : INodePlugin
             new MqttOutNodeFactory(),
         new TestSignalOutputNodeFactory(),
         new TriggerNodeFactory(),
-        new FilterTSNodeFactory(),
-        new FilterFSNodeFactory(),
-        new MovingAverageNodeFactory(),
+        new WaveFrequencyFilterNodeFactory(),
+        new WaveMovingAverageNodeFactory(),
         new FftTSNodeFactory(),
         new WaveletNodeFactory(),
         new CdTimeResolvedMethodTSNodeFactory(),
@@ -111,6 +112,7 @@ public sealed class BuiltInNodePlugin : INodePlugin
             [TestSignalOutputBlock.LegacyImageTypeId] = TestSignalOutputBlock.TypeId,
             [FftTSBlock.LegacySpectrumTypeId] = FftTSBlock.TypeId,
             [FftFSBlock.TypeId] = FftTSBlock.TypeId,
+            [WaveFrequencyFilterBlock.LegacyFixedRateTypeId] = WaveFrequencyFilterBlock.TypeId,
         };
 
     public string Id => "dataprocesses.built-in";

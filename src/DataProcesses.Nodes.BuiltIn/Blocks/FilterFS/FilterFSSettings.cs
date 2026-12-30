@@ -43,22 +43,30 @@ public sealed record FilterFSSettings(
 
         var settings = Default;
         var root = document.RootElement;
-        if (root.TryGetProperty("filterType", out var filterTypeElement))
+        if (root.TryGetProperty("filterType", out var filterTypeElement)
+            || root.TryGetProperty("type", out filterTypeElement)
+            || root.TryGetProperty("kind", out filterTypeElement))
         {
             settings = settings with { FilterType = ParseFilterType(filterTypeElement) };
         }
 
-        if (root.TryGetProperty("cutoffFrequencyHertz", out var cutoffElement))
+        if (root.TryGetProperty("cutoffFrequencyHertz", out var cutoffElement)
+            || root.TryGetProperty("cutoffFrequency", out cutoffElement)
+            || root.TryGetProperty("cutoff", out cutoffElement))
         {
             settings = settings with { CutoffFrequencyHertz = ReadDouble(cutoffElement, "cutoffFrequencyHertz") };
         }
 
-        if (root.TryGetProperty("lowerCutoffFrequencyHertz", out var lowerElement))
+        if (root.TryGetProperty("lowerCutoffFrequencyHertz", out var lowerElement)
+            || root.TryGetProperty("lowerCutoffFrequency", out lowerElement)
+            || root.TryGetProperty("lowerCutoff", out lowerElement))
         {
             settings = settings with { LowerCutoffFrequencyHertz = ReadDouble(lowerElement, "lowerCutoffFrequencyHertz") };
         }
 
-        if (root.TryGetProperty("upperCutoffFrequencyHertz", out var upperElement))
+        if (root.TryGetProperty("upperCutoffFrequencyHertz", out var upperElement)
+            || root.TryGetProperty("upperCutoffFrequency", out upperElement)
+            || root.TryGetProperty("upperCutoff", out upperElement))
         {
             settings = settings with { UpperCutoffFrequencyHertz = ReadDouble(upperElement, "upperCutoffFrequencyHertz") };
         }

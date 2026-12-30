@@ -23,6 +23,8 @@
   <data name="SchemaJsonEnvelope" xml:space="preserve"><value>topic、payload、timestamp、任意のcorrelationIdを持つJSON Messageです。</value></data>
   <data name="SelectedByInput" xml:space="preserve"><value>接続先の入力ポートがスキーマを選択します</value></data>
   <data name="AcceptedSchemas" xml:space="preserve"><value>受け付けるスキーマ</value></data>
+  <data name="WaveFilterInput" xml:space="preserve"><value>時刻付きまたは固定レートの波形を1つ入力します。固定レートには正のサンプルレートが必要です。</value></data>
+  <data name="WaveFilterOutput" xml:space="preserve"><value>処理後の波形です。入力の形式、チャンネル、時刻を保持します。</value></data>
   <data name="CameraDescription" xml:space="preserve"><value>ローカルカメラまたは動画からRGB24フレームを取得し、JSON制御を受けて状態をJSONで出力します。</value></data>
   <data name="CameraControlPort" xml:space="preserve"><value>payload.Trigger=trueで現在のモードから1フレーム取得します。payload.modeはCamera|Movie、payload.playはPlay|Stop、payload.commandはgetCameraInfo|setCameraNoを指定します。setCameraNoには整数のpayload.cameraNoが必要です。payload.autoGainとpayload.WBはOn|Off、payload.whiteBalanceTemperatureは2000-10000 Kです。未認識フィールドは無視し、認識する制御の不正値はエラーになります。</value></data>
   <data name="CameraStatusPort" xml:space="preserve"><value>現在のpayload.isMode（Camera|Movie）、payload.isPlay（boolean）、payload.cameraNo、設定されたpayload.width/heightとpayload.fps、要求中のpayload.autoGain、payload.WB、payload.whiteBalanceTemperatureを出力します。制御状態の変更時とgetCameraInfoで出力します。</value></data>

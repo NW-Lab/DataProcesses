@@ -106,6 +106,7 @@ public static class FlowValidator
         var resolvedOutputSchemas = new Dictionary<(string NodeId, string PortId), PortDataSchema>();
         var resolvedInputGroups = new Dictionary<(string NodeId, string Group), PortDataSchema>();
         var inputConnectionCounts = new Dictionary<(string NodeId, string PortId), int>();
+        var resolvedInputSchemas = new Dictionary<(string NodeId, string PortId), HashSet<PortDataSchema>>();
 
         foreach (var connection in document.Connections)
         {
@@ -219,6 +220,10 @@ public static class FlowValidator
 
                 resolvedOutputSchemas[outputKey] = connection.DataSchema;
             }
+            else if (sourcePort.DataSchema != PortDataSchema.Unspecified)
+            {
+                resolvedOutputSchemas[(connection.SourceNodeId, connection.SourcePortId)] = sourcePort.DataSchema;
+            }
 
             if (!string.IsNullOrWhiteSpace(targetPort.InputSchemaGroup))
             {
@@ -227,7 +232,35 @@ public static class FlowValidator
             }
 
             inputConnectionCounts[inputKey] = inputCount;
+            if (!resolvedInputSchemas.TryGetValue(inputKey, out var inputSchemas))
+            {
+                inputSchemas = [];
+                resolvedInputSchemas[inputKey] = inputSchemas;
+            }
+            inputSchemas.Add(sourcePort.SupportedDataSchemas is { Count: > 0 }
+                ? connection.DataSchema : sourcePort.DataSchema);
             validConnectionEdges.Add((connection.SourceNodeId, connection.TargetNodeId));
+        }
+
+        foreach (var node in document.Nodes)
+        {
+            if (!definitionsByTypeId.TryGetValue(node.TypeId, out var definition))
+            {
+                continue;
+            }
+
+            foreach (var port in definition.Ports)
+            {
+                if (port.Direction == PortDirection.Output && port.MatchingInputPortId is { Length: > 0 } inputId
+                    && resolvedInputSchemas.TryGetValue((node.Id, inputId), out var inputSchemas)
+                    && resolvedOutputSchemas.TryGetValue((node.Id, port.Id), out var outputSchema)
+                    && inputSchemas.Any(schema => schema != outputSchema))
+                {
+                    issues.Add(new FlowValidationIssue(
+                        FlowValidationSeverity.Error, FlowValidationIssueCode.IncompatiblePorts,
+                        $"Output '{node.Id}.{port.Id}' must use the same schema as input '{inputId}'.", node.Id));
+                }
+            }
         }
 
         AddMissingRequiredInputIssues(document, definitionsByTypeId, issues);

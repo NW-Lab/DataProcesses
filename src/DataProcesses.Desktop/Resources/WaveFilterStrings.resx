@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="FilterType" xml:space="preserve"><value>Filter type</value></data>
+  <data name="Cutoff" xml:space="preserve"><value>Cutoff frequency (Hz)</value></data>
+  <data name="LowerCutoff" xml:space="preserve"><value>Lower cutoff (Hz)</value></data>
+  <data name="UpperCutoff" xml:space="preserve"><value>Upper cutoff (Hz)</value></data>
+  <data name="Center" xml:space="preserve"><value>Center frequency (Hz)</value></data>
+  <data name="Bandwidth" xml:space="preserve"><value>Notch bandwidth (Hz)</value></data>
+  <data name="Order" xml:space="preserve"><value>Order</value></data>
+  <data name="WindowMode" xml:space="preserve"><value>Window mode</value></data>
+  <data name="SampleCount" xml:space="preserve"><value>Sample count</value></data>
+  <data name="Duration" xml:space="preserve"><value>Window duration (ms)</value></data>
+  <data name="FrequencyHelp" xml:space="preserve"><value>WaveFrequencyFilter applies low-pass, high-pass, band-pass, band-stop or notch filtering independently to each wave channel. Set the frequency, order, and, for notch, bandwidth in the Inspector. The input and output use the same timed or fixed-rate schema; no resampling is performed. Frequency limits must be below Nyquist.</value></data>
+  <data name="AverageHelp" xml:space="preserve"><value>WaveMovingAverage smooths each timed or fixed-rate wave channel with a sample-count or elapsed-time window. State persists across frames and resets on stop, channel-count changes or backward timestamps. Timing and sample-rate metadata are preserved.</value></data>
+</root>

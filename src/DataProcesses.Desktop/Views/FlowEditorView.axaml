@@ -614,7 +614,7 @@
                                  PlaceholderText="1,2,3"
                                  IsVisible="{Binding SelectedNode.IsTriggerNumberArrayEditorVisible}" />
                     </StackPanel>
-                    <TextBlock Grid.Row="10" Text="Moving Average settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMovingAverageNode}" />
+                    <TextBlock Grid.Row="10" Text="WaveMovingAverage" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMovingAverageNode}" />
                     <TextBlock Grid.Row="10" Text="{x:Static resources:FftStrings.Settings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsFftNode}" />
                     <TextBlock Grid.Row="10" Text="{x:Static resources:WaveletStrings.Settings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsWaveletNode}" />
                     <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsFftOrWaveletNode}">
@@ -642,19 +642,21 @@
                         </StackPanel>
                     </StackPanel>
                     <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsMovingAverageNode}">
-                        <TextBlock Text="Window mode" FontWeight="SemiBold" />
+                        <TextBlock Text="{x:Static resources:WaveFilterStrings.WindowMode}" FontWeight="SemiBold" />
                         <ComboBox ItemsSource="{Binding SelectedNode.MovingAverageWindowModes}"
-                                  SelectedItem="{Binding SelectedNode.MovingAverageWindowMode}" />
-                        <TextBlock Text="Sample count" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMovingAverageSampleWindowVisible}" />
+                                  SelectedItem="{Binding SelectedNode.MovingAverageWindowMode}"
+                                  AutomationProperties.Name="{x:Static resources:WaveFilterStrings.WindowMode}" />
+                        <TextBlock Text="{x:Static resources:WaveFilterStrings.SampleCount}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMovingAverageSampleWindowVisible}" />
                         <NumericUpDown Minimum="1"
                                        Increment="1"
                                        Value="{Binding SelectedNode.MovingAverageWindowSize}"
+                                       AutomationProperties.Name="{x:Static resources:WaveFilterStrings.SampleCount}"
                                        IsVisible="{Binding SelectedNode.IsMovingAverageSampleWindowVisible}" />
-                        <TextBlock Text="Window duration (ms)" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMovingAverageDurationWindowVisible}" />
+                        <TextBlock Text="{x:Static resources:WaveFilterStrings.Duration}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsMovingAverageDurationWindowVisible}" />
                         <NumericUpDown Minimum="0.001"
                                        Increment="10"
-                                       Maximum="{Binding SelectedNode.TestSignalFSNyquistFrequencyHertz}"
                                        Value="{Binding SelectedNode.MovingAverageWindowDurationMilliseconds}"
+                                       AutomationProperties.Name="{x:Static resources:WaveFilterStrings.Duration}"
                                        IsVisible="{Binding SelectedNode.IsMovingAverageDurationWindowVisible}" />
                     </StackPanel>
                     <TextBlock Grid.Row="10" Text="TestSignal image settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsTestSignalImg}" />
@@ -1113,31 +1115,45 @@
                         <CheckBox Content="{x:Static resources:Wave2BreathStrings.EmitEvents}"
                                   IsChecked="{Binding SelectedNode.Wave2BreathEmitAnomalyEvents}" />
                     </StackPanel>
-                    <TextBlock Grid.Row="12" Text="FilterTS settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsFilterTSNode}" />
+                    <TextBlock Grid.Row="12" Text="WaveFrequencyFilter" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsFilterTSNode}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsFilterTSNode}">
-                        <TextBlock Text="Filter type" FontWeight="SemiBold" />
-                        <ComboBox ItemsSource="{Binding SelectedNode.FilterTSTypes}"
-                                  SelectedItem="{Binding SelectedNode.FilterTSType}" />
-                        <StackPanel Spacing="4" IsVisible="{Binding SelectedNode.FilterTSIsSingleCutoffVisible}">
-                            <TextBlock Text="Cutoff frequency (Hz)" FontWeight="SemiBold" />
+                        <TextBlock Text="{x:Static resources:WaveFilterStrings.FilterType}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.FilterFSTypes}"
+                                  SelectedItem="{Binding SelectedNode.FilterFSFilterType}"
+                                  AutomationProperties.Name="{x:Static resources:WaveFilterStrings.FilterType}" />
+                        <StackPanel Spacing="4" IsVisible="{Binding SelectedNode.FilterFSIsSingleCutoffVisible}">
+                            <TextBlock Text="{x:Static resources:WaveFilterStrings.Cutoff}" FontWeight="SemiBold" />
                             <NumericUpDown Minimum="0.001"
                                            Increment="0.5"
-                                           Value="{Binding SelectedNode.FilterTSCutoffFrequencyHertz}" />
+                                           Value="{Binding SelectedNode.FilterFSCutoffFrequencyHertz}"
+                                           AutomationProperties.Name="{x:Static resources:WaveFilterStrings.Cutoff}" />
                         </StackPanel>
-                        <StackPanel Spacing="4" IsVisible="{Binding SelectedNode.FilterTSIsBandCutoffVisible}">
-                            <TextBlock Text="Lower cutoff (Hz)" FontWeight="SemiBold" />
+                        <StackPanel Spacing="4" IsVisible="{Binding SelectedNode.FilterFSIsBandCutoffVisible}">
+                            <TextBlock Text="{x:Static resources:WaveFilterStrings.LowerCutoff}" FontWeight="SemiBold" />
                             <NumericUpDown Minimum="0.001"
                                            Increment="0.5"
-                                           Value="{Binding SelectedNode.FilterTSLowerCutoffFrequencyHertz}" />
-                            <TextBlock Text="Upper cutoff (Hz)" FontWeight="SemiBold" />
+                                           Value="{Binding SelectedNode.FilterFSLowerCutoffFrequencyHertz}"
+                                           AutomationProperties.Name="{x:Static resources:WaveFilterStrings.LowerCutoff}" />
+                            <TextBlock Text="{x:Static resources:WaveFilterStrings.UpperCutoff}" FontWeight="SemiBold" />
                             <NumericUpDown Minimum="0.001"
                                            Increment="0.5"
-                                           Value="{Binding SelectedNode.FilterTSUpperCutoffFrequencyHertz}" />
+                                           Value="{Binding SelectedNode.FilterFSUpperCutoffFrequencyHertz}"
+                                           AutomationProperties.Name="{x:Static resources:WaveFilterStrings.UpperCutoff}" />
                         </StackPanel>
-                        <TextBlock Text="Order" FontWeight="SemiBold" />
-                        <ComboBox ItemsSource="{Binding SelectedNode.FilterTSOrders}"
-                                  SelectedItem="{Binding SelectedNode.FilterTSOrder}" />
+                        <StackPanel Spacing="4" IsVisible="{Binding SelectedNode.FilterFSIsNotchVisible}">
+                            <TextBlock Text="{x:Static resources:WaveFilterStrings.Center}" FontWeight="SemiBold" />
+                            <NumericUpDown Minimum="0.001" Increment="0.5" Value="{Binding SelectedNode.FilterFSCutoffFrequencyHertz}"
+                                           AutomationProperties.Name="{x:Static resources:WaveFilterStrings.Center}" />
+                            <TextBlock Text="{x:Static resources:WaveFilterStrings.Bandwidth}" FontWeight="SemiBold" />
+                            <NumericUpDown Minimum="0.001" Increment="0.5" Value="{Binding SelectedNode.FilterFSNotchBandwidthHertz}"
+                                           AutomationProperties.Name="{x:Static resources:WaveFilterStrings.Bandwidth}" />
+                        </StackPanel>
+                        <TextBlock Text="{x:Static resources:WaveFilterStrings.Order}" FontWeight="SemiBold" />
+                        <ComboBox ItemsSource="{Binding SelectedNode.FilterFSOrders}"
+                                  SelectedItem="{Binding SelectedNode.FilterFSOrder}"
+                                  AutomationProperties.Name="{x:Static resources:WaveFilterStrings.Order}" />
                         <Border Height="92"
+                                IsVisible="{Binding !SelectedNode.FilterFSIsNotchVisible}"
                                 Padding="8"
                                 Background="#F8FAFC"
                                 BorderBrush="#CBD5E1"

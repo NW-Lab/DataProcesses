@@ -5,6 +5,32 @@ namespace DataProcesses.Core.Tests;
 
 public sealed class FlowModelTests
 {
+    [Theory]
+    [InlineData(PortDataSchema.TimeSeries1D, PortDataSchema.TimeSeries1D, true)]
+    [InlineData(PortDataSchema.FixedRateTimeSeries1D, PortDataSchema.FixedRateTimeSeries1D, true)]
+    [InlineData(PortDataSchema.FixedRateTimeSeries1D, PortDataSchema.TimeSeries1D, false)]
+    public void Validate_MatchedInputOutputMustUseSameSchema(PortDataSchema inputSchema, PortDataSchema outputSchema, bool expected)
+    {
+        var schemas = new[] { PortDataSchema.TimeSeries1D, PortDataSchema.FixedRateTimeSeries1D };
+        var source = new NodeDefinition("source", "Source", "Test", "1",
+            [new PortDefinition("out", "Out", PortDirection.Output, PortDataKind.FastStream, DataSchema: inputSchema)]);
+        var processor = new NodeDefinition("processor", "Processor", "Test", "1",
+            [new PortDefinition("in", "In", PortDirection.Input, PortDataKind.FastStream,
+                SupportedDataSchemas: schemas) { MaximumConnections = 1 },
+             new PortDefinition("out", "Out", PortDirection.Output, PortDataKind.FastStream,
+                SupportedDataSchemas: schemas) { MatchingInputPortId = "in" }]);
+        var sink = new NodeDefinition("sink", "Sink", "Test", "1",
+            [new PortDefinition("in", "In", PortDirection.Input, PortDataKind.FastStream, DataSchema: outputSchema)]);
+        var incoming = new Connection("source", "out", "processor", "in", PortDataKind.FastStream, DataSchema: inputSchema);
+        var outgoing = new Connection("processor", "out", "sink", "in", PortDataKind.FastStream, DataSchema: outputSchema);
+        var flow = new FlowDocument(Guid.NewGuid(), "Test",
+            [new NodeInstance("source", "source", 0, 0, "{}"), new NodeInstance("processor", "processor", 0, 0, "{}"),
+             new NodeInstance("sink", "sink", 0, 0, "{}")], [outgoing, incoming]);
+
+        Assert.Equal(expected, FlowValidator.Validate(flow, [source, processor, sink]).IsValid);
+        Assert.Equal(expected, FlowValidator.Validate(flow with { Connections = [incoming, outgoing] }, [source, processor, sink]).IsValid);
+    }
+
     [Fact]
     public void Validate_InputSchemaGroupRejectsMixedFormatsAndDuplicateConnections()
     {

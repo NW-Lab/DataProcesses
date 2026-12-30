@@ -3,6 +3,10 @@
 **Status:** Accepted  
 **Date:** 2026-10-25
 
+> ADR 0012 supplements the TS-only MovingAverage decision below with a
+> schema-preserving TS/FS processor. TS and FS remain distinct and are not
+> implicitly converted.
+
 ## Context
 
 The first time-series Blocks targeted Arduino-style input: CSV rows such as `millis,data` over serial or BLE, timed by source timestamps or a nominal `SamplePeriodNanoseconds`. ADR 0004 added `SampleRateHertz` to support exact fixed rates such as 44.1 kHz audio, and FS Blocks (TestSignalFS, MicInputFS, AudioOutFS, FilterFS, FftFS, StreamChartFS, StreamOutputFS, BleInputFS) were added on top of it.

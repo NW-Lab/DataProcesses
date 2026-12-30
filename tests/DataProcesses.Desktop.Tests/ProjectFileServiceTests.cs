@@ -10,6 +10,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.WaveFrequencyFilter;
+using DataProcesses.Nodes.BuiltIn.Blocks.WaveMovingAverage;
 using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamOutputVector;
@@ -21,6 +23,35 @@ namespace DataProcesses.Desktop.Tests;
 public sealed class ProjectFileServiceTests : IDisposable
 {
     private readonly string projectDirectory = Path.Combine(Path.GetTempPath(), "DataProcesses.Tests", Guid.NewGuid().ToString("N"));
+
+    [Fact]
+    public async Task LoadAsync_MigratesWaveFiltersAndPreservesSchemasAfterResave()
+    {
+        var service = new ProjectFileService();
+        var flow = new FlowDocument(Guid.NewGuid(), "Filters",
+            [new NodeInstance("fs", WaveFrequencyFilterBlock.LegacyFixedRateTypeId, 0, 0,
+                 """{"filterType":"notch","cutoffFrequencyHertz":50,"notchBandwidthHertz":4}""", Name: "FilterFS"),
+             new NodeInstance("ts", WaveFrequencyFilterBlock.TypeId, 0, 0,
+                 """{"filterType":"notch","lowerCutoff":2,"upperCutoff":8}""", Name: "FilterTS"),
+             new NodeInstance("average", WaveMovingAverageBlock.TypeId, 0, 0, "{}", Name: "Moving Average")],
+            [new Connection("source", "out", "fs", "input", PortDataKind.FastStream, DataSchema: PortDataSchema.TimeSeries1D),
+             new Connection("fs", "output", "sink", "in", PortDataKind.FastStream, DataSchema: PortDataSchema.TimeSeries1D),
+             new Connection("source2", "out", "ts", "input", PortDataKind.FastStream),
+             new Connection("ts", "output", "average", "input", PortDataKind.FastStream)]);
+        await service.SaveAsync(projectDirectory, "Filters", [flow], [], CancellationToken.None);
+        var migrated = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+        Assert.Equal("WaveFrequencyFilter", migrated.Nodes[0].Name);
+        Assert.Equal(WaveFrequencyFilterBlock.TypeId, migrated.Nodes[0].TypeId);
+        Assert.Equal("WaveMovingAverage", migrated.Nodes[2].Name);
+        Assert.Equal(PortDataSchema.FixedRateTimeSeries1D, migrated.Connections[0].DataSchema);
+        Assert.Equal(PortDataSchema.FixedRateTimeSeries1D, migrated.Connections[1].DataSchema);
+        using var settings = JsonDocument.Parse(migrated.Nodes[1].SettingsJson);
+        Assert.Equal("bandStop", settings.RootElement.GetProperty("filterType").GetString());
+        await service.SaveAsync(projectDirectory, "Filters", [migrated], [], CancellationToken.None);
+        var reloaded = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
+        Assert.Equal(migrated.Connections, reloaded.Connections);
+        Assert.Equal(migrated.Nodes[0].SettingsJson, reloaded.Nodes[0].SettingsJson);
+    }
 
     [Fact]
     public async Task LoadAsync_MigratesHeartRateNamesAndPreservesLegacyOutputAcrossResave()

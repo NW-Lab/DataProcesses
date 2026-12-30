@@ -1,5 +1,8 @@
 # Moving Average Block
 
+This is the retained processing implementation used by
+[WaveMovingAverage](../WaveMovingAverage/README.md), which also accepts FS.
+
 Smooths each Fast Stream channel using a moving window specified by sample count or elapsed time.
 
 ## Ports

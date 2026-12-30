@@ -773,6 +773,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
             return JsonSerializer.Serialize(new
             {
                 filterType = "lowPass",
+                waveFrequencyFilterVersion = 1,
                 cutoffFrequencyHertz = FilterTSSettings.Default.CutoffFrequencyHertz,
                 lowerCutoffFrequencyHertz = FilterTSSettings.Default.LowerCutoffFrequencyHertz,
                 upperCutoffFrequencyHertz = FilterTSSettings.Default.UpperCutoffFrequencyHertz,
@@ -1033,7 +1034,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
         MarkCurrentFlowDirty();
     }
 
-    private static PortDataSchema ResolveConnectionDataSchema(PortDefinition source, PortDefinition target, CanvasNodeViewModel sourceNode, CanvasNodeViewModel targetNode)
+    private PortDataSchema ResolveConnectionDataSchema(PortDefinition source, PortDefinition target, CanvasNodeViewModel sourceNode, CanvasNodeViewModel targetNode)
     {
         if (sourceNode.IsUnifiedTestSignal && source.Id == TestSignalOutputBlock.StreamPortId)
         {
@@ -1047,6 +1048,28 @@ public sealed class FlowEditorViewModel : ViewModelBase
 
         if (source.SupportedDataSchemas is { Count: > 0 } supportedSchemas)
         {
+            if (source.MatchingInputPortId is { Length: > 0 } inputId)
+            {
+                var incoming = Connections.FirstOrDefault(item =>
+                    item.Connection.TargetNodeId == sourceNode.Id && item.Connection.TargetPortId == inputId);
+                if (incoming is not null && supportedSchemas.Contains(incoming.Connection.DataSchema))
+                {
+                    return incoming.Connection.DataSchema;
+                }
+            }
+
+            var linkedOutput = targetNode.Outputs.FirstOrDefault(port =>
+                port.Definition.MatchingInputPortId == target.Id);
+            if (linkedOutput is not null)
+            {
+                var outgoing = Connections.FirstOrDefault(item =>
+                    item.Connection.SourceNodeId == targetNode.Id && item.Connection.SourcePortId == linkedOutput.Id);
+                if (outgoing is not null && supportedSchemas.Contains(outgoing.Connection.DataSchema))
+                {
+                    return outgoing.Connection.DataSchema;
+                }
+            }
+
             if (target.SupportedDataSchemas is { Count: > 0 } && targetNode.IsChartOutputNode)
             {
                 return targetNode.SelectedChartInputSchema;
@@ -1709,6 +1732,47 @@ public sealed class FlowEditorViewModel : ViewModelBase
 
     private void RebuildConnections(IEnumerable<Connection> connections)
     {
+        var resolvedConnections = connections.ToArray();
+        for (var pass = 0; pass < Nodes.Count; pass++)
+        {
+            var changed = false;
+            foreach (var node in Nodes)
+            {
+                foreach (var output in node.Outputs)
+                {
+                    if (output.Definition.MatchingInputPortId is not { Length: > 0 } inputId)
+                    {
+                        continue;
+                    }
+
+                    var incoming = resolvedConnections.Where(connection =>
+                        connection.TargetNodeId == node.Id && connection.TargetPortId == inputId).Take(2).ToArray();
+                    if (incoming.Length != 1 || incoming[0].DataSchema == PortDataSchema.Unspecified
+                        || output.Definition.SupportedDataSchemas is not { Count: > 0 } supported
+                        || !supported.Contains(incoming[0].DataSchema))
+                    {
+                        continue;
+                    }
+
+                    for (var index = 0; index < resolvedConnections.Length; index++)
+                    {
+                        var connection = resolvedConnections[index];
+                        if (connection.SourceNodeId == node.Id && connection.SourcePortId == output.Id
+                            && connection.DataSchema != incoming[0].DataSchema)
+                        {
+                            resolvedConnections[index] = connection with { DataSchema = incoming[0].DataSchema };
+                            changed = true;
+                        }
+                    }
+                }
+            }
+
+            if (!changed)
+            {
+                break;
+            }
+        }
+
         Connections.Clear();
         foreach (var chart in Nodes.Where(static node => node.IsChartOutputNode))
         {
@@ -1724,7 +1788,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
             node.SetBleInputOutputSchema(PortDataSchema.TimeSeries1D);
         }
 
-        foreach (var connection in connections)
+        foreach (var connection in resolvedConnections)
         {
             var sourceNode = Nodes.FirstOrDefault(node => string.Equals(node.Id, connection.SourceNodeId, StringComparison.Ordinal));
             var targetNode = Nodes.FirstOrDefault(node => string.Equals(node.Id, connection.TargetNodeId, StringComparison.Ordinal));

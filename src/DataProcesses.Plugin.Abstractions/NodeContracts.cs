@@ -68,6 +68,12 @@ public sealed record PortDefinition(
 
     /// <summary>Maximum incoming connections, or null when unrestricted.</summary>
     public int? MaximumConnections { get; init; }
+
+    /// <summary>
+    /// For an output, identifies an input whose connected schema must match this output's schema.
+    /// Null preserves the independent port behavior of existing Add-ins.
+    /// </summary>
+    public string? MatchingInputPortId { get; init; }
 }
 
 /// <summary>

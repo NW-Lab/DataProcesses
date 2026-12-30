@@ -18,7 +18,7 @@ Mirror the same structure under `tests/DataProcesses.Nodes.BuiltIn.Tests/Blocks/
 
 When adding or changing a Block, write a user-facing Block description and a specific description for every port. Verify these descriptions appear in the Node Library tooltip and information button and on the placed node's information button. Add localized, detailed instructions to the application's Help view and a matching page under `docs/`; keep the Block-local README synchronized and cover the contract/help content in tests.
 
-For time-series Blocks, use the `TS` suffix for `TimeSeries1D` (timestamp or nominal-period timing, such as Arduino `millis,data` input) and the `FS` suffix for `FixedRateTimeSeries1D` (exact `SampleRateHertz`, such as 44.1 kHz audio). TS and FS ports do not connect to each other; see ADR 0005. Keep existing type IDs such as `dataprocesses.filter.filter-st` unchanged when renaming. If a persisted type ID itself must change, such as the spelling fix from `hart-rate` to `heart-rate`, keep the old ID as a `LegacyTypeId` constant and register it in `BuiltInNodePlugin.LegacyTypeIdAliases`; `ProjectFileService` rewrites aliased IDs when a project is loaded, and the next save persists the current ID.
+For single-schema time-series Blocks, use the `TS` suffix for `TimeSeries1D` (timestamp or nominal-period timing, such as Arduino `millis,data` input) and the `FS` suffix for `FixedRateTimeSeries1D` (exact `SampleRateHertz`, such as 44.1 kHz audio). Unified schema-preserving wave processors use descriptive names instead; see ADR 0012. TS and FS ports do not connect to each other; see ADR 0005. Keep existing type IDs such as `dataprocesses.filter.filter-st` unchanged when renaming. If a persisted type ID itself must change, such as the spelling fix from `hart-rate` to `heart-rate`, keep the old ID as a `LegacyTypeId` constant and register it in `BuiltInNodePlugin.LegacyTypeIdAliases`; `ProjectFileService` rewrites aliased IDs when a project is loaded, and the next save persists the current ID.
 
 ## README Template
 
@@ -86,9 +86,8 @@ Block-specific settings use this JSON shape:
 | `MqttOut/` | `dataprocesses.output.mqtt-out` | Publishes JSON Message payloads to an MQTT broker with configurable topic, QoS, and retain behavior. |
 | `TestSignalOutput/` | `dataprocesses.test-signal` | Test signal source with Inspector-selectable TS, FS, Vector and Image output. |
 | `Trigger/` | `dataprocesses.trigger` | Payload source that emits configured values on manual action, execution start, and periodic timing. |
-| `FilterTS/` | `dataprocesses.filter.filter-st` | `FilterTS`: configurable stateful Fast Stream low-pass, high-pass, band-pass, and band-stop processor. |
-| `FilterFS/` | `dataprocesses.filter.filter-fs` | Fast Stream low-pass, high-pass, band-pass, band-stop, or notch processor with Inspector-configurable frequency and order. |
-| `MovingAverage/` | `dataprocesses.filter.moving-average` | Stateful Fast Stream moving average with a sample-count or elapsed-time window. |
+| `WaveFrequencyFilter/` | `dataprocesses.filter.filter-st` | TS/FS frequency filter; the former FilterFS ID migrates to this Block. |
+| `WaveMovingAverage/` | `dataprocesses.filter.moving-average` | TS/FS moving average with a sample-count or elapsed-time window. |
 | `FastFourierTransform/` | `dataprocesses.analysis.fft` | Legacy implementation; saved FFT nodes migrate to unified FFT. Its direct transform is also used for non-power-of-two vectors. |
 | `FftFS/` | `dataprocesses.analysis.fft-fs` | Legacy implementation; saved FFT_FS nodes migrate to unified FFT in FS mode. |
 | `FftTS/` | `dataprocesses.analysis.fft-st` | Unified `FFT`: Wave, fixed-rate FS, numeric vector, or numeric matrix magnitude analysis. |

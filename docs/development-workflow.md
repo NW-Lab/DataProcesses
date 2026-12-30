@@ -59,17 +59,17 @@ Use F5 to debug or Ctrl+F5 to run without attaching the debugger. Reproduce the 
 
 ### Flow Editor selection-clear regression
 
-The FilterTS response preview must receive an empty point collection, not `null`,
+The WaveFrequencyFilter response preview must receive an empty point collection, not `null`,
 when the selected node is cleared. Hidden inspector controls can still participate
 in Avalonia layout work; hiding the settings panel alone does not protect a
 `Polyline` from an invalid `Points` binding.
 
 The desktop tests use `Avalonia.Headless` to exercise the actual view bindings and
-measure the response preview after deleting CameraInputIMG and FilterTS nodes.
+measure the response preview after deleting CameraInputIMG and WaveFrequencyFilter nodes.
 For a visual check, place and select either Block, then delete it using the Delete
 key and repeat using the node context menu. Confirm that the Block and its
 connections disappear, the inspector clears, and no layout exception occurs.
-Select a FilterTS Block again and confirm its response curve still updates when
+Select a WaveFrequencyFilter Block again and confirm its response curve still updates when
 filter settings change.
 
 ## Information to include in a Copilot request

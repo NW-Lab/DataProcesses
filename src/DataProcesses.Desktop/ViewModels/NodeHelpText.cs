@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Resources;
 using System.Text;
 
+using DataProcesses.Desktop.Resources;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
@@ -12,6 +13,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.WaveFrequencyFilter;
+using DataProcesses.Nodes.BuiltIn.Blocks.WaveMovingAverage;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeatmapOutput;
@@ -42,6 +45,8 @@ internal static class NodeHelpText
             FftTSBlock.TypeId => Get("FftDescription"),
             WaveletBlock.TypeId => Get("WaveletDescription"),
             Wave2BreathBlock.TypeId => Get("Wave2BreathDescription"),
+            WaveFrequencyFilterBlock.TypeId when definition.Ports[0].SupportedDataSchemas is { Count: > 0 } => WaveFilterStrings.FrequencyHelp,
+            WaveMovingAverageBlock.TypeId when definition.Ports[0].SupportedDataSchemas is { Count: > 0 } => WaveFilterStrings.AverageHelp,
             SerialInputBlock.TypeId when definition.Ports[0].SupportedDataSchemas is { Count: > 0 } => Get("SerialInputDescription"),
             ChartOutputBlock.TypeId when definition.Ports.Count == ChartOutputBlock.MaximumSeries => Get("ChartOutputDescription"),
             CameraInputImageBlock.TypeId => Get("CameraDescription"),
@@ -109,6 +114,12 @@ internal static class NodeHelpText
 
     private static string GetPortDescription(NodeDefinition definition, PortDefinition port)
     {
+        if (definition.TypeId is WaveFrequencyFilterBlock.TypeId or WaveMovingAverageBlock.TypeId
+            && port.SupportedDataSchemas is { Count: > 0 })
+        {
+            return Get(port.Direction == PortDirection.Input ? "WaveFilterInput" : "WaveFilterOutput");
+        }
+
         if (definition.TypeId is HeartRateTSBlock.TypeId or HeartRateImageBlock.TypeId)
         {
             if (port.Id == HeartRateTSBlock.OutputPortId)

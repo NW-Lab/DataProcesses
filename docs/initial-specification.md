@@ -100,7 +100,8 @@ Node-REDは、パレットへノードを追加することを主要な拡張方
 | MQTT_Out | `OUTPUT` | JSON Message (`JsonMessage`) | なし | `payload`のみをUTF-8 JSONでMQTT publishする。Inspector topicが空なら入力messageのtopicを使用し、QoSとretainを選択できる。 | WebSocket transport、client証明書、secret store連携。 |
 | ChartOutput | `OUTPUT` | TSまたはFSの`FastStreamFrame` | なし | 最大16系列をDashboardへ描画する。TSとFSは混在不可。 | 表示時間幅、Inspectorでの系列選択、任意のDashboard系列選択。 |
 | Low-pass Filter | `Basic Process` | `FastStreamFrame` | `FastStreamFrame` | チャンネルごとに状態を保持する一次平滑化（固定係数0.25）を適用する。 | カットオフ・次数設定、High-passを含む追加フィルター。 |
-| FilterFS | `Basic Process` | `FastStreamFrame` | `FastStreamFrame` | InspectorでLPF、HPF、バンドパス、バンド阻止、ノッチを選択し、カットオフ周波数と次数を設定できる。Notchは中心周波数と帯域幅を指定する。 | フィルター応答の可視化、係数設計方式の選択。 |
+| WaveFrequencyFilter | `Basic Process` | TSまたはFSの`FastStreamFrame` | 入力と同じ形式 | 旧FilterTSとFilterFSを統合し、LPF、HPF、バンドパス、バンド阻止、ノッチを選択できる。詳細は[波形フィルター](wave-filters.md)。 | 係数設計方式の選択。 |
+| WaveMovingAverage | `Basic Process` | TSまたはFSの`FastStreamFrame` | 入力と同じ形式 | サンプル数または時間幅の窓で移動平均する。詳細は[波形フィルター](wave-filters.md)。 | より多様な平滑化方式。 |
 | FFT | `Basic Process` | Wave、FS、1次元または2次元数値 | Vector、SpectrumまたはMatrix | Waveの点数と時刻処理を選択でき、旧FFT、FFT_TS、FFT_FSを統合する。FSはフレーム単位で正確なサンプルレートを保持する。詳細は[FFT](fft.md)。 | 窓関数、オーバーラップ、アンチエイリアスフィルター。 |
 | Wavelet | `Basic Process` | Wave、FS、1次元または2次元数値 | VectorまたはMatrix | Haar離散ウェーブレット変換を行う。FSはフレーム単位で先頭チャンネルを変換する。詳細は[Wavelet](wavelet.md)。 | 逆変換、サンプルレートなどの係数メタデータ。 |
 | Image2Breath | `Basic Process` | `ImageFrame` | JSON MessageまたはTS | 画像中央のCg色変化から実験的に呼吸を推定し、5秒ごとの呼吸数または画像ごとの帯域制限波形を選択できる。詳細は[Image2Breath](image2breath.md)。 | 推定精度は未検証であり医療診断には使用しない。 |
@@ -134,8 +135,8 @@ BleInputFSはBLE GATT通知をFast Streamへ変換する入力Blockです。Insp
 
 | 略称 | スキーマ | 意味 | 代表例 |
 |---|---|---|---|
-| TS | `TimeSeries1D` | Time Series。送信元タイムスタンプまたは公称サンプル周期で時刻付けされる時系列。`SampleRateHertz`は任意。 | Arduino等の`millis,data`シリアル/BLE入力、Serial Input、FilterTS |
-| FS | `FixedRateTimeSeries1D` | Fast Speed Time Series。整数Hzの固定サンプルレートを持つ高速時系列。全フレームで`SampleRateHertz`必須。 | 44.1 kHz音声、Mic Input (FS)、FilterFS |
+| TS | `TimeSeries1D` | Time Series。送信元タイムスタンプまたは公称サンプル周期で時刻付けされる時系列。`SampleRateHertz`は任意。 | Arduino等の`millis,data`シリアル/BLE入力、Serial Input、WaveFrequencyFilter |
+| FS | `FixedRateTimeSeries1D` | Fast Speed Time Series。整数Hzの固定サンプルレートを持つ高速時系列。全フレームで`SampleRateHertz`必須。 | 44.1 kHz音声、Mic Input (FS)、WaveFrequencyFilter |
 
 Block名の接尾辞`TS`/`FS`は、主に扱う時系列スキーマを表します。
 

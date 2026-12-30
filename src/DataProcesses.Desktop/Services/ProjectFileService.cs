@@ -13,6 +13,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.FftTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.WaveFrequencyFilter;
+using DataProcesses.Nodes.BuiltIn.Blocks.WaveMovingAverage;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Desktop.Services;
@@ -128,7 +130,7 @@ public sealed class ProjectFileService
                         : node.TypeId == Wave2BreathBlock.TypeId && node.Name == "BreathTS"
                             ? node with { Name = "Wave2Breath" } : node).ToArray(),
             };
-            flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(migratedNames, legacyTypeIdAliases));
+            flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(MigrateWaveFilters(migratedNames), legacyTypeIdAliases));
         }
 
         foreach (var dashboardReference in dashboardReferences)
@@ -139,6 +141,73 @@ public sealed class ProjectFileService
         }
 
         return new LoadedProject(project, flows, dashboards, projectDirectory);
+    }
+
+    private static FlowDocument MigrateWaveFilters(FlowDocument flow)
+    {
+        var schemas = new Dictionary<string, PortDataSchema>(StringComparer.Ordinal);
+        var nodes = flow.Nodes.Select(node =>
+        {
+            if (node.TypeId == WaveFrequencyFilterBlock.LegacyFixedRateTypeId
+                || node.TypeId == WaveFrequencyFilterBlock.TypeId)
+            {
+                var legacyFs = node.TypeId == WaveFrequencyFilterBlock.LegacyFixedRateTypeId;
+                var settings = (string.IsNullOrWhiteSpace(node.SettingsJson)
+                    ? new JsonObject() : JsonNode.Parse(node.SettingsJson) as JsonObject)
+                    ?? throw new InvalidOperationException("WaveFrequencyFilter settings must be a JSON object.");
+                if (!settings.ContainsKey("waveFrequencyFilterVersion"))
+                {
+                    schemas[node.Id] = legacyFs ? PortDataSchema.FixedRateTimeSeries1D : PortDataSchema.TimeSeries1D;
+                    if (!legacyFs)
+                    {
+                        foreach (var key in new[] { "filterType", "type", "kind" })
+                        {
+                            if (settings[key] is JsonValue value && value.TryGetValue<string>(out var text)
+                                && string.Equals(text.Trim(), "notch", StringComparison.OrdinalIgnoreCase))
+                            {
+                                settings[key] = "bandStop";
+                                break;
+                            }
+                        }
+                    }
+
+                    settings["waveFrequencyFilterVersion"] = 1;
+                }
+
+                var name = node.Name is "FilterTS" or "FilterFS" ? "WaveFrequencyFilter" : node.Name;
+                return node with { TypeId = WaveFrequencyFilterBlock.TypeId, Name = name, SettingsJson = settings.ToJsonString() };
+            }
+
+            if (node.TypeId == WaveMovingAverageBlock.TypeId)
+            {
+                return node with { Name = node.Name == "Moving Average" ? "WaveMovingAverage" : node.Name };
+            }
+
+            return node;
+        }).ToArray();
+
+        return flow with
+        {
+            Nodes = nodes,
+            Connections = flow.Connections.Select(connection =>
+            {
+                if (schemas.TryGetValue(connection.SourceNodeId, out var sourceSchema))
+                {
+                    return connection with { DataSchema = sourceSchema };
+                }
+                if (schemas.TryGetValue(connection.TargetNodeId, out var targetSchema))
+                {
+                    return connection with { DataSchema = targetSchema };
+                }
+                if (connection.DataSchema == PortDataSchema.Unspecified
+                    && nodes.Any(node => node.TypeId == WaveMovingAverageBlock.TypeId
+                        && (node.Id == connection.SourceNodeId || node.Id == connection.TargetNodeId)))
+                {
+                    return connection with { DataSchema = PortDataSchema.TimeSeries1D };
+                }
+                return connection;
+            }).ToArray(),
+        };
     }
 
     private static FlowDocument MigrateHeartRateNodes(FlowDocument flow)

@@ -23,6 +23,8 @@
   <data name="SchemaJsonEnvelope" xml:space="preserve"><value>A JSON Message with topic, payload, timestamp, and optional correlation ID.</value></data>
   <data name="SelectedByInput" xml:space="preserve"><value>The connected input selects the schema</value></data>
   <data name="AcceptedSchemas" xml:space="preserve"><value>Accepted schemas</value></data>
+  <data name="WaveFilterInput" xml:space="preserve"><value>One timed or fixed-rate waveform; fixed-rate frames must include a positive sample rate.</value></data>
+  <data name="WaveFilterOutput" xml:space="preserve"><value>Processed waveform, preserving the input schema, channels and timing.</value></data>
   <data name="CameraDescription" xml:space="preserve"><value>Captures RGB24 frames from a local camera or movie, accepts JSON controls, and emits source status.</value></data>
   <data name="CameraControlPort" xml:space="preserve"><value>payload.Trigger=true captures one frame. payload.mode accepts Camera|Movie; payload.play accepts Play|Stop; payload.command accepts getCameraInfo|setCameraNo; setCameraNo requires integer payload.cameraNo. payload.autoGain and payload.WB accept On|Off; payload.whiteBalanceTemperature accepts 2000-10000 K. Unrecognized fields are ignored; invalid values for recognized controls are rejected.</value></data>
   <data name="CameraStatusPort" xml:space="preserve"><value>Emits current payload.isMode (Camera|Movie), payload.isPlay (boolean), payload.cameraNo, configured payload.width/height and payload.fps, plus requested payload.autoGain, payload.WB, and payload.whiteBalanceTemperature. Emitted after control changes and getCameraInfo.</value></data>
