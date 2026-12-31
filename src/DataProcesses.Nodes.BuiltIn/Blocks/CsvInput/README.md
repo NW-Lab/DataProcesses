@@ -1,4 +1,4 @@
-# CSV Input Block
+# CsvIn Block
 
 Reads CSV data from a file or COM source and emits Fast Stream time-series outputs.
 
@@ -6,7 +6,7 @@ Reads CSV data from a file or COM source and emits Fast Stream time-series outpu
 
 | Field | Value |
 |---|---|
-| Title | `CsvInput` |
+| Title | `CsvIn` |
 | Subtitle | `File/COM CSV` |
 | Icon | `icon.png`, 64 x 64 PNG source rendered at 32 x 32 in the Node Library and 28 x 28 on the canvas. |
 
@@ -29,6 +29,8 @@ CSV Input is a source Block. It has no input ports.
 | `stream-1` .. `stream-16` | Output | Fast Stream | No | `TimeSeries1D` (`FastStreamFrame`) |
 
 The runtime uses `outputCount` from settings to choose how many output ports are active.
+The Node Library and placed-node information summarize these equivalent ports as
+`Stream1–Stream16`; each port outputs the corresponding CSV channel.
 
 ## Settings
 

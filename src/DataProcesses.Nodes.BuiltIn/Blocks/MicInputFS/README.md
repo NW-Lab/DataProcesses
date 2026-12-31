@@ -1,4 +1,4 @@
-# Mic2Wave Block
+# MicIn Block
 
 Captures a block of microphone samples from the Windows default recording device and emits sample-rate-aware Fast Stream frames.
 
@@ -6,7 +6,7 @@ Captures a block of microphone samples from the Windows default recording device
 
 | Field | Value |
 |---|---|
-| Title | `Mic2Wave` |
+| Title | `MicIn` |
 | Subtitle | `Microphone Fast Stream` |
 | Icon | Reuses the TestSignalFS source icon. |
 
@@ -31,4 +31,4 @@ Each output frame carries the capture timestamp, the exact requested integer `Sa
 
 ## Compatibility
 
-The type ID, output port and settings remain unchanged. Existing default `MicInputFS` node names migrate to `Mic2Wave`; custom names are preserved. The internal implementation retains the `MicInputFS` name.
+The type ID, output port and settings remain unchanged. Existing default `MicInputFS` and `Mic2Wave` node and Dashboard widget titles migrate to `MicIn`; custom names are preserved. The internal implementation retains the `MicInputFS` name.

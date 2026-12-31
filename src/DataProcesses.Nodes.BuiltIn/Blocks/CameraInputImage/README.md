@@ -1,4 +1,4 @@
-# Camera2Image Block
+# CameraIn Block
 
 Selects a local camera or movie source, accepts JSON control commands, and emits RGB24 images with JSON status.
 
@@ -6,7 +6,7 @@ Selects a local camera or movie source, accepts JSON control commands, and emits
 
 | Field | Value |
 |---|---|
-| Title | `Camera2Image` |
+| Title | `CameraIn` |
 | Subtitle | `Camera / Movie source` |
 | Icon | `icon.png`, 64 x 64 PNG source rendered in the Node Library and canvas. |
 
@@ -85,4 +85,4 @@ Camera frames are read from the selected device; movie frames are read at the re
 
 ## Compatibility
 
-The type ID, ports, status topic and settings are unchanged. Existing default `CameraInputImage` node and Dashboard widget titles migrate to `Camera2Image`; custom names are preserved. The internal implementation retains the `CameraInputImage` name.
+The type ID, ports, status topic and settings are unchanged. Existing default `CameraInputImage` and `Camera2Image` node and Dashboard widget titles migrate to `CameraIn`; custom names are preserved. The internal implementation retains the `CameraInputImage` name.

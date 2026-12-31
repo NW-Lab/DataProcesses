@@ -11,6 +11,13 @@ using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttBroker;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialOut;
+using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.CsvInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.Trigger;
+using DataProcesses.Nodes.BuiltIn.Blocks.UVCameraInputImage;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Desktop.ViewModels;
@@ -126,6 +133,7 @@ public sealed class NodePaletteViewModel : ViewModelBase
             || node.NodeTypeDisplayName.Contains(SearchText, StringComparison.OrdinalIgnoreCase)
             || node.Category.Contains(SearchText, StringComparison.OrdinalIgnoreCase)
             || (GetCommunicationCategory(node)?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (GetInputCategory(node)?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false)
             || GetGroupDisplayName(GetGroupKey(node)).Contains(SearchText, StringComparison.OrdinalIgnoreCase)
             || node.TypeId.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
     }
@@ -144,6 +152,28 @@ public sealed class NodePaletteViewModel : ViewModelBase
         _ => null,
     };
 
+    internal static string? GetInputCategory(PaletteNodeViewModel node) => node.TypeId switch
+    {
+        TriggerBlock.TypeId or TestSignalOutputBlock.TypeId => NodeLibraryStrings.BasicInput,
+        MicInputFSBlock.TypeId => NodeLibraryStrings.AudioInput,
+        CameraInputImageBlock.TypeId or UVCameraInputImageBlock.TypeId => NodeLibraryStrings.VisualInput,
+        CsvInputBlock.TypeId or MovieInputImageBlock.TypeId => NodeLibraryStrings.FileInput,
+        _ => null,
+    };
+
+    internal static int GetInputCategoryOrder(string category) =>
+        category == NodeLibraryStrings.BasicInput ? 0
+        : category == NodeLibraryStrings.AudioInput ? 1
+        : category == NodeLibraryStrings.VisualInput ? 2
+        : category == NodeLibraryStrings.FileInput ? 3 : 4;
+
+    internal static int GetInputNodeOrder(PaletteNodeViewModel node) => node.TypeId switch
+    {
+        TriggerBlock.TypeId => 0,
+        TestSignalOutputBlock.TypeId => 1,
+        _ => 0,
+    };
+
     private static void AddPlaceholderIfNeeded(
         List<PaletteNodeViewModel> nodes, string inputTypeId, string placeholderTypeId, string title, string category)
     {
@@ -160,7 +190,7 @@ public sealed class NodePaletteViewModel : ViewModelBase
             : NodeLibraryStrings.Communication;
 
     private static int GetGroupSortIndex(PaletteGroupKey key) =>
-        key.NodeType is null ? 1 : GetNodeTypeSortIndex(key.NodeType.Value) * 2;
+        key.NodeType is null ? 3 : GetNodeTypeSortIndex(key.NodeType.Value) * 2;
 
     private static int GetNodeTypeSortIndex(NodeType nodeType)
     {

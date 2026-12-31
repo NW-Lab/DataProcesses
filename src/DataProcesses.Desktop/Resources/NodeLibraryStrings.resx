@@ -6,6 +6,11 @@
   <data name="CompactToolTip" xml:space="preserve"><value>Show compact entries with names above port summaries</value></data>
   <data name="CompactAccessibleName" xml:space="preserve"><value>Compact Node Library view</value></data>
   <data name="Communication" xml:space="preserve"><value>Communication</value></data>
+  <data name="BasicInput" xml:space="preserve"><value>Basic Input</value></data>
+  <data name="AudioInput" xml:space="preserve"><value>Audio Input</value></data>
+  <data name="VisualInput" xml:space="preserve"><value>Visual Input</value></data>
+  <data name="FileInput" xml:space="preserve"><value>File Input</value></data>
+  <data name="CsvInSettings" xml:space="preserve"><value>CsvIn settings</value></data>
   <data name="NotImplemented" xml:space="preserve"><value>Not implemented. This node cannot be placed or run.</value></data>
   <data name="NotImplementedLabel" xml:space="preserve"><value>Not implemented</value></data>
 </root>

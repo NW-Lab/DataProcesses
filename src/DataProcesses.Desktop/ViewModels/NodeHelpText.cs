@@ -8,6 +8,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleNotify;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.CsvInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
@@ -68,6 +69,7 @@ internal static class NodeHelpText
             SerialOutBlock.TypeId => Get("SerialOutDescription"),
             ChartOutputBlock.TypeId when definition.Ports.Count == ChartOutputBlock.MaximumSeries => Get("ChartOutputDescription"),
             CameraInputImageBlock.TypeId => Get("CameraDescription"),
+            CsvInputBlock.TypeId => Get("CsvInputDescription"),
             MicInputFSBlock.TypeId => Get("Mic2WaveDescription"),
             MqttInBlock.TypeId => Get("MqttInDescription"),
             MqttOutBlock.TypeId => Get("MqttOutDescription"),
@@ -112,6 +114,18 @@ internal static class NodeHelpText
         string emptyText)
     {
         text.AppendLine().Append(heading).AppendLine(":");
+        if (definition.TypeId == CsvInputBlock.TypeId
+            && direction == PortDirection.Output
+            && definition.Ports.SequenceEqual(CsvInputBlock.Definition.Ports))
+        {
+            var firstPort = definition.Ports[0];
+            var lastPort = definition.Ports[^1];
+            text.Append("- ").Append(firstPort.DisplayName).Append("–").Append(lastPort.DisplayName)
+                .Append(" (").Append(Get("FastStream")).Append(", ").Append(GetSchemaLabel(firstPort))
+                .Append("): ").AppendLine(Get("CsvInputOutputs"));
+            return;
+        }
+
         var hasPorts = false;
         foreach (var port in definition.Ports)
         {

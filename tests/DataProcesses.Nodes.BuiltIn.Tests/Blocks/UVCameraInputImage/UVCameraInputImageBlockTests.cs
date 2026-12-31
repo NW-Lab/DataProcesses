@@ -10,8 +10,8 @@ public sealed class UVCameraInputImageBlockTests
     [Fact]
     public void Definition_UsesRenamedSourceAndDescribesPorts()
     {
-        Assert.Equal("UVCamera2Image", UVCameraInputImageBlock.Definition.DisplayName);
-        Assert.Equal("UVCamera2Image", UVCameraInputImageBlock.Definition.Title);
+        Assert.Equal("UVCameraIn", UVCameraInputImageBlock.Definition.DisplayName);
+        Assert.Equal("UVCameraIn", UVCameraInputImageBlock.Definition.Title);
         Assert.All(UVCameraInputImageBlock.Definition.Ports, port => Assert.False(string.IsNullOrWhiteSpace(port.Description)));
     }
 

@@ -61,14 +61,14 @@ namespace DataProcesses.Desktop.Tests;
 public sealed class FlowEditorViewModelTests
 {
     [Theory]
-    [InlineData("ja", CameraInputImageBlock.TypeId, "Camera2Image", "RGB24", "getCameraInfo")]
-    [InlineData("en", CameraInputImageBlock.TypeId, "Camera2Image", "RGB24", "getCameraInfo")]
-    [InlineData("ja", MicInputFSBlock.TypeId, "Mic2Wave", "Windows", "Fast Stream")]
-    [InlineData("en", MicInputFSBlock.TypeId, "Mic2Wave", "Windows", "Fast Stream")]
-    [InlineData("ja", MovieInputImageBlock.TypeId, "MovieFile2Image", "RGB24", "isPlay")]
-    [InlineData("en", MovieInputImageBlock.TypeId, "MovieFile2Image", "RGB24", "isPlay")]
-    [InlineData("ja", UVCameraInputImageBlock.TypeId, "UVCamera2Image", "RGB24", "isPlay")]
-    [InlineData("en", UVCameraInputImageBlock.TypeId, "UVCamera2Image", "RGB24", "isPlay")]
+    [InlineData("ja", CameraInputImageBlock.TypeId, "CameraIn", "RGB24", "getCameraInfo")]
+    [InlineData("en", CameraInputImageBlock.TypeId, "CameraIn", "RGB24", "getCameraInfo")]
+    [InlineData("ja", MicInputFSBlock.TypeId, "MicIn", "Windows", "Fast Stream")]
+    [InlineData("en", MicInputFSBlock.TypeId, "MicIn", "Windows", "Fast Stream")]
+    [InlineData("ja", MovieInputImageBlock.TypeId, "MovieIn", "RGB24", "isPlay")]
+    [InlineData("en", MovieInputImageBlock.TypeId, "MovieIn", "RGB24", "isPlay")]
+    [InlineData("ja", UVCameraInputImageBlock.TypeId, "UVCameraIn", "RGB24", "isPlay")]
+    [InlineData("en", UVCameraInputImageBlock.TypeId, "UVCameraIn", "RGB24", "isPlay")]
     [InlineData("ja", TestSignalOutputBlock.TypeId, "TestSignal", "Vector", "Payload")]
     [InlineData("en", TestSignalOutputBlock.TypeId, "TestSignal", "Vector", "Payload")]
     [InlineData("ja", MqttInBlock.TypeId, "MqttIn", "MQTT", "topic")]
@@ -3290,6 +3290,44 @@ public sealed class FlowEditorViewModelTests
     [Theory]
     [InlineData("ja")]
     [InlineData("en")]
+    public void Palette_OrdersInputGroupsAndPreservesUnclassifiedInputs(string culture)
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var factories = new BuiltInNodePlugin().NodeFactories
+                .Concat([new TestNodeFactory("external.input", "External Input", NodeType.Input)]).ToArray();
+            var palette = new NodePaletteViewModel(factories);
+            var groups = palette.Groups.ToArray();
+            var input = Assert.Single(groups, group => group.NodeType == NodeType.Input);
+            var inputIndex = Array.IndexOf(groups, input);
+            Assert.Equal(NodeType.Debug, groups[inputIndex - 1].NodeType);
+            Assert.Null(groups[inputIndex + 1].NodeType);
+            Assert.Equal(NodeLibraryStrings.Communication, groups[inputIndex + 1].DisplayName);
+            Assert.True(input.ShowCategoryHeaders);
+            Assert.Equal(["Basic Input", "Audio Input", "Visual Input", "File Input", "Legacy Category"],
+                input.Categories.Select(category => category.DisplayName));
+            Assert.Equal(["Trigger", "TestSignal"], input.Categories[0].Nodes.Select(node => node.Title));
+            Assert.Equal(["MicIn"], input.Categories[1].Nodes.Select(node => node.Title));
+            Assert.Equal(["CameraIn", "UVCameraIn"], input.Categories[2].Nodes.Select(node => node.Title));
+            Assert.Equal(["CsvIn", "MovieIn"], input.Categories[3].Nodes.Select(node => node.Title));
+            Assert.Equal(["External Input"], input.Categories[4].Nodes.Select(node => node.Title));
+
+            palette.SearchText = "Visual Input";
+            var filtered = Assert.Single(palette.Groups);
+            Assert.True(filtered.ShowCategoryHeaders);
+            Assert.Equal(["CameraIn", "UVCameraIn"], Assert.Single(filtered.Categories).Nodes.Select(node => node.Title));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
+    }
+
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
     public void Palette_GroupsCommunicationNodesWithoutChangingNodeTypes(string culture)
     {
         var previousCulture = CultureInfo.CurrentUICulture;
@@ -3535,6 +3573,7 @@ public sealed class FlowEditorViewModelTests
                 var helpText = paletteNode.InfoText;
                 var description = definition.TypeId == WaveFrequencyFilterBlock.TypeId ? WaveFilterStrings.FrequencyHelp
                     : definition.TypeId == WaveMovingAverageBlock.TypeId ? WaveFilterStrings.AverageHelp
+                    : definition.TypeId == CsvInputBlock.TypeId ? "Reads CSV data from a file or COM port."
                     : definition.TypeId == ImageFileOutputBlock.TypeId
                     ? "Writes each incoming image frame to disk with OpenCV imwrite, either as a numbered sequence or to one repeatedly overwritten file."
                     : definition.TypeId == MovieFileOutputBlock.TypeId
@@ -3551,7 +3590,7 @@ public sealed class FlowEditorViewModelTests
                 Assert.Contains("Inputs:", helpText, StringComparison.Ordinal);
                 Assert.Contains("Outputs:", helpText, StringComparison.Ordinal);
                 Assert.Equal(helpText, paletteNode.ToolTipText);
-                foreach (var port in definition.Ports)
+                foreach (var port in definition.Ports.Where(port => definition.TypeId != CsvInputBlock.TypeId))
                 {
                     Assert.Contains(port.DisplayName, helpText, StringComparison.Ordinal);
                 }
@@ -3568,6 +3607,43 @@ public sealed class FlowEditorViewModelTests
         {
             CultureInfo.CurrentUICulture = previousCulture;
         }
+    }
+
+    [Theory]
+    [InlineData("ja", "ファイルまたはCOMポート", "CSVの各チャンネル", "出力数は設定")]
+    [InlineData("en", "file or COM port", "corresponding CSV channel", "number of outputs is configurable")]
+    public void CsvInput_InformationSummarizesOutputPorts(string culture, string description, string mapping, string configuration)
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var factory = new CsvInputNodeFactory();
+            var palette = new PaletteNodeViewModel(factory);
+            var placed = new CanvasNodeViewModel(new NodeInstance("csv", factory.Definition.TypeId, 0, 0, "{}"), factory.Definition);
+
+            Assert.Equal(palette.InfoText, palette.ToolTipText);
+            Assert.Equal(palette.InfoText, placed.InfoText);
+            Assert.Contains(description, palette.InfoText, StringComparison.Ordinal);
+            Assert.Contains("Stream1–Stream16 (Fast Stream, TS)", palette.InfoText, StringComparison.Ordinal);
+            Assert.Contains(mapping, palette.InfoText, StringComparison.Ordinal);
+            Assert.Contains(configuration, palette.InfoText, StringComparison.Ordinal);
+            Assert.DoesNotContain("Stream2", palette.InfoText, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
+    }
+
+    [Fact]
+    public void CsvInput_InformationDoesNotHideChangedPorts()
+    {
+        var definition = CsvInputBlock.Definition with { Ports = [CsvInputBlock.Definition.Ports[0]] };
+        var placed = new CanvasNodeViewModel(new NodeInstance("csv", definition.TypeId, 0, 0, "{}"), definition);
+
+        Assert.Contains("Stream1 (", placed.InfoText, StringComparison.Ordinal);
+        Assert.DoesNotContain("Stream16", placed.InfoText, StringComparison.Ordinal);
     }
 
     [Theory]

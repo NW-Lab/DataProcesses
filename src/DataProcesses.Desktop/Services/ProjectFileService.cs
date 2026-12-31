@@ -7,6 +7,7 @@ using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
+using DataProcesses.Nodes.BuiltIn.Blocks.CsvInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
@@ -144,14 +145,16 @@ public sealed class ProjectFileService
                                     ? node with { Name = "Wave2Audio" }
                                     : node.TypeId == ImageOutputBlock.TypeId && node.Name == "Image Output"
                                         ? node with { Name = "ImageDisplay" }
-                                        : node.TypeId == CameraInputImageBlock.TypeId && node.Name == "CameraInputImage"
-                                            ? node with { Name = "Camera2Image" }
-                                            : node.TypeId == MicInputFSBlock.TypeId && node.Name == "MicInputFS"
-                                                ? node with { Name = "Mic2Wave" }
-                                                : node.TypeId == MovieInputImageBlock.TypeId && node.Name == "MovieInputImage"
-                                                    ? node with { Name = "MovieFile2Image" }
-                                                    : node.TypeId == UVCameraInputImageBlock.TypeId && node.Name == "UVCameraInputImage"
-                                                        ? node with { Name = "UVCamera2Image" }
+                                        : node.TypeId == CameraInputImageBlock.TypeId && node.Name is "CameraInputImage" or "Camera2Image"
+                                            ? node with { Name = "CameraIn" }
+                                            : node.TypeId == MicInputFSBlock.TypeId && node.Name is "MicInputFS" or "Mic2Wave"
+                                                ? node with { Name = "MicIn" }
+                                                : node.TypeId == MovieInputImageBlock.TypeId && node.Name is "MovieInputImage" or "MovieFile2Image"
+                                                    ? node with { Name = "MovieIn" }
+                                                    : node.TypeId == UVCameraInputImageBlock.TypeId && node.Name is "UVCameraInputImage" or "UVCamera2Image"
+                                                        ? node with { Name = "UVCameraIn" }
+                                                        : node.TypeId == CsvInputBlock.TypeId && node.Name is "CsvInput" or "CSV Input"
+                                                            ? node with { Name = "CsvIn" }
                                                         : node.TypeId == TestSignalOutputBlock.TypeId && node.Name == "TestSignal Output"
                                                             ? node with { Name = "TestSignal" }
                                                             : node.TypeId == SerialInputBlock.TypeId && node.Name == "Serial Input"
@@ -192,29 +195,30 @@ public sealed class ProjectFileService
 
                 var node = flows.FirstOrDefault(flow => flow.Id == flowId)?.Nodes
                     .FirstOrDefault(candidate => candidate.Id == widget.SourcePortId);
-                var oldTitle = node switch
+                string[] oldTitles = node switch
                 {
-                    { TypeId: AudioOutFSBlock.TypeId, Name: "Wave2Audio" } => "AudioOutFS",
-                    { TypeId: ImageOutputBlock.TypeId, Name: "ImageDisplay" } => "Image Output",
-                    { TypeId: CameraInputImageBlock.TypeId, Name: "Camera2Image" } => "CameraInputImage",
-                    { TypeId: MicInputFSBlock.TypeId, Name: "Mic2Wave" } => "MicInputFS",
-                    { TypeId: MovieInputImageBlock.TypeId, Name: "MovieFile2Image" } => "MovieInputImage",
-                    { TypeId: UVCameraInputImageBlock.TypeId, Name: "UVCamera2Image" } => "UVCameraInputImage",
-                    { TypeId: TestSignalOutputBlock.TypeId, Name: "TestSignal" } => "TestSignal Output",
-                    { TypeId: SerialInputBlock.TypeId, Name: "SerialIn" } => "Serial Input",
-                    { TypeId: MqttInBlock.TypeId, Name: "MqttIn" } => "MQTT_In",
-                    { TypeId: MqttOutBlock.TypeId, Name: "MqttOut" } => "MQTT_Out",
-                    { TypeId: BleInputBlock.TypeId, Name: "BleIn" } => "BLE Input",
-                    _ => null,
+                    { TypeId: AudioOutFSBlock.TypeId, Name: "Wave2Audio" } => ["AudioOutFS"],
+                    { TypeId: ImageOutputBlock.TypeId, Name: "ImageDisplay" } => ["Image Output"],
+                    { TypeId: CameraInputImageBlock.TypeId, Name: "CameraIn" } => ["CameraInputImage", "Camera2Image"],
+                    { TypeId: MicInputFSBlock.TypeId, Name: "MicIn" } => ["MicInputFS", "Mic2Wave"],
+                    { TypeId: MovieInputImageBlock.TypeId, Name: "MovieIn" } => ["MovieInputImage", "MovieFile2Image"],
+                    { TypeId: UVCameraInputImageBlock.TypeId, Name: "UVCameraIn" } => ["UVCameraInputImage", "UVCamera2Image"],
+                    { TypeId: CsvInputBlock.TypeId, Name: "CsvIn" } => ["CsvInput", "CSV Input"],
+                    { TypeId: TestSignalOutputBlock.TypeId, Name: "TestSignal" } => ["TestSignal Output"],
+                    { TypeId: SerialInputBlock.TypeId, Name: "SerialIn" } => ["Serial Input"],
+                    { TypeId: MqttInBlock.TypeId, Name: "MqttIn" } => ["MQTT_In"],
+                    { TypeId: MqttOutBlock.TypeId, Name: "MqttOut" } => ["MQTT_Out"],
+                    { TypeId: BleInputBlock.TypeId, Name: "BleIn" } => ["BLE Input"],
+                    _ => [],
                 };
-                if (oldTitle is null)
+                if (oldTitles.Length == 0)
                 {
                     return widget;
                 }
 
                 var settings = JsonNode.Parse(widget.SettingsJson) as JsonObject
                     ?? throw new InvalidOperationException("Dashboard widget settings must be a JSON object.");
-                if (settings["title"] is not JsonValue title || !title.TryGetValue<string>(out var text) || text != oldTitle)
+                if (settings["title"] is not JsonValue title || !title.TryGetValue<string>(out var text) || !oldTitles.Contains(text, StringComparer.Ordinal))
                 {
                     return widget;
                 }

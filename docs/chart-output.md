@@ -6,7 +6,7 @@ Vectorは別のHeatmapOutputを使います。ノード間ではCSV文字列で�
 
 ## 接続
 
-- CsvInputでは各列の出力をChartOutputの`Series 1`から別々に接続します。
+- CsvInでは各列の出力をChartOutputの`Series 1`から別々に接続します。
   最大16系列です。`millis,value`フレームは時刻ではなく`value`を描画します。
 - FSは`Series 1`に1つ接続し、そのフレーム内の最大16チャンネルを表示します。
   各フレームに正のサンプルレートが必要です。

@@ -13,12 +13,12 @@ public static class CsvInputBlock
 
     public static NodeDefinition Definition { get; } = new(
         TypeId: TypeId,
-        DisplayName: "CSV Input",
+        DisplayName: "CsvIn",
         Category: "Sources",
         Version: "0.1.0",
         Ports: CreateOutputPorts(),
         NodeType: NodeType.Input,
-        Title: "CsvInput",
+        Title: "CsvIn",
         Subtitle: "File/COM CSV",
         IconPath: IconPath,
         DashboardWidget: new DashboardWidgetDefinition(

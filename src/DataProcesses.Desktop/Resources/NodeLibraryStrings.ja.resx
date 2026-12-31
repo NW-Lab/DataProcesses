@@ -6,6 +6,11 @@
   <data name="CompactToolTip" xml:space="preserve"><value>ノード名の下に入出力を表示する簡潔な表示</value></data>
   <data name="CompactAccessibleName" xml:space="preserve"><value>Node Libraryの簡潔表示</value></data>
   <data name="Communication" xml:space="preserve"><value>Communication（通信）</value></data>
+  <data name="BasicInput" xml:space="preserve"><value>Basic Input</value></data>
+  <data name="AudioInput" xml:space="preserve"><value>Audio Input</value></data>
+  <data name="VisualInput" xml:space="preserve"><value>Visual Input</value></data>
+  <data name="FileInput" xml:space="preserve"><value>File Input</value></data>
+  <data name="CsvInSettings" xml:space="preserve"><value>CsvIn 設定</value></data>
   <data name="NotImplemented" xml:space="preserve"><value>未実装です。このノードは配置・実行できません。</value></data>
   <data name="NotImplementedLabel" xml:space="preserve"><value>未実装</value></data>
 </root>

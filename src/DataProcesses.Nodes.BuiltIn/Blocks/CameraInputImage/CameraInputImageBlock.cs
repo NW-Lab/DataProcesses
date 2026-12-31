@@ -17,7 +17,7 @@ public static class CameraInputImageBlock
 
     public static NodeDefinition Definition { get; } = new(
         TypeId: TypeId,
-        DisplayName: "Camera2Image",
+        DisplayName: "CameraIn",
         Category: "Sources",
         Version: "0.2.0",
         Ports:
@@ -47,7 +47,7 @@ public static class CameraInputImageBlock
                 Description: "RGB24 image frames from the selected local camera or movie source."),
         ],
         NodeType: NodeType.Input,
-        Title: "Camera2Image",
+        Title: "CameraIn",
         Subtitle: "Camera / Movie source",
         IconPath: IconPath,
         DashboardWidget: new DashboardWidgetDefinition(

@@ -789,7 +789,7 @@
                                        Increment="1"
                                        Value="{Binding SelectedNode.MovieInputImageHeight}" />
                     </StackPanel>
-                    <TextBlock Grid.Row="12" Text="CSV Input settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsCsvInputNode}" />
+                    <TextBlock Grid.Row="12" Text="{x:Static resources:NodeLibraryStrings.CsvInSettings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsCsvInputNode}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsCsvInputNode}">
                         <TextBlock Text="Output stream count" FontWeight="SemiBold" />
                         <NumericUpDown Minimum="1"

@@ -2,10 +2,10 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="SettingsHeading" xml:space="preserve"><value>Camera2Image settings</value></data>
+  <data name="SettingsHeading" xml:space="preserve"><value>CameraIn settings</value></data>
   <data name="HelpButton" xml:space="preserve"><value>Help</value></data>
-  <data name="HelpTitle" xml:space="preserve"><value>Camera2Image node Help</value></data>
-  <data name="HelpSummary" xml:space="preserve"><value>Camera2Image captures RGB24 images from a local camera or movie. It supports a one-shot Trigger and runtime mode, playback, camera selection, and status controls.</value></data>
+  <data name="HelpTitle" xml:space="preserve"><value>CameraIn node Help</value></data>
+  <data name="HelpSummary" xml:space="preserve"><value>CameraIn captures RGB24 images from a local camera or movie. It supports a one-shot Trigger and runtime mode, playback, camera selection, and status controls.</value></data>
   <data name="HelpInputHeading" xml:space="preserve"><value>JSON Message input (trigger)</value></data>
   <data name="HelpInputText" xml:space="preserve"><value>Fields are optional. Trigger must be the JSON boolean true to capture one frame from the active source. mode accepts Camera or Movie; play accepts Play or Stop; command accepts getCameraInfo or setCameraNo. setCameraNo requires a non-negative integer cameraNo. autoGain and WB each accept On or Off. whiteBalanceTemperature accepts a number from 2000 to 10000 K. Invalid values for recognized fields produce an error; unknown fields are ignored.
 

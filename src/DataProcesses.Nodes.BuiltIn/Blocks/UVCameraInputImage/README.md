@@ -1,4 +1,4 @@
-# UVCamera2Image Block
+# UVCameraIn Block
 
 Captures sequential RGB24 image frames from a UV camera while playback is enabled.
 
@@ -6,7 +6,7 @@ Captures sequential RGB24 image frames from a UV camera while playback is enable
 
 | Field | Value |
 |---|---|
-| Title | `UVCamera2Image` |
+| Title | `UVCameraIn` |
 | Subtitle | `UV camera stream` |
 | Icon | `icon.png`, 64 x 64 PNG source rendered in the Node Library and canvas. |
 
@@ -39,4 +39,4 @@ Send a JSON Message with `{ "isPlay": true }` to start and `{ "isPlay": false }`
 
 ## Compatibility
 
-The type ID, ports and settings remain unchanged. Existing default `UVCameraInputImage` node and Dashboard widget titles migrate to `UVCamera2Image`; custom names are preserved. The internal implementation retains the `UVCameraInputImage` name.
+The type ID, ports and settings remain unchanged. Existing default `UVCameraInputImage` and `UVCamera2Image` node and Dashboard widget titles migrate to `UVCameraIn`; custom names are preserved. The internal implementation retains the `UVCameraInputImage` name.

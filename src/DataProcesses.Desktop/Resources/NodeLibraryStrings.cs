@@ -12,6 +12,11 @@ public static class NodeLibraryStrings
     public static string CompactToolTip => Get(nameof(CompactToolTip));
     public static string CompactAccessibleName => Get(nameof(CompactAccessibleName));
     public static string Communication => Get(nameof(Communication));
+    public static string BasicInput => Get(nameof(BasicInput));
+    public static string AudioInput => Get(nameof(AudioInput));
+    public static string VisualInput => Get(nameof(VisualInput));
+    public static string FileInput => Get(nameof(FileInput));
+    public static string CsvInSettings => Get(nameof(CsvInSettings));
     public static string NotImplemented => Get(nameof(NotImplemented));
     public static string NotImplementedLabel => Get(nameof(NotImplementedLabel));
 

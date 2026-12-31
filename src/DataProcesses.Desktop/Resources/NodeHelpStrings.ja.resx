@@ -35,6 +35,8 @@
   <data name="WaveFilterInput" xml:space="preserve"><value>時刻付きまたは固定レートの波形を1つ入力します。固定レートには正のサンプルレートが必要です。</value></data>
   <data name="WaveFilterOutput" xml:space="preserve"><value>処理後の波形です。入力の形式、チャンネル、時刻を保持します。</value></data>
   <data name="CameraDescription" xml:space="preserve"><value>ローカルカメラまたは動画からRGB24フレームを取得し、JSON制御を受けて状態をJSONで出力します。</value></data>
+  <data name="CsvInputDescription" xml:space="preserve"><value>ファイルまたはCOMポートからCSVを読み込みます。</value></data>
+  <data name="CsvInputOutputs" xml:space="preserve"><value>CSVの各チャンネルを対応するポートに時系列で出力します。出力数は設定で変更できます。</value></data>
   <data name="MqttInDescription" xml:space="preserve"><value>MQTTトピックフィルターを購読し、JSON Messageを出力します。</value></data>
   <data name="MqttInOutput" xml:space="preserve"><value>受信したJSON payload、MQTT topic、ローカル受信時刻を含むJSON Messageです。</value></data>
   <data name="MqttInHelp" xml:space="preserve"><value>MqttInはMQTTブローカーのトピックフィルターを購読し、有効なJSON payloadを受信topicとローカル受信時刻を付けたJSON Messageとして出力します。Inspectorでブローカー、TLS、認証情報、トピックフィルター、QoSを設定します。接続が切れると再接続します。パスワードはプロジェクト設定に平文で保存されます。</value></data>
@@ -51,19 +53,19 @@
   <data name="MqttBrokerWarning" xml:space="preserve"><value>テスト用です。認証・暗号化はありません。ネットワーク上の機器が送受信できます。信頼できるネットワークでのみ使用してください。</value></data>
   <data name="MqttBrokerHelp" xml:space="preserve"><value>MqttBrokerはFlowの実行中にテスト用MQTTブローカーを起動します。既定のTCPポートは1883で、ネットワーク上の機器から接続できます。ローカル限定を選ぶとこのPCからの接続のみに制限します。認証とTLSはないため、信頼できるネットワークでのみ使用してください。受信ごとにJSON Messageを出力します。topicはMQTT topic、payloadはclientId、content、encoding（utf8またはbase64）、qos、retainです。Payload Outputに接続するとデバッグ表示できます。Flowの停止でブローカーも停止します。</value></data>
   <data name="Mic2WaveDescription" xml:space="preserve"><value>Windowsの既定マイクから波形を取得します。</value></data>
-  <data name="Mic2WaveSettings" xml:space="preserve"><value>Mic2Wave 設定</value></data>
+  <data name="Mic2WaveSettings" xml:space="preserve"><value>MicIn 設定</value></data>
   <data name="Mic2WaveOutput" xml:space="preserve"><value>サンプルレートと時刻情報を持つ、固定レートのモノラルまたはステレオのマイク波形です。</value></data>
-  <data name="Mic2WaveHelp" xml:space="preserve"><value>Mic2WaveはWindowsの既定録音デバイスからWASAPIを使用して1フレーム4096サンプルを取得します。Inspectorで8,000～192,000 HzのサンプルレートとStereo、Left、Rightを選択します。モノラルデバイスでは1つのmonoチャンネルを出力します。出力はサンプルレートと時刻情報を持つ固定レートのFast Streamで、入力はありません。</value></data>
+  <data name="Mic2WaveHelp" xml:space="preserve"><value>MicInはWindowsの既定録音デバイスからWASAPIを使用して1フレーム4096サンプルを取得します。Inspectorで8,000～192,000 HzのサンプルレートとStereo、Left、Rightを選択します。モノラルデバイスでは1つのmonoチャンネルを出力します。出力はサンプルレートと時刻情報を持つ固定レートのFast Streamで、入力はありません。</value></data>
   <data name="MovieFile2ImageDescription" xml:space="preserve"><value>動画ファイルを繰り返し再生し、再生中にRGB24画像を出力します。</value></data>
   <data name="MovieFile2ImageControl" xml:space="preserve"><value>任意のJSON Messageのboolean値isPlayで再生を開始・停止します。</value></data>
   <data name="MovieFile2ImageOutput" xml:space="preserve"><value>設定した幅と高さにリサイズされた連続RGB24 ImageFrameです。</value></data>
-  <data name="MovieFile2ImageHelp" xml:space="preserve"><value>MovieFile2Imageはローカル動画を設定FPSと寸法のRGB24画像に変換し、末尾で先頭に戻ります。Inspectorでパス、FPS、出力寸法を指定します。任意のJSON Messageのboolean値isPlayで再生を開始・停止します。</value></data>
-  <data name="MovieFile2ImageSettings" xml:space="preserve"><value>MovieFile2Image 設定</value></data>
+  <data name="MovieFile2ImageHelp" xml:space="preserve"><value>MovieInはローカル動画を設定FPSと寸法のRGB24画像に変換し、末尾で先頭に戻ります。Inspectorでパス、FPS、出力寸法を指定します。任意のJSON Messageのboolean値isPlayで再生を開始・停止します。</value></data>
+  <data name="MovieFile2ImageSettings" xml:space="preserve"><value>MovieIn 設定</value></data>
   <data name="UVCamera2ImageDescription" xml:space="preserve"><value>カメラ番号で利用できるUVカメラからRGB24画像を取得します。</value></data>
   <data name="UVCamera2ImageControl" xml:space="preserve"><value>任意のJSON Messageのboolean値isPlayで取得を開始・停止します。</value></data>
   <data name="UVCamera2ImageOutput" xml:space="preserve"><value>カメラが返す寸法のRGB24 ImageFrameです。</value></data>
-  <data name="UVCamera2ImageHelp" xml:space="preserve"><value>UVCamera2Imageは指定したカメラ番号から設定FPSでRGB24画像を取得します。任意のJSON Messageのboolean値isPlayで取得を開始・停止します。要求した寸法と実際の出力寸法は異なる場合があります。UVCインターフェースを持たず、カメラ番号で開けないUVカメラもあります。</value></data>
-  <data name="UVCamera2ImageSettings" xml:space="preserve"><value>UVCamera2Image 設定</value></data>
+  <data name="UVCamera2ImageHelp" xml:space="preserve"><value>UVCameraInは指定したカメラ番号から設定FPSでRGB24画像を取得します。任意のJSON Messageのboolean値isPlayで取得を開始・停止します。要求した寸法と実際の出力寸法は異なる場合があります。UVCインターフェースを持たず、カメラ番号で開けないUVカメラもあります。</value></data>
+  <data name="UVCamera2ImageSettings" xml:space="preserve"><value>UVCameraIn 設定</value></data>
   <data name="CameraControlPort" xml:space="preserve"><value>payload.Trigger=trueで現在のモードから1フレーム取得します。payload.modeはCamera|Movie、payload.playはPlay|Stop、payload.commandはgetCameraInfo|setCameraNoを指定します。setCameraNoには整数のpayload.cameraNoが必要です。payload.autoGainとpayload.WBはOn|Off、payload.whiteBalanceTemperatureは2000-10000 Kです。未認識フィールドは無視し、認識する制御の不正値はエラーになります。</value></data>
   <data name="CameraStatusPort" xml:space="preserve"><value>現在のpayload.isMode（Camera|Movie）、payload.isPlay（boolean）、payload.cameraNo、設定されたpayload.width/heightとpayload.fps、要求中のpayload.autoGain、payload.WB、payload.whiteBalanceTemperatureを出力します。制御状態の変更時とgetCameraInfoで出力します。</value></data>
   <data name="CameraImagePort" xml:space="preserve"><value>選択されたカメラまたは動画からのRGB24 ImageFrameです。寸法はソースから実際に返された値です。</value></data>

@@ -13,7 +13,7 @@ public static class MicInputFSBlock
 
     public static NodeDefinition Definition { get; } = new(
         TypeId: TypeId,
-        DisplayName: "Mic2Wave",
+        DisplayName: "MicIn",
         Category: "Sources",
         Version: "0.1.0",
         Ports:
@@ -27,7 +27,7 @@ public static class MicInputFSBlock
                 Description: "Fixed-rate mono or stereo microphone samples with sample-rate and timing metadata."),
         ],
         NodeType: NodeType.Input,
-        Title: "Mic2Wave",
+        Title: "MicIn",
         Subtitle: "Microphone Fast Stream",
         IconPath: IconPath,
         Description: "Captures waveforms from the Windows default microphone.");

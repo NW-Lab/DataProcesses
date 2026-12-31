@@ -8,5 +8,5 @@
   <data name="TimeSpan" xml:space="preserve"><value>表示時間幅（ミリ秒）</value></data>
   <data name="Series" xml:space="preserve"><value>表示する系列</value></data>
   <data name="DashboardSelection" xml:space="preserve"><value>Dashboardでも系列を選択可能にする</value></data>
-  <data name="HelpText" xml:space="preserve"><value>CsvInputの各出力など最大16系列のTS、または系列1に1つの複数チャンネルFSを接続します。TSとFSは混在できません。Inspectorで表示系列を選択し、必要に応じてDashboardでも選択できます。複数形式の接続元ではInspectorでTSまたはFSを選びます。系列ごとの履歴には上限があります。</value></data>
+  <data name="HelpText" xml:space="preserve"><value>CsvInの各出力など最大16系列のTS、または系列1に1つの複数チャンネルFSを接続します。TSとFSは混在できません。Inspectorで表示系列を選択し、必要に応じてDashboardでも選択できます。複数形式の接続元ではInspectorでTSまたはFSを選びます。系列ごとの履歴には上限があります。</value></data>
 </root>

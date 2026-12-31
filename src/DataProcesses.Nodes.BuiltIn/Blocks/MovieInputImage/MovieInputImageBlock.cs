@@ -14,7 +14,7 @@ public static class MovieInputImageBlock
 
     public static NodeDefinition Definition { get; } = new(
         TypeId: TypeId,
-        DisplayName: "MovieFile2Image",
+        DisplayName: "MovieIn",
         Category: "Sources",
         Version: "0.1.0",
         Ports:
@@ -36,7 +36,7 @@ public static class MovieInputImageBlock
                 Description: "Sequential RGB24 frames decoded from the movie and resized to the configured dimensions."),
         ],
         NodeType: NodeType.Input,
-        Title: "MovieFile2Image",
+        Title: "MovieIn",
         Subtitle: "Movie playback",
         IconPath: IconPath,
         DashboardWidget: new DashboardWidgetDefinition(

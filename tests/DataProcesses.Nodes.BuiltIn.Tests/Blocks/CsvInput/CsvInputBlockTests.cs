@@ -16,9 +16,9 @@ public sealed class CsvInputBlockTests
             factory => string.Equals(factory.Definition.TypeId, CsvInputBlock.TypeId, StringComparison.Ordinal));
 
         Assert.Equal(CsvInputBlock.TypeId, factory.Definition.TypeId);
-        Assert.Equal("CSV Input", factory.Definition.DisplayName);
+        Assert.Equal("CsvIn", factory.Definition.DisplayName);
         Assert.Equal(NodeType.Input, factory.Definition.NodeType);
-        Assert.Equal("CsvInput", factory.Definition.Title);
+        Assert.Equal("CsvIn", factory.Definition.Title);
         Assert.Equal("File/COM CSV", factory.Definition.Subtitle);
     }
 

@@ -14,7 +14,7 @@ public static class UVCameraInputImageBlock
 
     public static NodeDefinition Definition { get; } = new(
         TypeId,
-        "UVCamera2Image",
+        "UVCameraIn",
         "Sources",
         "0.1.0",
         [
@@ -24,7 +24,7 @@ public static class UVCameraInputImageBlock
                 Description: "RGB24 image frames with the dimensions returned by the camera."),
         ],
         NodeType.Input,
-        "UVCamera2Image",
+        "UVCameraIn",
         "UV camera stream",
         IconPath,
         new DashboardWidgetDefinition(IsVisibleByDefault: true, GridWidth: 3, GridHeight: 2),

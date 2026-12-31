@@ -53,11 +53,11 @@
                 <TextBlock Text="{x:Static resources:SourceNodeStrings.MqttOutHelp}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:SourceNodeStrings.MqttBrokerSettings}" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:SourceNodeStrings.MqttBrokerHelp}" TextWrapping="Wrap" />
-                <TextBlock Text="Mic2Wave" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="MicIn" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:SourceNodeStrings.Mic2WaveHelp}" TextWrapping="Wrap" />
-                <TextBlock Text="MovieFile2Image" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="MovieIn" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:SourceNodeStrings.MovieFile2ImageHelp}" TextWrapping="Wrap" />
-                <TextBlock Text="UVCamera2Image" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="UVCameraIn" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:SourceNodeStrings.UVCamera2ImageHelp}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:HeatmapOutputStrings.HelpHeading}"
                            FontWeight="SemiBold"

@@ -31,6 +31,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.Trigger;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
@@ -145,6 +146,38 @@ public sealed class FlowEditorViewTests
                     Assert.True(position.X >= 0);
                     Assert.True(position.X + label.Bounds.Width <= row.Bounds.Width);
                 }
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task NodeLibrary_ShowsInputSubgroupAndRequestedNodeOrder()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            Application.Current!.Styles.Add(new FluentTheme());
+            INodeFactory[] factories = [new TriggerNodeFactory(), new TestSignalOutputNodeFactory()];
+            var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService());
+            var window = new Window { Width = 1000, Height = 700, Content = new FlowEditorView { DataContext = editor } };
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var text = window.GetVisualDescendants().OfType<TextBlock>().Where(item => item.IsEffectivelyVisible).ToArray();
+                Assert.Contains(text, item => item.Text == NodeLibraryStrings.BasicInput);
+                var trigger = Assert.Single(text, item => item.Text == "Trigger" && item.DataContext is PaletteNodeViewModel);
+                var signal = Assert.Single(text, item => item.Text == "TestSignal" && item.DataContext is PaletteNodeViewModel);
+                var triggerPosition = trigger.TranslatePoint(default, window);
+                var signalPosition = signal.TranslatePoint(default, window);
+                Assert.NotNull(triggerPosition);
+                Assert.NotNull(signalPosition);
+                Assert.True(triggerPosition.Value.Y < signalPosition.Value.Y);
             }
             finally
             {

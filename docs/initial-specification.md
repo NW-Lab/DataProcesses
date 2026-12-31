@@ -68,7 +68,7 @@ DataProcessesは、計測データや時系列データを、視覚的なノー�
 
 ノードはノードパレットからキャンバスへドラッグ＆ドロップして配置します。パレット項目を選択しただけの状態でキャンバスをクリックしても、新しいノードは作成しません。キャンバス上の既存ノードはドラッグで移動します。
 
-ノードパレットは、原則として各Blockの`NodeType`でグループ化します。表示上の例外として、`Communication`グループには上から`Serial`（SerialIn、SerialOut）、`BLE`（BleIn、BleNotify、BleOut）、`MQTT`（MqttBroker、MqttIn、MqttOut）の順に配置します。Blockの`NodeType`や既存Flowの契約は変更しません。`DEBUG`、`INPUT`、`Basic Process`、`OUTPUT`のグループも引き続き利用でき、カテゴリー文字列による補助的な分類を保持します。
+ノードパレットは、原則として各Blockの`NodeType`でグループ化します。`INPUT`は`DEBUG`と`Communication`の間に置き、`Basic Input`（Trigger、TestSignal）、`Audio Input`（MicIn）、`Visual Input`（CameraIn、UVCameraIn）、`File Input`（CsvIn、MovieIn）を順に表示します。その他の入力Blockも元のカテゴリーに表示します。`Communication`には`Serial`（SerialIn、SerialOut）、`BLE`（BleIn、BleNotify、BleOut）、`MQTT`（MqttBroker、MqttIn、MqttOut）の順に配置します。Blockの`NodeType`、type ID、ポート契約は変更しません。既存Flowの旧標準名だけを新名称に移行し、カスタム名を保持します。
 
 パレットにデータ系統・スキーマによる絞り込みは設けず、各Blockの入力・出力ポート表示で対応データを確認します。パレット項目とキャンバス上のBlockには情報ボタンを置き、Blockの説明と各入力・出力ポートのデータ系統、詳細スキーマ、用途を表示します。接続先の入力ポートが許容するスキーマに応じて、柔軟な出力ポートのスキーマを選択します。Fast StreamのTS、FS、Vectorなどの型安全性と接続検証は維持します。
 
@@ -94,7 +94,7 @@ Node-REDは、パレットへノードを追加することを主要な拡張方
 |---|---|---|---|---|---|
 | Test Signal | `INPUT` | Payload（内部契約名: JSON Message）（任意） | `FastStreamFrame`、Payload（内部契約名: JSON Message） | 開始時に、設定された有効状態をPayloadで出力し、有効な場合は1 kHz・256サンプルの正弦波または矩形波フレームを1件出力する。Payload入力で`isEnabled`、`waveType`、`frequency`、`amplitude`を更新でき、既定では入力PayloadをそのままPayload出力へ通過させる。 | ホワイトノイズ、チャンネル数・ブロック長の設定、連続生成。 |
 | Test Signal (FS) | `INPUT` | なし | `FastStreamFrame` | 設定された正弦波または矩形波を256サンプル生成し、`SampleRateHertz`に整数サンプルレート（既定44.1 kHz）を設定する。Peak強度と周波数もInspectorで設定できる。 | 複数波形、複数チャンネル、連続生成。 |
-| Mic Input (FS) | `INPUT` | なし | `FastStreamFrame` | Windows既定録音デバイスから4096サンプルを収録し、設定HzとStereoまたはLeft/Right選択に応じたチャンネルで出力する。Monoデバイスは1チャンネルで出力する。 | デバイス選択、ホットスワップ、複数デバイス同期。 |
+| MicIn | `INPUT` | なし | `FastStreamFrame` | Windows既定録音デバイスから4096サンプルを収録し、設定HzとStereoまたはLeft/Right選択に応じたチャンネルで出力する。Monoデバイスは1チャンネルで出力する。 | デバイス選択、ホットスワップ、複数デバイス同期。 |
 | Wave2Audio | `OUTPUT` | FSの`FastStreamFrame` | なし | Windows既定再生デバイスへ固定レート音声を出力する。DashboardのMuteは再生のみを一時停止し、録音は継続する。DashboardのRecordボタンでWAV録音を開始/停止し、保存フォルダとprefixはInspectorで設定する。詳細は[Wave2Audio](wave2audio.md)。 | 出力デバイス選択、複数出力、録音形式設定。 |
 | MqttIn | `INPUT` | なし | JSON Message (`JsonMessage`) | MQTT brokerを購読し、UTF-8 JSON payloadを`JsonMessage`として出力する。受信topicを`topic`に、JSON本文を`payload`に設定し、実行中は切断後に再接続する。 | WebSocket transport、client証明書、secret store連携。 |
 | MqttOut | `OUTPUT` | JSON Message (`JsonMessage`) | なし | `payload`のみをUTF-8 JSONでMQTT publishする。Inspector topicが空なら入力messageのtopicを使用し、QoSとretainを選択できる。 | WebSocket transport、client証明書、secret store連携。 |

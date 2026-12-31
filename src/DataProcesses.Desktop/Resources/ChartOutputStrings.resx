@@ -8,5 +8,5 @@
   <data name="TimeSpan" xml:space="preserve"><value>Time window (ms)</value></data>
   <data name="Series" xml:space="preserve"><value>Visible series</value></data>
   <data name="DashboardSelection" xml:space="preserve"><value>Allow series selection on Dashboard</value></data>
-  <data name="HelpText" xml:space="preserve"><value>Connect up to 16 TS series, such as individual CsvInput outputs, or one multi-channel FS source to series 1. Do not mix TS and FS. Select visible series in the Inspector and optionally on the Dashboard. For a flexible source, select TS or FS in the Inspector. The chart keeps a bounded history for each series.</value></data>
+  <data name="HelpText" xml:space="preserve"><value>Connect up to 16 TS series, such as individual CsvIn outputs, or one multi-channel FS source to series 1. Do not mix TS and FS. Select visible series in the Inspector and optionally on the Dashboard. For a flexible source, select TS or FS in the Inspector. The chart keeps a bounded history for each series.</value></data>
 </root>

@@ -2,10 +2,10 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="SettingsHeading" xml:space="preserve"><value>Camera2Image 設定</value></data>
+  <data name="SettingsHeading" xml:space="preserve"><value>CameraIn 設定</value></data>
   <data name="HelpButton" xml:space="preserve"><value>ヘルプ</value></data>
-  <data name="HelpTitle" xml:space="preserve"><value>Camera2Imageノードのヘルプ</value></data>
-  <data name="HelpSummary" xml:space="preserve"><value>Camera2Imageはローカルカメラまたは動画からRGB24画像を取得します。単発Triggerと、実行中のモード、再生、カメラ選択、状態出力の制御に対応します。</value></data>
+  <data name="HelpTitle" xml:space="preserve"><value>CameraInノードのヘルプ</value></data>
+  <data name="HelpSummary" xml:space="preserve"><value>CameraInはローカルカメラまたは動画からRGB24画像を取得します。単発Triggerと、実行中のモード、再生、カメラ選択、状態出力の制御に対応します。</value></data>
   <data name="HelpInputHeading" xml:space="preserve"><value>JSON Message入力（trigger）</value></data>
   <data name="HelpInputText" xml:space="preserve"><value>各フィールドは任意です。TriggerはJSON booleanのtrueで、現在の入力元から1フレーム取得します。modeはCameraまたはMovie、playはPlayまたはStop、commandはgetCameraInfoまたはsetCameraNoです。setCameraNoには0以上の整数cameraNoが必要です。autoGainとWBはそれぞれOnまたはOff、whiteBalanceTemperatureは2000-10000 Kの数値を指定します。認識するフィールドの不正値はエラーになり、未認識フィールドは無視されます。
 

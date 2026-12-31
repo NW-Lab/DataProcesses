@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 
 using DataProcesses.Plugin.Abstractions;
+using NodeKind = DataProcesses.Plugin.Abstractions.NodeType;
 
 namespace DataProcesses.Desktop.ViewModels;
 
@@ -31,11 +32,16 @@ public sealed class PaletteNodeGroupViewModel : ViewModelBase
             ? Nodes.GroupBy(node => NodePaletteViewModel.GetCommunicationCategory(node)
                     ?? throw new InvalidOperationException($"Unknown communication node type '{node.TypeId}'."))
                 .OrderBy(group => GetCommunicationCategoryOrder(group.Key))
-            : Nodes.GroupBy(static node => GetCategoryName(node.Category), StringComparer.OrdinalIgnoreCase)
-                .OrderBy(static group => group.Key, StringComparer.OrdinalIgnoreCase);
+            : Nodes.GroupBy(node => nodeType == NodeKind.Input
+                    ? NodePaletteViewModel.GetInputCategory(node) ?? GetCategoryName(node.Category)
+                    : GetCategoryName(node.Category), StringComparer.OrdinalIgnoreCase)
+                .OrderBy(group => nodeType == NodeKind.Input ? NodePaletteViewModel.GetInputCategoryOrder(group.Key) : 0)
+                .ThenBy(static group => group.Key, StringComparer.OrdinalIgnoreCase);
         foreach (var category in categories)
         {
-            Categories.Add(new PaletteNodeCategoryViewModel(category.Key, category));
+            Categories.Add(new PaletteNodeCategoryViewModel(category.Key, nodeType == NodeKind.Input
+                ? category.OrderBy(NodePaletteViewModel.GetInputNodeOrder).ThenBy(node => node.DisplayName, StringComparer.OrdinalIgnoreCase)
+                : category));
         }
     }
 
@@ -49,7 +55,8 @@ public sealed class PaletteNodeGroupViewModel : ViewModelBase
 
     public int Count => Nodes.Count;
 
-    public bool ShowCategoryHeaders => NodeType is null || Categories.Count > 1;
+    public bool ShowCategoryHeaders => NodeType is null || Categories.Count > 1
+        || (NodeType == NodeKind.Input && Nodes.Any(node => NodePaletteViewModel.GetInputCategory(node) is not null));
 
     public bool IsExpanded
     {
