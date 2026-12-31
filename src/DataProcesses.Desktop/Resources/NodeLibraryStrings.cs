@@ -12,6 +12,7 @@ public static class NodeLibraryStrings
     public static string CompactToolTip => Get(nameof(CompactToolTip));
     public static string CompactAccessibleName => Get(nameof(CompactAccessibleName));
     public static string Communication => Get(nameof(Communication));
+    public static string BiologicalAnalysis => Get(nameof(BiologicalAnalysis));
     public static string BasicInput => Get(nameof(BasicInput));
     public static string AudioInput => Get(nameof(AudioInput));
     public static string VisualInput => Get(nameof(VisualInput));

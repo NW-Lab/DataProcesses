@@ -218,6 +218,41 @@ public sealed class FlowEditorViewTests
         }, CancellationToken.None);
     }
 
+    [Fact]
+    public async Task NodeLibrary_ShowsBiologicalNodesWithoutSubgroupHeading()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            Application.Current!.Styles.Add(new FluentTheme());
+            INodeFactory[] factories = [new HeartRateTSNodeFactory(), new HeartRateImageNodeFactory(),
+                new Wave2BreathNodeFactory(), new Image2BreathNodeFactory()];
+            var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService());
+            var window = new Window { Width = 1000, Height = 700, Content = new FlowEditorView { DataContext = editor } };
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var text = window.GetVisualDescendants().OfType<TextBlock>().Where(item => item.IsEffectivelyVisible).ToArray();
+                Assert.Contains(text, item => item.Text == NodeLibraryStrings.BiologicalAnalysis);
+                Assert.DoesNotContain(text, item => item.DataContext is PaletteNodeCategoryViewModel);
+                var positions = new[] { "Image2Breath", "Wave2Breath", "Image2HeartRate", "Wave2HeartRate" }
+                    .Select(name => Assert.Single(text, item => item.Text == name && item.DataContext is PaletteNodeViewModel)
+                        .TranslatePoint(default, window)).ToArray();
+                Assert.All(positions, position => Assert.NotNull(position));
+                for (var index = 1; index < positions.Length; index++)
+                {
+                    Assert.True(positions[index - 1]!.Value.Y < positions[index]!.Value.Y);
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

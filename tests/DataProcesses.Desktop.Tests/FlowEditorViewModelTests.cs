@@ -3348,7 +3348,7 @@ public sealed class FlowEditorViewModelTests
                 output.Categories.Select(category => category.DisplayName));
             Assert.Equal(["TextOut", "ChartOut", "ImageOut"], output.Categories[0].Nodes.Select(node => node.Title));
             Assert.Equal(["AudioOut"], output.Categories[1].Nodes.Select(node => node.Title));
-            Assert.Equal(["TextFileOut", "ImageFileOut", "MovieFileOut", "CsvOut"],
+            Assert.Equal(["TextFileOut", "CsvOut", "ImageFileOut", "MovieFileOut"],
                 output.Categories[2].Nodes.Select(node => node.Title));
             Assert.Equal(["PythonOut"], output.Categories[3].Nodes.Select(node => node.Title));
             Assert.Equal(["External Output"], output.Categories[4].Nodes.Select(node => node.Title));
@@ -3358,8 +3358,46 @@ public sealed class FlowEditorViewModelTests
 
             palette.SearchText = "FileOutput";
             var filtered = Assert.Single(palette.Groups);
-            Assert.Equal(["TextFileOut", "ImageFileOut", "MovieFileOut", "CsvOut"],
+            Assert.Equal(["TextFileOut", "CsvOut", "ImageFileOut", "MovieFileOut"],
                 Assert.Single(filtered.Categories).Nodes.Select(node => node.Title));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
+    }
+
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
+    public void Palette_GroupsBiologicalAnalysisLastWithoutSubgroups(string culture)
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var palette = new NodePaletteViewModel(new BuiltInNodePlugin().NodeFactories);
+            var biological = palette.Groups.Last();
+            Assert.Equal(NodeLibraryStrings.BiologicalAnalysis, biological.DisplayName);
+            Assert.False(biological.ShowCategoryHeaders);
+            Assert.Equal(["Image2Breath", "Wave2Breath", "Image2HeartRate", "Wave2HeartRate"],
+                biological.Nodes.Select(node => node.Title));
+            Assert.Equal(biological.Nodes, Assert.Single(biological.Categories).Nodes);
+            Assert.All(biological.Nodes, node => Assert.Equal(NodeType.BasicProcess, node.NodeType));
+            Assert.DoesNotContain(palette.Groups.Where(group => group != biological).SelectMany(group => group.Nodes),
+                node => node.TypeId is Image2BreathBlock.TypeId or Wave2BreathBlock.TypeId
+                    or HeartRateImageBlock.TypeId or HeartRateTSBlock.TypeId);
+
+            biological.IsExpanded = false;
+            palette.SearchText = "Biological Analysis";
+            var result = Assert.Single(palette.Groups);
+            Assert.True(result.IsExpanded);
+            Assert.False(result.ShowCategoryHeaders);
+            Assert.Equal(4, result.Count);
+            palette.SearchText = "Basic Process";
+            Assert.DoesNotContain(palette.FilteredNodes, node => node.TypeId == Image2BreathBlock.TypeId);
+            palette.SearchText = string.Empty;
+            Assert.False(palette.Groups.Last().IsExpanded);
         }
         finally
         {

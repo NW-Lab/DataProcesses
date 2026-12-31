@@ -10,6 +10,7 @@ public sealed class PaletteNodeGroupViewModel : ViewModelBase
     private const string UncategorizedName = "Other";
 
     private readonly Action<bool>? expandedChanged;
+    private readonly bool isBiological;
     private bool isExpanded;
 
     public PaletteNodeGroupViewModel(
@@ -17,7 +18,8 @@ public sealed class PaletteNodeGroupViewModel : ViewModelBase
         string displayName,
         IEnumerable<PaletteNodeViewModel> nodes,
         bool isExpanded = true,
-        Action<bool>? expandedChanged = null)
+        Action<bool>? expandedChanged = null,
+        bool isBiological = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
         ArgumentNullException.ThrowIfNull(nodes);
@@ -27,8 +29,11 @@ public sealed class PaletteNodeGroupViewModel : ViewModelBase
         Nodes = new(nodes);
         this.isExpanded = isExpanded;
         this.expandedChanged = expandedChanged;
+        this.isBiological = isBiological;
 
-        var categories = nodeType is null
+        var categories = isBiological
+            ? Nodes.GroupBy(_ => string.Empty).OrderBy(group => group.Key)
+            : nodeType is null
             ? Nodes.GroupBy(node => NodePaletteViewModel.GetCommunicationCategory(node)
                     ?? throw new InvalidOperationException($"Unknown communication node type '{node.TypeId}'."))
                 .OrderBy(group => GetCommunicationCategoryOrder(group.Key))
@@ -60,9 +65,9 @@ public sealed class PaletteNodeGroupViewModel : ViewModelBase
 
     public int Count => Nodes.Count;
 
-    public bool ShowCategoryHeaders => NodeType is null || Categories.Count > 1
+    public bool ShowCategoryHeaders => !isBiological && (NodeType is null || Categories.Count > 1
         || (NodeType == NodeKind.Input && Nodes.Any(node => NodePaletteViewModel.GetInputCategory(node) is not null))
-        || (NodeType == NodeKind.Output && Nodes.Any(node => NodePaletteViewModel.GetOutputCategory(node) is not null));
+        || (NodeType == NodeKind.Output && Nodes.Any(node => NodePaletteViewModel.GetOutputCategory(node) is not null)));
 
     public bool IsExpanded
     {
