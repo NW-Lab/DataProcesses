@@ -14,7 +14,7 @@ public static class MovieFileOutputBlock
 
     public static readonly NodeDefinition Definition = new(
         TypeId: TypeId,
-        DisplayName: "Movie File Output",
+        DisplayName: "MovieFileOut",
         Category: "Output",
         Version: "0.1.0",
         Ports:
@@ -36,7 +36,7 @@ public static class MovieFileOutputBlock
                 Description: "Optionally configures filePath, framesPerSecond, fourCc, overwriteExisting, and command (Start or Stop)."),
         ],
         NodeType: NodeType.Output,
-        Title: "Movie File Output",
+        Title: "MovieFileOut",
         Subtitle: "OpenCV video file sink",
         IconPath: IconPath,
         DashboardWidget: new DashboardWidgetDefinition(IsVisibleByDefault: false),

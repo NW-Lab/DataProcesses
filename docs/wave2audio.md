@@ -1,6 +1,6 @@
-# Wave2Audio
+# AudioOut
 
-Wave2Audio plays fixed-rate mono or stereo Fast Stream frames through the Windows
+AudioOut (formerly Wave2Audio) plays fixed-rate mono or stereo Fast Stream frames through the Windows
 default audio output and can record them as WAV. Each frame requires an integer
 sample rate between 8,000 and 192,000 Hz and equal-length channels. Timed TS
 input is not supported or automatically resampled.

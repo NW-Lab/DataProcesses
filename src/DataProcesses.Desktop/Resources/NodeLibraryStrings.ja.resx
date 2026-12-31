@@ -10,6 +10,13 @@
   <data name="AudioInput" xml:space="preserve"><value>Audio Input</value></data>
   <data name="VisualInput" xml:space="preserve"><value>Visual Input</value></data>
   <data name="FileInput" xml:space="preserve"><value>File Input</value></data>
+  <data name="DashboardOutput" xml:space="preserve"><value>Dashboard</value></data>
+  <data name="AudioOutput" xml:space="preserve"><value>Audio Output</value></data>
+  <data name="FileOutput" xml:space="preserve"><value>FileOutput</value></data>
+  <data name="CsvOutSettings" xml:space="preserve"><value>CsvOut 設定</value></data>
+  <data name="AudioOutName" xml:space="preserve"><value>AudioOut</value></data>
+  <data name="ImageOutName" xml:space="preserve"><value>ImageOut</value></data>
+  <data name="OtherOutput" xml:space="preserve"><value>Other</value></data>
   <data name="CsvInSettings" xml:space="preserve"><value>CsvIn 設定</value></data>
   <data name="NotImplemented" xml:space="preserve"><value>未実装です。このノードは配置・実行できません。</value></data>
   <data name="NotImplementedLabel" xml:space="preserve"><value>未実装</value></data>

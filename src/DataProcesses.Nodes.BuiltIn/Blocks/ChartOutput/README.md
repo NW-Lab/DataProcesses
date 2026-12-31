@@ -1,7 +1,7 @@
-# ChartOutput
+# ChartOut
 
 Charts TS series or one multi-channel FS stream on the Dashboard. See
-[ChartOutput user guide](../../../../docs/chart-output.md) for connections,
+[ChartOut user guide](../../../../docs/chart-output.md) for connections,
 selection, limits, and migration.
 
 | Port | Family | Schema |

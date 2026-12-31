@@ -84,7 +84,7 @@ Block-specific settings use this JSON shape:
 | `MovieInputImage/` | `dataprocesses.input.movie-image` | MovieIn: standalone movie source emitting RGB24 frames at a configured FPS while JSON `isPlay` is true. |
 | `UVCameraInputImage/` | `dataprocesses.input.uv-camera-image` | UVCameraIn: UV camera source emitting RGB24 frames while JSON `isPlay` is true. |
 | `MicInputFS/` | `dataprocesses.input.mic-fs` | MicIn: Windows default microphone source with configurable sample rate and Stereo/Left/Right Fast Stream output. |
-| `AudioOutFS/` | `dataprocesses.output.audio-fs` | Wave2Audio: WASAPI fixed-rate audio playback with Dashboard mute/record controls and Inspector-selected WAV folder/prefix. |
+| `AudioOutFS/` | `dataprocesses.output.audio-fs` | AudioOut: WASAPI fixed-rate audio playback with Dashboard mute/record controls and Inspector-selected WAV folder/prefix. |
 | `MqttIn/` | `dataprocesses.input.mqtt-in` | MqttIn: MQTT subscription source that parses broker payloads as JSON and emits `JsonMessage` packets. |
 | `MqttOut/` | `dataprocesses.output.mqtt-out` | MqttOut: publishes JSON Message payloads to an MQTT broker with configurable topic, QoS, and retain behavior. |
 | `MqttBroker/` | `dataprocesses.communication.mqtt-broker` | Unauthenticated test MQTT broker with JSON Message debug output. |
@@ -102,16 +102,16 @@ Block-specific settings use this JSON shape:
 | `HumansImage/` | `dataprocesses.analysis.humans-image` | Image2FaceCount: experimental skin-color face-candidate count from image frames. |
 | `Image2Breath/` | `dataprocesses.analysis.breath-image` | Experimental image-to-respiration estimator with Inspector-selected JSON rate, TS rate, or filtered TS waveform. |
 | `Wave2Breath/` | `dataprocesses.analysis.breath-st` | Experimental waveform respiration estimator with selected JSON or Stream rate and optional JSON anomaly events. |
-| `TextOutput/` | `dataprocesses.output.stream` | Unified TS, FS, or Vector Dashboard text sink with Payload-controlled output limits. |
-| `TextFileOutput/` | `dataprocesses.output.text-file` | UTF-8 text file sink with Append/New and Payload-controlled output limits. |
+| `TextOutput/` | `dataprocesses.output.stream` | TextOut: unified TS, FS, or Vector Dashboard text sink with Payload-controlled output limits. |
+| `TextFileOutput/` | `dataprocesses.output.text-file` | TextFileOut: diagnostic UTF-8 text file sink with Append/New and Payload-controlled output limits. |
 | `HeatmapOutput/` | `dataprocesses.output.vector-chart` | Fast Stream vector heatmap with a Dashboard display and RGB24 image output. |
-| `ChartOutput/` | `dataprocesses.output.stream-chart-st` | Unified TS/FS chart with up to 16 series, selectable in the Inspector and optionally on the Dashboard. |
-| `ImageOutput/` | `dataprocesses.output.image` | ImageDisplay: OpenCV `imshow` image sink with window settings, optional JSON Message controls, and a Dashboard preview. |
-| `ImageFileOutput/` | `dataprocesses.output.image-file` | OpenCV `imwrite` sink with numbered image-sequence output or explicit single-file overwrite mode. |
-| `MovieFileOutput/` | `dataprocesses.output.movie-file` | OpenCV `VideoWriter` sink with Inspector auto-start, Payload Start/Stop control, and explicit overwrite protection. |
-| `PythonOutput/` | `dataprocesses.output.python` | Typed Fast Stream/JSON boundary that emits deferred-delivery status; it does not launch Python yet. |
+| `ChartOutput/` | `dataprocesses.output.stream-chart-st` | ChartOut: unified TS/FS chart with up to 16 series, selectable in the Inspector and optionally on the Dashboard. |
+| `ImageOutput/` | `dataprocesses.output.image` | ImageOut: OpenCV `imshow` image sink with window settings, optional JSON Message controls, and a Dashboard preview. |
+| `ImageFileOutput/` | `dataprocesses.output.image-file` | ImageFileOut: OpenCV `imwrite` sink with numbered image-sequence output or explicit single-file overwrite mode. |
+| `MovieFileOutput/` | `dataprocesses.output.movie-file` | MovieFileOut: OpenCV `VideoWriter` sink with Inspector auto-start, Payload Start/Stop control, and explicit overwrite protection. |
+| `PythonOutput/` | `dataprocesses.output.python` | PythonOut: typed Fast Stream/JSON boundary that emits deferred-delivery status; it does not launch Python yet. |
 | `PayloadOutput/` | `dataprocesses.output.payload` | Debug-oriented Payload sink that appends timestamped entries for dashboard inspection. |
-| `CsvOutput/` | `dataprocesses.output.csv` | Fast Stream CSV sink that writes configured spans and tagged channels. |
+| `CsvOutput/` | `dataprocesses.output.csv` | CsvOut: Fast Stream CSV sink that writes configured spans and tagged channels. |
 
 `BleInputTS/`, `BleInputFS/`, and `BleInputVector/` contain the established typed runtime adapters reused internally by the unified `BleInput` node. Their retired type IDs are migrated when a saved project is loaded and are not registered as separate Node Library entries.
 

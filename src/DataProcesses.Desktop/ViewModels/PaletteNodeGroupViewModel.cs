@@ -34,13 +34,18 @@ public sealed class PaletteNodeGroupViewModel : ViewModelBase
                 .OrderBy(group => GetCommunicationCategoryOrder(group.Key))
             : Nodes.GroupBy(node => nodeType == NodeKind.Input
                     ? NodePaletteViewModel.GetInputCategory(node) ?? GetCategoryName(node.Category)
+                    : nodeType == NodeKind.Output
+                        ? NodePaletteViewModel.GetOutputCategory(node) ?? GetCategoryName(node.Category)
                     : GetCategoryName(node.Category), StringComparer.OrdinalIgnoreCase)
-                .OrderBy(group => nodeType == NodeKind.Input ? NodePaletteViewModel.GetInputCategoryOrder(group.Key) : 0)
+                .OrderBy(group => nodeType == NodeKind.Input ? NodePaletteViewModel.GetInputCategoryOrder(group.Key)
+                    : nodeType == NodeKind.Output ? NodePaletteViewModel.GetOutputCategoryOrder(group.Key) : 0)
                 .ThenBy(static group => group.Key, StringComparer.OrdinalIgnoreCase);
         foreach (var category in categories)
         {
             Categories.Add(new PaletteNodeCategoryViewModel(category.Key, nodeType == NodeKind.Input
                 ? category.OrderBy(NodePaletteViewModel.GetInputNodeOrder).ThenBy(node => node.DisplayName, StringComparer.OrdinalIgnoreCase)
+                : nodeType == NodeKind.Output
+                    ? category.OrderBy(NodePaletteViewModel.GetOutputNodeOrder).ThenBy(node => node.DisplayName, StringComparer.OrdinalIgnoreCase)
                 : category));
         }
     }
@@ -56,7 +61,8 @@ public sealed class PaletteNodeGroupViewModel : ViewModelBase
     public int Count => Nodes.Count;
 
     public bool ShowCategoryHeaders => NodeType is null || Categories.Count > 1
-        || (NodeType == NodeKind.Input && Nodes.Any(node => NodePaletteViewModel.GetInputCategory(node) is not null));
+        || (NodeType == NodeKind.Input && Nodes.Any(node => NodePaletteViewModel.GetInputCategory(node) is not null))
+        || (NodeType == NodeKind.Output && Nodes.Any(node => NodePaletteViewModel.GetOutputCategory(node) is not null));
 
     public bool IsExpanded
     {

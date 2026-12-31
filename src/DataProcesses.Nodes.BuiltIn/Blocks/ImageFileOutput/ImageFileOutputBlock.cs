@@ -14,7 +14,7 @@ public static class ImageFileOutputBlock
 
     public static readonly NodeDefinition Definition = new(
         TypeId: TypeId,
-        DisplayName: "Image File Output",
+        DisplayName: "ImageFileOut",
         Category: "Output",
         Version: "0.1.0",
         Ports:
@@ -36,7 +36,7 @@ public static class ImageFileOutputBlock
                 Description: "Optionally changes filePath and writeMode for subsequent images."),
         ],
         NodeType: NodeType.Output,
-        Title: "Image File Output",
+        Title: "ImageFileOut",
         Subtitle: "OpenCV image file sink",
         IconPath: IconPath,
         DashboardWidget: new DashboardWidgetDefinition(IsVisibleByDefault: false),

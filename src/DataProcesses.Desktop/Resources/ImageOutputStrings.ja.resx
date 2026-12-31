@@ -2,8 +2,8 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="SettingsHeading" xml:space="preserve"><value>ImageDisplay 設定</value></data>
-  <data name="HelpText" xml:space="preserve"><value>ImageDisplayはGray8、RGB24またはRGBA32画像をOpenCVウィンドウとDashboardプレビューに表示します。ウィンドウ名、モード、NormalモードのサイズはInspectorまたは任意のJSON Messageで設定します。実行中の変更は次の画像から反映され、保存設定は変わりません。OpenCV HighGUIが動作するGUI環境が必要です。</value></data>
+  <data name="SettingsHeading" xml:space="preserve"><value>ImageOut 設定</value></data>
+  <data name="HelpText" xml:space="preserve"><value>ImageOutはGray8、RGB24またはRGBA32画像をOpenCVウィンドウとDashboardプレビューに表示します。ウィンドウ名、モード、NormalモードのサイズはInspectorまたは任意のJSON Messageで設定します。実行中の変更は次の画像から反映され、保存設定は変わりません。OpenCV HighGUIが動作するGUI環境が必要です。</value></data>
   <data name="WindowName" xml:space="preserve"><value>ウィンドウ名</value></data>
   <data name="WindowMode" xml:space="preserve"><value>ウィンドウモード</value></data>
   <data name="WindowWidth" xml:space="preserve"><value>ウィンドウ幅</value></data>

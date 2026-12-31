@@ -16,7 +16,14 @@ public static class NodeLibraryStrings
     public static string AudioInput => Get(nameof(AudioInput));
     public static string VisualInput => Get(nameof(VisualInput));
     public static string FileInput => Get(nameof(FileInput));
+    public static string DashboardOutput => Get(nameof(DashboardOutput));
+    public static string AudioOutput => Get(nameof(AudioOutput));
+    public static string FileOutput => Get(nameof(FileOutput));
+    public static string OtherOutput => Get(nameof(OtherOutput));
     public static string CsvInSettings => Get(nameof(CsvInSettings));
+    public static string CsvOutSettings => Get(nameof(CsvOutSettings));
+    public static string AudioOutName => Get(nameof(AudioOutName));
+    public static string ImageOutName => Get(nameof(ImageOutName));
     public static string NotImplemented => Get(nameof(NotImplemented));
     public static string NotImplementedLabel => Get(nameof(NotImplementedLabel));
 

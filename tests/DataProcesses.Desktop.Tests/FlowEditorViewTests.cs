@@ -37,6 +37,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TextFileOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
 using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Desktop.Tests;
@@ -178,6 +179,37 @@ public sealed class FlowEditorViewTests
                 Assert.NotNull(triggerPosition);
                 Assert.NotNull(signalPosition);
                 Assert.True(triggerPosition.Value.Y < signalPosition.Value.Y);
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task NodeLibrary_ShowsDashboardOutputsInRequestedOrder()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            Application.Current!.Styles.Add(new FluentTheme());
+            INodeFactory[] factories = [new ImageOutputNodeFactory(), new ChartOutputNodeFactory(), new TextOutputNodeFactory()];
+            var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService());
+            var window = new Window { Width = 1000, Height = 700, Content = new FlowEditorView { DataContext = editor } };
+            try
+            {
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var text = window.GetVisualDescendants().OfType<TextBlock>().Where(item => item.IsEffectivelyVisible).ToArray();
+                Assert.Contains(text, item => item.Text == NodeLibraryStrings.DashboardOutput);
+                var positions = new[] { "TextOut", "ChartOut", "ImageOut" }
+                    .Select(name => Assert.Single(text, item => item.Text == name && item.DataContext is PaletteNodeViewModel)
+                        .TranslatePoint(default, window)).ToArray();
+                Assert.All(positions, position => Assert.NotNull(position));
+                Assert.True(positions[0]!.Value.Y < positions[1]!.Value.Y);
+                Assert.True(positions[1]!.Value.Y < positions[2]!.Value.Y);
             }
             finally
             {

@@ -14,7 +14,7 @@ public static class ImageOutputBlock
 
     public static readonly NodeDefinition Definition = new(
         TypeId: TypeId,
-        DisplayName: "ImageDisplay",
+        DisplayName: "ImageOut",
         Category: "Output",
         Version: "0.2.0",
         Ports:
@@ -36,7 +36,7 @@ public static class ImageOutputBlock
                 Description: "Optionally updates windowName, windowMode, windowWidth, and windowHeight for subsequent images."),
         ],
         NodeType: NodeType.Output,
-        Title: "ImageDisplay",
+        Title: "ImageOut",
         Subtitle: "OpenCV image window",
         IconPath: IconPath,
         DashboardWidget: new DashboardWidgetDefinition(

@@ -1,6 +1,6 @@
-# Image File Output node
+# ImageFileOut node
 
-Image File Output saves each incoming `ImageFrame` with OpenCV `imwrite`.
+ImageFileOut (formerly Image File Output) saves each incoming `ImageFrame` with OpenCV `imwrite`.
 
 ## Ports
 

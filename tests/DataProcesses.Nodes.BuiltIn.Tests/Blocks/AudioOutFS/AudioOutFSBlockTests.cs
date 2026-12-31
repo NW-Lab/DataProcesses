@@ -10,8 +10,8 @@ public sealed class AudioOutFSBlockTests
     {
         var input = Assert.Single(AudioOutFSBlock.Definition.Ports);
 
-        Assert.Equal("Wave2Audio", AudioOutFSBlock.Definition.Title);
-        Assert.Equal("Wave2Audio", AudioOutFSBlock.Definition.DisplayName);
+        Assert.Equal("AudioOut", AudioOutFSBlock.Definition.Title);
+        Assert.Equal("AudioOut", AudioOutFSBlock.Definition.DisplayName);
         Assert.Equal("dataprocesses.output.audio-fs", AudioOutFSBlock.Definition.TypeId);
         Assert.Equal(AudioOutFSBlock.InputPortId, input.Id);
         Assert.Equal(PortDirection.Input, input.Direction);

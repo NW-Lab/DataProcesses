@@ -1,4 +1,4 @@
-# Image File Output Block
+# ImageFileOut Block
 
 Writes each incoming `ImageFrame` to a file with OpenCV `imwrite`.
 
@@ -6,7 +6,7 @@ Writes each incoming `ImageFrame` to a file with OpenCV `imwrite`.
 
 | Field | Value |
 |---|---|
-| Title | `Image File Output` |
+| Title | `ImageFileOut` |
 | Subtitle | `OpenCV image file sink` |
 | Icon | `icon.png`, using the ImageDisplay artwork. |
 

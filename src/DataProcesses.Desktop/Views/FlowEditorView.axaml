@@ -574,7 +574,7 @@
                                        Value="{Binding SelectedNode.TestSignalVectorLength}"
                                        IsVisible="{Binding SelectedNode.IsTestSignalVec}" />
                     </StackPanel>
-                    <TextBlock Grid.Row="10" Text="Wave2Audio" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsAudioOutFSNode}" />
+                    <TextBlock Grid.Row="10" Text="{x:Static resources:NodeLibraryStrings.AudioOutName}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsAudioOutFSNode}" />
                     <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsAudioOutFSNode}">
                         <TextBlock Text="{x:Static resources:Wave2AudioStrings.RecordingFolder}" FontWeight="SemiBold" />
                         <TextBox Text="{Binding SelectedNode.AudioOutFSRecordingFolder}"
@@ -973,7 +973,7 @@
                                        Increment="500"
                                        Value="{Binding SelectedNode.BleInputTimeoutMilliseconds}" />
                     </StackPanel>
-                    <TextBlock Grid.Row="12" Text="CSV Output settings" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsCsvOutputNode}" />
+                    <TextBlock Grid.Row="12" Text="{x:Static resources:NodeLibraryStrings.CsvOutSettings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsCsvOutputNode}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsCsvOutputNode}">
                         <TextBlock Text="CSV file path" FontWeight="SemiBold" />
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">

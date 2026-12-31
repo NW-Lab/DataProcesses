@@ -1,6 +1,6 @@
-# Movie File Output node
+# MovieFileOut node
 
-Movie File Output records incoming `ImageFrame` data using OpenCV `VideoWriter`.
+MovieFileOut (formerly Movie File Output) records incoming `ImageFrame` data using OpenCV `VideoWriter`.
 
 ## Ports
 

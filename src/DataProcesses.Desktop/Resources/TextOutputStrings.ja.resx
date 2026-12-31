@@ -13,8 +13,8 @@
   <data name="Append" xml:space="preserve"><value>追記</value></data>
   <data name="New" xml:space="preserve"><value>新規（既存ファイルを上書き）</value></data>
   <data name="PayloadHint" xml:space="preserve"><value>PayloadでcommandのStart/Stop、maxFrames、durationSecondsを指定できます。Startで上限をリセットします。</value></data>
-  <data name="HelpHeading" xml:space="preserve"><value>TextOutput / TextFileOutput</value></data>
-  <data name="HelpText" xml:space="preserve"><value>TS、FS、Vectorを1つの入力で受け取ります。固定形式の接続元は自動判別し、BLEなど複数形式の接続元ではInspectorで形式を選択します。自動開始またはPayloadのcommand: Start/Stopで制御し、maxFramesまたはdurationSecondsの早い方に達すると停止します。各0は無制限です。Startは上限の計測をリセットします。TextOutputの表示は最大1024値です。TextFileOutputは全値をUTF-8で保存します。追記または新規を選び、新規は最初のフレームで同名ファイルを上書きします。</value></data>
+  <data name="HelpHeading" xml:space="preserve"><value>TextOut / TextFileOut</value></data>
+  <data name="HelpText" xml:space="preserve"><value>TS、FS、Vectorを1つの入力で受け取ります。固定形式の接続元は自動判別し、BLEなど複数形式の接続元ではInspectorで形式を選択します。自動開始またはPayloadのcommand: Start/Stopで制御し、maxFramesまたはdurationSecondsの早い方に達すると停止します。各0は無制限です。Startは上限の計測をリセットします。TextOutの表示は最大1024値です。TextFileOutは全値を診断用のUTF-8テキストで保存します。CSVやJSON形式ではありません。追記または新規を選び、新規は最初のフレームで同名ファイルを上書きします。</value></data>
   <data name="DroppedFrames" xml:space="preserve"><value>［表示バッファの上限により{0}フレームを省略しました］</value></data>
   <data name="TruncatedFrame" xml:space="preserve"><value>［表示上限によりフレームの値を省略しました］</value></data>
 </root>

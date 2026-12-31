@@ -1,4 +1,4 @@
-# Wave2Audio Block
+# AudioOut Block
 
 Plays mono or stereo Fast Stream data through the Windows default audio output and can record the same stream to WAV.
 
@@ -6,7 +6,7 @@ Plays mono or stereo Fast Stream data through the Windows default audio output a
 
 | Field | Value |
 |---|---|
-| Title | `Wave2Audio` |
+| Title | `AudioOut` |
 | Subtitle | `Fast Stream Audio Output` |
 | Icon | `icon.png` in the AudioOutFS directory. |
 

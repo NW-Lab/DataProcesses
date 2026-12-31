@@ -2,7 +2,7 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="SettingsHeading" xml:space="preserve"><value>Movie File Output settings</value></data>
+  <data name="SettingsHeading" xml:space="preserve"><value>MovieFileOut settings</value></data>
   <data name="FilePath" xml:space="preserve"><value>Movie path and extension</value></data>
   <data name="FilePathPlaceholder" xml:space="preserve"><value>C:/data/recording.avi</value></data>
   <data name="FramesPerSecond" xml:space="preserve"><value>Frames per second</value></data>

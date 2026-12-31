@@ -8,6 +8,13 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.CsvInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.CsvOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.PythonOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
@@ -42,6 +49,20 @@ public sealed class ProjectFileService
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
         WriteIndented = true,
     };
+
+    private static readonly IReadOnlyDictionary<string, (string Current, string[] Previous)> RenamedOutputs =
+        new Dictionary<string, (string, string[])>(StringComparer.Ordinal)
+        {
+            [TextOutputBlock.TypeId] = ("TextOut", ["TextOutput", "StreamOutputTS", "StreamOutputFS", "StreamOutputVector"]),
+            [ChartOutputBlock.TypeId] = ("ChartOut", ["ChartOutput", "StreamChartTS", "StreamChartFS"]),
+            [ImageOutputBlock.TypeId] = ("ImageOut", ["ImageDisplay", "Image Output"]),
+            [AudioOutFSBlock.TypeId] = ("AudioOut", ["Wave2Audio", "AudioOutFS"]),
+            [TextFileOutputBlock.TypeId] = ("TextFileOut", ["TextFileOutput"]),
+            [ImageFileOutputBlock.TypeId] = ("ImageFileOut", ["Image File Output", "ImageFileOutput"]),
+            [MovieFileOutputBlock.TypeId] = ("MovieFileOut", ["Movie File Output", "MovieFileOutput"]),
+            [CsvOutputBlock.TypeId] = ("CsvOut", ["CsvOutput", "CSV Output"]),
+            [PythonOutputBlock.TypeId] = ("PythonOut", ["Python Output", "PythonOutput"]),
+        };
 
     private readonly IReadOnlyDictionary<string, string> legacyTypeIdAliases;
 
@@ -141,32 +162,36 @@ public sealed class ProjectFileService
                             ? node with { Name = "Wave2Breath" }
                             : node.TypeId == HumansImageBlock.TypeId && node.Name == "HumansImage"
                                 ? node with { Name = "Image2FaceCount" }
-                                : node.TypeId == AudioOutFSBlock.TypeId && node.Name == "AudioOutFS"
-                                    ? node with { Name = "Wave2Audio" }
-                                    : node.TypeId == ImageOutputBlock.TypeId && node.Name == "Image Output"
-                                        ? node with { Name = "ImageDisplay" }
-                                        : node.TypeId == CameraInputImageBlock.TypeId && node.Name is "CameraInputImage" or "Camera2Image"
-                                            ? node with { Name = "CameraIn" }
-                                            : node.TypeId == MicInputFSBlock.TypeId && node.Name is "MicInputFS" or "Mic2Wave"
-                                                ? node with { Name = "MicIn" }
-                                                : node.TypeId == MovieInputImageBlock.TypeId && node.Name is "MovieInputImage" or "MovieFile2Image"
-                                                    ? node with { Name = "MovieIn" }
-                                                    : node.TypeId == UVCameraInputImageBlock.TypeId && node.Name is "UVCameraInputImage" or "UVCamera2Image"
-                                                        ? node with { Name = "UVCameraIn" }
-                                                        : node.TypeId == CsvInputBlock.TypeId && node.Name is "CsvInput" or "CSV Input"
-                                                            ? node with { Name = "CsvIn" }
-                                                        : node.TypeId == TestSignalOutputBlock.TypeId && node.Name == "TestSignal Output"
-                                                            ? node with { Name = "TestSignal" }
-                                                            : node.TypeId == SerialInputBlock.TypeId && node.Name == "Serial Input"
-                                                                ? node with { Name = "SerialIn" }
-                                                                : node.TypeId == MqttInBlock.TypeId && node.Name == "MQTT_In"
-                                                                    ? node with { Name = "MqttIn" }
-                                                                    : node.TypeId == MqttOutBlock.TypeId && node.Name == "MQTT_Out"
-                                                                        ? node with { Name = "MqttOut" }
-                                                                        : node.TypeId == BleInputBlock.TypeId && node.Name == "BLE Input"
-                                                                            ? node with { Name = "BleIn" } : node).ToArray(),
+                                : node.TypeId == CameraInputImageBlock.TypeId && node.Name is "CameraInputImage" or "Camera2Image"
+                                    ? node with { Name = "CameraIn" }
+                                    : node.TypeId == MicInputFSBlock.TypeId && node.Name is "MicInputFS" or "Mic2Wave"
+                                        ? node with { Name = "MicIn" }
+                                        : node.TypeId == MovieInputImageBlock.TypeId && node.Name is "MovieInputImage" or "MovieFile2Image"
+                                            ? node with { Name = "MovieIn" }
+                                            : node.TypeId == UVCameraInputImageBlock.TypeId && node.Name is "UVCameraInputImage" or "UVCamera2Image"
+                                                ? node with { Name = "UVCameraIn" }
+                                                : node.TypeId == CsvInputBlock.TypeId && node.Name is "CsvInput" or "CSV Input"
+                                                    ? node with { Name = "CsvIn" }
+                                                    : node.TypeId == TestSignalOutputBlock.TypeId && node.Name == "TestSignal Output"
+                                                        ? node with { Name = "TestSignal" }
+                                                        : node.TypeId == SerialInputBlock.TypeId && node.Name == "Serial Input"
+                                                            ? node with { Name = "SerialIn" }
+                                                            : node.TypeId == MqttInBlock.TypeId && node.Name == "MQTT_In"
+                                                                ? node with { Name = "MqttIn" }
+                                                                : node.TypeId == MqttOutBlock.TypeId && node.Name == "MQTT_Out"
+                                                                    ? node with { Name = "MqttOut" }
+                                                                    : node.TypeId == BleInputBlock.TypeId && node.Name == "BLE Input"
+                                                                        ? node with { Name = "BleIn" } : node).ToArray(),
             };
-            flows.Add(FlowDocumentMigration.MigrateNodeTypeIds(MigrateWaveFilters(migratedNames), legacyTypeIdAliases));
+            var migratedTypes = FlowDocumentMigration.MigrateNodeTypeIds(MigrateWaveFilters(migratedNames), legacyTypeIdAliases);
+            flows.Add(migratedTypes with
+            {
+                Nodes = migratedTypes.Nodes.Select(node =>
+                    RenamedOutputs.TryGetValue(node.TypeId, out var names)
+                    && names.Previous.Contains(node.Name, StringComparer.Ordinal)
+                        ? node with { Name = names.Current }
+                        : node).ToArray(),
+            });
         }
 
         foreach (var dashboardReference in dashboardReferences)
@@ -195,10 +220,12 @@ public sealed class ProjectFileService
 
                 var node = flows.FirstOrDefault(flow => flow.Id == flowId)?.Nodes
                     .FirstOrDefault(candidate => candidate.Id == widget.SourcePortId);
-                string[] oldTitles = node switch
+                string[] oldTitles = node is not null
+                    && RenamedOutputs.TryGetValue(node.TypeId, out var names)
+                    && node.Name == names.Current
+                    ? names.Previous
+                    : node switch
                 {
-                    { TypeId: AudioOutFSBlock.TypeId, Name: "Wave2Audio" } => ["AudioOutFS"],
-                    { TypeId: ImageOutputBlock.TypeId, Name: "ImageDisplay" } => ["Image Output"],
                     { TypeId: CameraInputImageBlock.TypeId, Name: "CameraIn" } => ["CameraInputImage", "Camera2Image"],
                     { TypeId: MicInputFSBlock.TypeId, Name: "MicIn" } => ["MicInputFS", "Mic2Wave"],
                     { TypeId: MovieInputImageBlock.TypeId, Name: "MovieIn" } => ["MovieInputImage", "MovieFile2Image"],

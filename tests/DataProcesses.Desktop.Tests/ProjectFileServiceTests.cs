@@ -34,6 +34,40 @@ public sealed class ProjectFileServiceTests : IDisposable
     private readonly string projectDirectory = Path.Combine(Path.GetTempPath(), "DataProcesses.Tests", Guid.NewGuid().ToString("N"));
 
     [Theory]
+    [InlineData("dataprocesses.output.stream", "TextOutput", "TextOut")]
+    [InlineData("dataprocesses.output.stream-chart-st", "ChartOutput", "ChartOut")]
+    [InlineData("dataprocesses.output.image", "ImageDisplay", "ImageOut")]
+    [InlineData("dataprocesses.output.audio-fs", "Wave2Audio", "AudioOut")]
+    [InlineData("dataprocesses.output.text-file", "TextFileOutput", "TextFileOut")]
+    [InlineData("dataprocesses.output.image-file", "Image File Output", "ImageFileOut")]
+    [InlineData("dataprocesses.output.movie-file", "Movie File Output", "MovieFileOut")]
+    [InlineData("dataprocesses.output.csv", "CsvOutput", "CsvOut")]
+    [InlineData("dataprocesses.output.python", "Python Output", "PythonOut")]
+    public async Task LoadAsync_RenamesOutputDefaultsAndKeepsSettingsConnectionsAndCustomNames(
+        string typeId, string oldName, string newName)
+    {
+        var service = new ProjectFileService();
+        var flowId = Guid.NewGuid();
+        var flow = new FlowDocument(flowId, "Output",
+            [new NodeInstance("default", typeId, 0, 0, """{"filePath":"example","writeMode":"Append"}""", Name: oldName),
+             new NodeInstance("custom", typeId, 0, 0, "{}", Name: "Custom")],
+            [new Connection("source", "out", "default", "input", PortDataKind.FastStream, DataSchema: PortDataSchema.TimeSeries1D)]);
+        var dashboard = new DashboardDocument(Guid.NewGuid(), "Output",
+            [new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 0, 0, 2, 1,
+                flowId.ToString(), "default", JsonSerializer.Serialize(new { title = oldName }))]);
+        await service.SaveAsync(projectDirectory, "Output", [flow], [dashboard], CancellationToken.None);
+        var loaded = await service.LoadAsync(projectDirectory, CancellationToken.None);
+        var migrated = Assert.Single(loaded.Flows);
+        Assert.Equal(newName, migrated.Nodes[0].Name);
+        Assert.Equal("Custom", migrated.Nodes[1].Name);
+        Assert.Equal(flow.Nodes[0].TypeId, migrated.Nodes[0].TypeId);
+        Assert.Equal(flow.Nodes[0].SettingsJson, migrated.Nodes[0].SettingsJson);
+        Assert.Equal(flow.Connections, migrated.Connections);
+        using var settings = JsonDocument.Parse(Assert.Single(Assert.Single(loaded.Dashboards).Widgets).SettingsJson);
+        Assert.Equal(newName, settings.RootElement.GetProperty("title").GetString());
+    }
+
+    [Theory]
     [InlineData(MqttInBlock.TypeId, "MQTT_In", "MqttIn", true)]
     [InlineData(MqttOutBlock.TypeId, "MQTT_Out", "MqttOut", false)]
     public async Task LoadAsync_RenamesMqttDefaultsWithoutChangingCustomNamesOrConnections(
@@ -165,7 +199,7 @@ public sealed class ProjectFileServiceTests : IDisposable
         await service.SaveAsync(projectDirectory, "Images", [flow, otherFlow], [dashboard], CancellationToken.None);
         var project = await service.LoadAsync(projectDirectory, CancellationToken.None);
         var migrated = project.Flows[0];
-        Assert.Equal("ImageDisplay", migrated.Nodes[0].Name);
+        Assert.Equal("ImageOut", migrated.Nodes[0].Name);
         Assert.Equal("My image", migrated.Nodes[1].Name);
         Assert.Equal(flow.Nodes[0].TypeId, migrated.Nodes[0].TypeId);
         Assert.Equal(flow.Nodes[0].SettingsJson, migrated.Nodes[0].SettingsJson);
@@ -173,7 +207,7 @@ public sealed class ProjectFileServiceTests : IDisposable
         var widgets = Assert.Single(project.Dashboards).Widgets;
         using (var settings = JsonDocument.Parse(widgets[0].SettingsJson))
         {
-            Assert.Equal("ImageDisplay", settings.RootElement.GetProperty("title").GetString());
+            Assert.Equal("ImageOut", settings.RootElement.GetProperty("title").GetString());
             Assert.Equal("test", settings.RootElement.GetProperty("content").GetString());
         }
         Assert.Equal(dashboard.Widgets.Skip(1), widgets.Skip(1));
@@ -203,7 +237,7 @@ public sealed class ProjectFileServiceTests : IDisposable
         await service.SaveAsync(projectDirectory, "Audio", [flow], [dashboard], CancellationToken.None);
         var project = await service.LoadAsync(projectDirectory, CancellationToken.None);
         var migrated = Assert.Single(project.Flows);
-        Assert.Equal("Wave2Audio", migrated.Nodes[0].Name);
+        Assert.Equal("AudioOut", migrated.Nodes[0].Name);
         Assert.Equal("My audio", migrated.Nodes[1].Name);
         Assert.Equal(flow.Nodes[0].TypeId, migrated.Nodes[0].TypeId);
         Assert.Equal(flow.Nodes[0].SettingsJson, migrated.Nodes[0].SettingsJson);
@@ -211,7 +245,7 @@ public sealed class ProjectFileServiceTests : IDisposable
         var widgets = Assert.Single(project.Dashboards).Widgets;
         using (var settings = JsonDocument.Parse(widgets[0].SettingsJson))
         {
-            Assert.Equal("Wave2Audio", settings.RootElement.GetProperty("title").GetString());
+            Assert.Equal("AudioOut", settings.RootElement.GetProperty("title").GetString());
             Assert.Equal("test", settings.RootElement.GetProperty("content").GetString());
         }
         Assert.Equal(dashboard.Widgets[1], widgets[1]);
@@ -455,13 +489,14 @@ public sealed class ProjectFileServiceTests : IDisposable
         var service = new ProjectFileService();
         var flow = new FlowDocument(Guid.NewGuid(), "Legacy",
             [new NodeInstance("source", "source", 0, 0, "{}"),
-             new NodeInstance("chart", ChartOutputBlock.LegacyFixedRateTypeId, 100, 0, "{\"timeSpanMillis\":1000}")],
+             new NodeInstance("chart", ChartOutputBlock.LegacyFixedRateTypeId, 100, 0, "{\"timeSpanMillis\":1000}", Name: "StreamChartFS")],
             [new Connection("source", "out", "chart", "input", PortDataKind.FastStream,
                 DataSchema: PortDataSchema.TimeSeries1D)]);
         await service.SaveAsync(projectDirectory, "Legacy", [flow], [], CancellationToken.None);
         var migrated = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
 
         Assert.Equal(ChartOutputBlock.TypeId, migrated.Nodes[1].TypeId);
+        Assert.Equal("ChartOut", migrated.Nodes[1].Name);
         Assert.Equal("{\"timeSpanMillis\":1000}", migrated.Nodes[1].SettingsJson);
         var connection = Assert.Single(migrated.Connections);
         Assert.Equal(ChartOutputBlock.GetInputPortId(1), connection.TargetPortId);
@@ -469,19 +504,20 @@ public sealed class ProjectFileServiceTests : IDisposable
     }
 
     [Theory]
-    [InlineData(StreamOutputFSBlock.TypeId, PortDataSchema.FixedRateTimeSeries1D)]
-    [InlineData(StreamOutputVectorBlock.TypeId, PortDataSchema.NumericVector1D)]
-    public async Task LoadAsync_MigratesStreamOutputAndKeepsConnectionSchema(string oldType, PortDataSchema schema)
+    [InlineData(StreamOutputFSBlock.TypeId, "StreamOutputFS", PortDataSchema.FixedRateTimeSeries1D)]
+    [InlineData(StreamOutputVectorBlock.TypeId, "StreamOutputVector", PortDataSchema.NumericVector1D)]
+    public async Task LoadAsync_MigratesStreamOutputAndKeepsConnectionSchema(string oldType, string oldName, PortDataSchema schema)
     {
         var service = new ProjectFileService();
         var flow = new FlowDocument(Guid.NewGuid(), "Legacy",
-            [new NodeInstance("source", BleInputBlock.TypeId, 0, 0, "{}"), new NodeInstance("sink", oldType, 100, 0, "{}")],
+            [new NodeInstance("source", BleInputBlock.TypeId, 0, 0, "{}"), new NodeInstance("sink", oldType, 100, 0, "{}", Name: oldName)],
             [new Connection("source", BleInputBlock.DataPortId, "sink", "input", PortDataKind.FastStream, DataSchema: schema)]);
         await service.SaveAsync(projectDirectory, "Legacy", [flow], [], CancellationToken.None);
 
         var migrated = Assert.Single((await service.LoadAsync(projectDirectory, CancellationToken.None)).Flows);
 
         Assert.Equal(TextOutputBlock.TypeId, migrated.Nodes[1].TypeId);
+        Assert.Equal("TextOut", migrated.Nodes[1].Name);
         Assert.Equal(schema, Assert.Single(migrated.Connections).DataSchema);
         Assert.Equal("input", migrated.Connections[0].TargetPortId);
     }

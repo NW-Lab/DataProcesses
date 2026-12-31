@@ -12,7 +12,7 @@ public static class HeatmapOutputBlock
     public static readonly NodeDefinition Definition = new(
         TypeId: TypeId,
         DisplayName: "HeatmapOutput",
-        Category: "Output",
+        Category: "Signal Analysis",
         Version: "0.2.0",
         Ports:
         [
@@ -25,7 +25,7 @@ public static class HeatmapOutputBlock
                 IsRequired: false, DataSchema: PortDataSchema.Image2D,
                 Description: "RGB24 image of the updated heatmap for each input vector."),
         ],
-        NodeType: NodeType.Output,
+        NodeType: NodeType.BasicProcess,
         Title: "HeatmapOutput",
         Subtitle: "Vector heatmap",
         IconPath: IconPath,

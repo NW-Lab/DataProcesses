@@ -1,4 +1,4 @@
-# Movie File Output Block
+# MovieFileOut Block
 
 Records incoming `ImageFrame` data with OpenCV `VideoWriter`.
 
@@ -6,7 +6,7 @@ Records incoming `ImageFrame` data with OpenCV `VideoWriter`.
 
 | Field | Value |
 |---|---|
-| Title | `Movie File Output` |
+| Title | `MovieFileOut` |
 | Subtitle | `OpenCV video file sink` |
 | Icon | `icon.png`, using the ImageDisplay artwork. |
 

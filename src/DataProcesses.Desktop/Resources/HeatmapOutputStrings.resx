@@ -4,5 +4,5 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="SettingsHeading" xml:space="preserve"><value>HeatmapOutput settings</value></data>
   <data name="HelpHeading" xml:space="preserve"><value>HeatmapOutput</value></data>
-  <data name="HelpText" xml:space="preserve"><value>Connect a Numeric Vector to the input to plot its elements as a heatmap over time. The Image output emits an RGB24 image for each vector; connect it to ImageDisplay or a file output. The Inspector controls the color map, intensity range, interpolation and time window. The image is 640 pixels wide, with up to 512 rows.</value></data>
+  <data name="HelpText" xml:space="preserve"><value>Connect a Numeric Vector to the input to plot its elements as a heatmap over time. The Image output emits an RGB24 image for each vector; connect it to ImageOut or a file output. The Inspector controls the color map, intensity range, interpolation and time window. The image is 640 pixels wide, with up to 512 rows.</value></data>
 </root>

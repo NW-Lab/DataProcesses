@@ -2,7 +2,7 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="SettingsHeading" xml:space="preserve"><value>ChartOutput settings</value></data>
+  <data name="SettingsHeading" xml:space="preserve"><value>ChartOut settings</value></data>
   <data name="InputSchema" xml:space="preserve"><value>Format for a flexible source</value></data>
   <data name="SchemaHint" xml:space="preserve"><value>Fixed-format sources select their format automatically. Connect FS to series 1; do not mix TS and FS.</value></data>
   <data name="TimeSpan" xml:space="preserve"><value>Time window (ms)</value></data>

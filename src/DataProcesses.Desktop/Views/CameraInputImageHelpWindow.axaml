@@ -79,9 +79,9 @@
                 <TextBlock Text="{x:Static resources:Image2BreathStrings.HelpText}" TextWrapping="Wrap" />
                 <TextBlock Text="Image2FaceCount" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:Image2FaceCountStrings.Help}" TextWrapping="Wrap" />
-                <TextBlock Text="Wave2Audio" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:NodeLibraryStrings.AudioOutName}" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:Wave2AudioStrings.Help}" TextWrapping="Wrap" />
-                <TextBlock Text="ImageDisplay" FontWeight="SemiBold" FontSize="16" />
+                <TextBlock Text="{x:Static resources:NodeLibraryStrings.ImageOutName}" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:ImageOutputStrings.HelpText}" TextWrapping="Wrap" />
                 <TextBlock Text="{x:Static resources:Wave2BreathStrings.Settings}" FontWeight="SemiBold" FontSize="16" />
                 <TextBlock Text="{x:Static resources:Wave2BreathStrings.HelpText}" TextWrapping="Wrap" />

@@ -1,4 +1,4 @@
-# CSV Output Block
+# CsvOut Block
 
 Writes Fast Stream time-series input into CSV files.
 
@@ -6,7 +6,7 @@ Writes Fast Stream time-series input into CSV files.
 
 | Field | Value |
 |---|---|
-| Title | `CsvOutput` |
+| Title | `CsvOut` |
 | Subtitle | `File sink` |
 | Icon | `icon.png`, 64 x 64 PNG source rendered at 32 x 32 in the Node Library and 28 x 28 on the canvas. |
 

@@ -10,8 +10,8 @@ public static class ChartOutputBlock
     public const string IconPath = "Blocks/StreamChartTS/icon.png";
 
     public static NodeDefinition Definition { get; } = new(
-        TypeId, "ChartOutput", "Output", "0.6.0", CreatePorts(),
-        NodeType.Output, "ChartOutput", "Time-series chart", IconPath,
+        TypeId, "ChartOut", "Output", "0.6.0", CreatePorts(),
+        NodeType.Output, "ChartOut", "Time-series chart", IconPath,
         new DashboardWidgetDefinition(true, 4, 3),
         "Displays time-series or fixed-rate numeric data as a chart.");
 

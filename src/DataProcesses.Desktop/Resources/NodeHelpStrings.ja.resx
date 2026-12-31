@@ -25,7 +25,7 @@
   <data name="AcceptedSchemas" xml:space="preserve"><value>受け付けるスキーマ</value></data>
   <data name="Wave2AudioDescription" xml:space="preserve"><value>固定レートのモノラルまたはステレオ波形をWindowsの既定音声出力で再生し、必要に応じてWAV録音します。</value></data>
   <data name="Wave2AudioInput" xml:space="preserve"><value>8,000～192,000 Hzの整数サンプルレートを持つモノラルまたはステレオの固定レート波形です。時刻付きTS入力には対応しません。</value></data>
-  <data name="Wave2AudioHelp" xml:space="preserve"><value>Wave2Audioは固定レートのモノラルまたはステレオのFast StreamをWindowsの既定音声出力で再生します。フレームには8,000～192,000 Hzの整数サンプルレートが必要で、TSから自動変換しません。Dashboardで再生のミュートとWAV録音の開始・停止を操作します。ミュート中も録音は継続します。Inspectorで録音先フォルダーとファイル名の接頭辞を指定します。旧AudioOutFSの設定と接続は保持します。</value></data>
+  <data name="Wave2AudioHelp" xml:space="preserve"><value>AudioOutは固定レートのモノラルまたはステレオのFast StreamをWindowsの既定音声出力で再生します。フレームには8,000～192,000 Hzの整数サンプルレートが必要で、TSから自動変換しません。Dashboardで再生のミュートとWAV録音の開始・停止を操作します。ミュート中も録音は継続します。Inspectorで録音先フォルダーとファイル名の接頭辞を指定します。旧Wave2Audioの設定と接続は保持します。</value></data>
   <data name="Wave2AudioRecordingFolder" xml:space="preserve"><value>録音先フォルダー</value></data>
   <data name="Wave2AudioFileNamePrefix" xml:space="preserve"><value>録音ファイル名の接頭辞</value></data>
   <data name="Image2FaceCountDescription" xml:space="preserve"><value>画像内の肌色で顔らしい領域を数えます。精度を検証済みの顔検出器ではありません。</value></data>
@@ -37,6 +37,12 @@
   <data name="CameraDescription" xml:space="preserve"><value>ローカルカメラまたは動画からRGB24フレームを取得し、JSON制御を受けて状態をJSONで出力します。</value></data>
   <data name="CsvInputDescription" xml:space="preserve"><value>ファイルまたはCOMポートからCSVを読み込みます。</value></data>
   <data name="CsvInputOutputs" xml:space="preserve"><value>CSVの各チャンネルを対応するポートに時系列で出力します。出力数は設定で変更できます。</value></data>
+  <data name="CsvOutputDescription" xml:space="preserve"><value>指定間隔ごとに入力の最新値をCSVファイルに保存します。</value></data>
+  <data name="CsvOutputInput" xml:space="preserve"><value>保存する時系列データです。複数の接続元を列として記録できます。</value></data>
+  <data name="PythonOutputDescription" xml:space="preserve"><value>Python連携用の仮実装です。Pythonの起動とデータ送信は未実装です。</value></data>
+  <data name="PythonOutputStream" xml:space="preserve"><value>将来Pythonへ送るFast Streamです。現在は送信されません。</value></data>
+  <data name="PythonOutputMessage" xml:space="preserve"><value>将来Pythonへ送るJSON Messageです。現在は送信されません。</value></data>
+  <data name="PythonOutputStatus" xml:space="preserve"><value>受信したデータの未送信状態を通知するJSON Messageです。</value></data>
   <data name="MqttInDescription" xml:space="preserve"><value>MQTTトピックフィルターを購読し、JSON Messageを出力します。</value></data>
   <data name="MqttInOutput" xml:space="preserve"><value>受信したJSON payload、MQTT topic、ローカル受信時刻を含むJSON Messageです。</value></data>
   <data name="MqttInHelp" xml:space="preserve"><value>MqttInはMQTTブローカーのトピックフィルターを購読し、有効なJSON payloadを受信topicとローカル受信時刻を付けたJSON Messageとして出力します。Inspectorでブローカー、TLS、認証情報、トピックフィルター、QoSを設定します。接続が切れると再接続します。パスワードはプロジェクト設定に平文で保存されます。</value></data>
@@ -72,7 +78,7 @@
   <data name="ImageOutputDescription" xml:space="preserve"><value>ImageFrameをOpenCV HighGUIウィンドウに表示し、Dashboardにもプレビューを表示します。</value></data>
   <data name="HeatmapOutputDescription" xml:space="preserve"><value>数値ベクトルを時間に沿ったヒートマップとして表示し、描画画像を出力します。</value></data>
   <data name="HeatmapOutputVectorPort" xml:space="preserve"><value>数値ベクトルを入力します。横軸は時間、縦軸はベクトルの要素番号、色は値を表します。</value></data>
-  <data name="HeatmapOutputImagePort" xml:space="preserve"><value>各ベクトルの入力時に現在のヒートマップをRGB24 ImageFrameとして出力します。ImageDisplayやファイル出力に接続できます。</value></data>
+  <data name="HeatmapOutputImagePort" xml:space="preserve"><value>各ベクトルの入力時に現在のヒートマップをRGB24 ImageFrameとして出力します。ImageOutやファイル出力に接続できます。</value></data>
   <data name="ImageOutputImagePort" xml:space="preserve"><value>必須入力です。インターリーブ形式のGray8、RGB24、RGBA32画像を受け取り、OpenCV imshowで表示します。RGB系のチャンネル順は表示用に変換します。</value></data>
   <data name="ImageOutputPayloadPort" xml:space="preserve"><value>任意のJSON Messageオブジェクトです。windowName、windowMode（AutoSizeまたはNormal）、windowWidth、windowHeightを更新します。設定は次の画像から反映され、幅と高さはNormalモードで使用します。</value></data>
   <data name="ImageFileOutputDescription" xml:space="preserve"><value>OpenCV imwriteで画像フレームをファイルに保存します。連番保存または1ファイルへの繰り返し上書きを選択できます。</value></data>
@@ -84,7 +90,7 @@
   <data name="TextOutputDescription" xml:space="preserve"><value>数値フレームをデバッグ用のテキストとしてDashboardに表示します。表示量には上限があります。</value></data>
   <data name="TextFileOutputDescription" xml:space="preserve"><value>数値フレームをUTF-8テキストファイルへ追記または新規保存します。新規は既存ファイルを上書きします。</value></data>
   <data name="TextOutputDataPort" xml:space="preserve"><value>TS、固定レートFS、またはVectorのフレームを入力します。1フレームを出力1回として数えます。</value></data>
-  <data name="TextOutputPayloadPort" xml:space="preserve"><value>commandにStartまたはStop、maxFramesに回数、durationSecondsに秒数を指定します。0は無制限です。TextFileOutputではfilePathとwriteMode（Append/New）も指定できます。</value></data>
+  <data name="TextOutputPayloadPort" xml:space="preserve"><value>commandにStartまたはStop、maxFramesに回数、durationSecondsに秒数を指定します。0は無制限です。TextFileOutではfilePathとwriteMode（Append/New）も指定できます。</value></data>
   <data name="ChartOutputDescription" xml:space="preserve"><value>最大16系列の数値時系列をDashboardのグラフに表示します。</value></data>
   <data name="ChartOutputFirstPort" xml:space="preserve"><value>最初のTS系列、または複数チャンネルの固定レートFSを入力します。TSとFSは混在できません。</value></data>
   <data name="ChartOutputAdditionalPort" xml:space="preserve"><value>追加のTS系列を入力します。各入力には1つの接続元を接続します。</value></data>

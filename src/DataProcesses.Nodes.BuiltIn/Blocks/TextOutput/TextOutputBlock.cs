@@ -10,7 +10,7 @@ public static class TextOutputBlock
     public const string IconPath = "Blocks/StreamOutputTS/icon.png";
 
     public static NodeDefinition Definition { get; } = new(
-        TypeId, "TextOutput", "Debug", "0.5.0",
+        TypeId, "TextOut", "Output", "0.5.0",
         [
             new PortDefinition(InputPortId, "Data", PortDirection.Input, PortDataKind.FastStream,
                 SupportedDataSchemas: [PortDataSchema.TimeSeries1D, PortDataSchema.FixedRateTimeSeries1D, PortDataSchema.NumericVector1D],
@@ -19,7 +19,7 @@ public static class TextOutputBlock
                 IsRequired: false, DataSchema: PortDataSchema.JsonEnvelope,
                 Description: "Start or Stop output and configure maxFrames and durationSeconds."),
         ],
-        NodeType: NodeType.Debug, Title: "TextOutput", Subtitle: "Diagnostic text",
+        NodeType: NodeType.Output, Title: "TextOut", Subtitle: "Diagnostic text",
         IconPath: IconPath, DashboardWidget: new DashboardWidgetDefinition(true, 3, 3),
         Description: "Displays bounded diagnostic text for numeric frames on the Dashboard.");
 }

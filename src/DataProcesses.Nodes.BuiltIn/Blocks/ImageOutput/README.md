@@ -1,4 +1,4 @@
-# ImageDisplay Block
+# ImageOut Block
 
 Displays incoming image frames in an OpenCV HighGUI window and keeps a bounded image preview on the Dashboard.
 
@@ -6,13 +6,13 @@ Displays incoming image frames in an OpenCV HighGUI window and keeps a bounded i
 
 | Field | Value |
 |---|---|
-| Title | `ImageDisplay` |
+| Title | `ImageOut` |
 | Subtitle | `OpenCV image window` |
 | Icon | `icon.png`, 64 x 64 PNG source rendered at 32 x 32 in the Node Library and 28 x 28 on the canvas. |
 
 ## Dashboard
 
-The ImageDisplay Block is shown on the Dashboard by default, with a 3 x 2 grid-cell widget. The widget keeps the latest image preview independently of the OpenCV window.
+The ImageOut Block is shown on the Dashboard by default, with a 3 x 2 grid-cell widget. The widget keeps the latest image preview independently of the OpenCV window.
 
 ## Ports
 
@@ -61,4 +61,4 @@ The Dashboard preview retains the original frame and is independent of the nativ
 
 ## Compatibility
 
-The Block keeps the existing TypeId `dataprocesses.output.image`, ports and settings, so saved connections remain intact. Existing default `Image Output` node and Dashboard widget titles are migrated to `ImageDisplay`; custom titles and configured window names are preserved. The internal Block implementation remains named `ImageOutput`.
+The Block keeps the existing TypeId `dataprocesses.output.image`, ports and settings, so saved connections remain intact. Existing default `Image Output` and `ImageDisplay` node and Dashboard widget titles are migrated to `ImageOut`; custom titles and configured window names are preserved. The internal Block implementation remains named `ImageOutput`.

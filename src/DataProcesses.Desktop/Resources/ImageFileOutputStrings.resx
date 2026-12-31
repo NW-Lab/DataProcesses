@@ -2,7 +2,7 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="SettingsHeading" xml:space="preserve"><value>Image File Output settings</value></data>
+  <data name="SettingsHeading" xml:space="preserve"><value>ImageFileOut settings</value></data>
   <data name="FilePath" xml:space="preserve"><value>Image path and extension</value></data>
   <data name="FilePathHint" xml:space="preserve"><value>Sequence writes image_000001.png, image_000002.png, etc. Existing files are skipped.</value></data>
   <data name="FilePathPlaceholder" xml:space="preserve"><value>C:/data/image.png</value></data>

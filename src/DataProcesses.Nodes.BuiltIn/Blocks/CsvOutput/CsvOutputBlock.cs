@@ -13,7 +13,7 @@ public static class CsvOutputBlock
 
     public static readonly NodeDefinition Definition = new(
         TypeId: TypeId,
-        DisplayName: "CSV Output",
+        DisplayName: "CsvOut",
         Category: "Output",
         Version: "0.1.0",
         Ports:
@@ -26,7 +26,7 @@ public static class CsvOutputBlock
                 DataSchema: PortDataSchema.TimeSeries1D),
         ],
         NodeType: NodeType.Output,
-        Title: "CsvOutput",
+        Title: "CsvOut",
         Subtitle: "File sink",
         IconPath: IconPath,
         DashboardWidget: new DashboardWidgetDefinition(

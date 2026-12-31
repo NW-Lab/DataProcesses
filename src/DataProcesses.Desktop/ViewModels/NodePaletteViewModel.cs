@@ -13,6 +13,15 @@ using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.CsvInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.CsvOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.ChartOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.ImageFileOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.PythonOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TextFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
@@ -29,8 +38,8 @@ public sealed class NodePaletteViewModel : ViewModelBase
     [
         NodeType.Debug,
         NodeType.Input,
-        NodeType.BasicProcess,
         NodeType.Output,
+        NodeType.BasicProcess,
     ];
 
     private readonly IReadOnlyList<PaletteNodeViewModel> allNodes;
@@ -134,6 +143,7 @@ public sealed class NodePaletteViewModel : ViewModelBase
             || node.Category.Contains(SearchText, StringComparison.OrdinalIgnoreCase)
             || (GetCommunicationCategory(node)?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false)
             || (GetInputCategory(node)?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false)
+            || (GetOutputCategory(node)?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false)
             || GetGroupDisplayName(GetGroupKey(node)).Contains(SearchText, StringComparison.OrdinalIgnoreCase)
             || node.TypeId.Contains(SearchText, StringComparison.OrdinalIgnoreCase);
     }
@@ -174,6 +184,30 @@ public sealed class NodePaletteViewModel : ViewModelBase
         _ => 0,
     };
 
+    internal static string? GetOutputCategory(PaletteNodeViewModel node) => node.TypeId switch
+    {
+        TextOutputBlock.TypeId or ChartOutputBlock.TypeId or ImageOutputBlock.TypeId => NodeLibraryStrings.DashboardOutput,
+        AudioOutFSBlock.TypeId => NodeLibraryStrings.AudioOutput,
+        TextFileOutputBlock.TypeId or ImageFileOutputBlock.TypeId or MovieFileOutputBlock.TypeId or CsvOutputBlock.TypeId => NodeLibraryStrings.FileOutput,
+        PythonOutputBlock.TypeId => NodeLibraryStrings.OtherOutput,
+        _ => null,
+    };
+
+    internal static int GetOutputCategoryOrder(string category) =>
+        category == NodeLibraryStrings.DashboardOutput ? 0
+        : category == NodeLibraryStrings.AudioOutput ? 1
+        : category == NodeLibraryStrings.FileOutput ? 2
+        : category == NodeLibraryStrings.OtherOutput ? 3 : 4;
+
+    internal static int GetOutputNodeOrder(PaletteNodeViewModel node) => node.TypeId switch
+    {
+        TextOutputBlock.TypeId or TextFileOutputBlock.TypeId => 0,
+        ChartOutputBlock.TypeId or ImageFileOutputBlock.TypeId => 1,
+        ImageOutputBlock.TypeId or MovieFileOutputBlock.TypeId => 2,
+        CsvOutputBlock.TypeId => 3,
+        _ => 0,
+    };
+
     private static void AddPlaceholderIfNeeded(
         List<PaletteNodeViewModel> nodes, string inputTypeId, string placeholderTypeId, string title, string category)
     {
@@ -190,7 +224,7 @@ public sealed class NodePaletteViewModel : ViewModelBase
             : NodeLibraryStrings.Communication;
 
     private static int GetGroupSortIndex(PaletteGroupKey key) =>
-        key.NodeType is null ? 3 : GetNodeTypeSortIndex(key.NodeType.Value) * 2;
+        key.NodeType is null ? 5 : GetNodeTypeSortIndex(key.NodeType.Value) * 2;
 
     private static int GetNodeTypeSortIndex(NodeType nodeType)
     {

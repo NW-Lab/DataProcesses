@@ -17,8 +17,8 @@ public sealed class ImageOutputBlockTests
             ImageOutputBlock.Definition.Ports,
             static port => port.Id == ImageOutputBlock.PayloadInputPortId);
 
-        Assert.Equal("ImageDisplay", ImageOutputBlock.Definition.DisplayName);
-        Assert.Equal("ImageDisplay", ImageOutputBlock.Definition.Title);
+        Assert.Equal("ImageOut", ImageOutputBlock.Definition.DisplayName);
+        Assert.Equal("ImageOut", ImageOutputBlock.Definition.Title);
         Assert.Equal(NodeType.Output, ImageOutputBlock.Definition.NodeType);
         Assert.Equal(PortDataKind.FastStream, imagePort.DataKind);
         Assert.Equal(PortDataSchema.Image2D, imagePort.DataSchema);

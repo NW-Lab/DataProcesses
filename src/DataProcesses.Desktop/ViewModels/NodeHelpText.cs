@@ -9,6 +9,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.BleOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialOut;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.CsvInput;
+using DataProcesses.Nodes.BuiltIn.Blocks.CsvOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.PythonOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.MicInputFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.MqttOut;
@@ -70,6 +72,8 @@ internal static class NodeHelpText
             ChartOutputBlock.TypeId when definition.Ports.Count == ChartOutputBlock.MaximumSeries => Get("ChartOutputDescription"),
             CameraInputImageBlock.TypeId => Get("CameraDescription"),
             CsvInputBlock.TypeId => Get("CsvInputDescription"),
+            CsvOutputBlock.TypeId => Get("CsvOutputDescription"),
+            PythonOutputBlock.TypeId => Get("PythonOutputDescription"),
             MicInputFSBlock.TypeId => Get("Mic2WaveDescription"),
             MqttInBlock.TypeId => Get("MqttInDescription"),
             MqttOutBlock.TypeId => Get("MqttOutDescription"),
@@ -152,6 +156,22 @@ internal static class NodeHelpText
 
     private static string GetPortDescription(NodeDefinition definition, PortDefinition port)
     {
+        if (definition.TypeId == CsvOutputBlock.TypeId && port.Id == CsvOutputBlock.InputPortId)
+        {
+            return Get("CsvOutputInput");
+        }
+
+        if (definition.TypeId == PythonOutputBlock.TypeId)
+        {
+            return port.Id switch
+            {
+                PythonOutputBlock.FastStreamInputPortId => Get("PythonOutputStream"),
+                PythonOutputBlock.JsonMessageInputPortId => Get("PythonOutputMessage"),
+                PythonOutputBlock.StatusOutputPortId => Get("PythonOutputStatus"),
+                _ => throw new InvalidOperationException($"Unknown PythonOut port '{port.Id}'."),
+            };
+        }
+
         if (definition.TypeId == MqttBrokerBlock.TypeId && port.Id == MqttBrokerBlock.OutputPortId)
         {
             return Get("MqttBrokerOutput");

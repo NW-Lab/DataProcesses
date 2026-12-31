@@ -110,10 +110,10 @@ public sealed class FlowEditorViewModelTests
             var editor = new MainViewModel().FlowEditor;
             var palette = editor.Palette.FilteredNodes.Single(item => item.TypeId == ImageOutputBlock.TypeId);
             var node = editor.PlacePaletteNode(palette, 0, 0);
-            Assert.Equal("ImageDisplay", palette.Title);
+            Assert.Equal("ImageOut", palette.Title);
             Assert.Equal(palette.InfoText, palette.ToolTipText);
             Assert.Equal(palette.InfoText, node.InfoText);
-            Assert.Contains("ImageDisplay", node.InfoText, StringComparison.Ordinal);
+            Assert.Contains("ImageOut", node.InfoText, StringComparison.Ordinal);
             Assert.Contains("OpenCV", node.InfoText, StringComparison.Ordinal);
             Assert.Contains(imageDescription, node.InfoText, StringComparison.Ordinal);
             Assert.Contains(payloadDescription, node.InfoText, StringComparison.Ordinal);
@@ -136,7 +136,7 @@ public sealed class FlowEditorViewModelTests
             var editor = new MainViewModel().FlowEditor;
             var palette = editor.Palette.FilteredNodes.Single(item => item.TypeId == AudioOutFSBlock.TypeId);
             var node = editor.PlacePaletteNode(palette, 0, 0);
-            Assert.Equal("Wave2Audio", palette.Title);
+            Assert.Equal("AudioOut", palette.Title);
             Assert.Equal(palette.InfoText, palette.ToolTipText);
             Assert.Equal(palette.InfoText, node.InfoText);
             Assert.Contains(Wave2AudioStrings.Description, node.InfoText, StringComparison.Ordinal);
@@ -2031,7 +2031,7 @@ public sealed class FlowEditorViewModelTests
         mainViewModel.FlowEditor.PlacePaletteNode(streamOutput, 260, 220);
 
         var widget = Assert.Single(mainViewModel.Dashboard.Widgets);
-        Assert.Equal("TextOutput", widget.Title);
+        Assert.Equal("TextOut", widget.Title);
         Assert.Equal(3, widget.GridWidth);
         Assert.Equal(3, widget.GridHeight);
     }
@@ -3283,7 +3283,7 @@ public sealed class FlowEditorViewModelTests
             new FlowRunner(factories),
             new ProjectFileService());
 
-        Assert.Equal(["DEBUG", "INPUT", "Basic Process", "OUTPUT"], viewModel.Palette.Groups.Select(static group => group.DisplayName));
+        Assert.Equal(["DEBUG", "INPUT", "OUTPUT", "Basic Process"], viewModel.Palette.Groups.Select(static group => group.DisplayName));
         Assert.All(viewModel.Palette.Groups, group => Assert.Single(group.Nodes));
     }
 
@@ -3303,8 +3303,9 @@ public sealed class FlowEditorViewModelTests
             var input = Assert.Single(groups, group => group.NodeType == NodeType.Input);
             var inputIndex = Array.IndexOf(groups, input);
             Assert.Equal(NodeType.Debug, groups[inputIndex - 1].NodeType);
-            Assert.Null(groups[inputIndex + 1].NodeType);
-            Assert.Equal(NodeLibraryStrings.Communication, groups[inputIndex + 1].DisplayName);
+            Assert.Equal(NodeType.Output, groups[inputIndex + 1].NodeType);
+            Assert.Null(groups[inputIndex + 2].NodeType);
+            Assert.Equal(NodeLibraryStrings.Communication, groups[inputIndex + 2].DisplayName);
             Assert.True(input.ShowCategoryHeaders);
             Assert.Equal(["Basic Input", "Audio Input", "Visual Input", "File Input", "Legacy Category"],
                 input.Categories.Select(category => category.DisplayName));
@@ -3318,6 +3319,47 @@ public sealed class FlowEditorViewModelTests
             var filtered = Assert.Single(palette.Groups);
             Assert.True(filtered.ShowCategoryHeaders);
             Assert.Equal(["CameraIn", "UVCameraIn"], Assert.Single(filtered.Categories).Nodes.Select(node => node.Title));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
+    }
+
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
+    public void Palette_OrdersOutputGroupsAndMovesHeatmap(string culture)
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var factories = new BuiltInNodePlugin().NodeFactories
+                .Concat([new TestNodeFactory("external.output", "External Output", NodeType.Output)]).ToArray();
+            var palette = new NodePaletteViewModel(factories);
+            var groups = palette.Groups.ToArray();
+            var inputIndex = Array.FindIndex(groups, group => group.NodeType == NodeType.Input);
+            var output = groups[inputIndex + 1];
+            Assert.Equal(NodeType.Output, output.NodeType);
+            Assert.Equal(NodeLibraryStrings.Communication, groups[inputIndex + 2].DisplayName);
+            Assert.True(output.ShowCategoryHeaders);
+            Assert.Equal(["Dashboard", "Audio Output", "FileOutput", "Other", "Legacy Category"],
+                output.Categories.Select(category => category.DisplayName));
+            Assert.Equal(["TextOut", "ChartOut", "ImageOut"], output.Categories[0].Nodes.Select(node => node.Title));
+            Assert.Equal(["AudioOut"], output.Categories[1].Nodes.Select(node => node.Title));
+            Assert.Equal(["TextFileOut", "ImageFileOut", "MovieFileOut", "CsvOut"],
+                output.Categories[2].Nodes.Select(node => node.Title));
+            Assert.Equal(["PythonOut"], output.Categories[3].Nodes.Select(node => node.Title));
+            Assert.Equal(["External Output"], output.Categories[4].Nodes.Select(node => node.Title));
+            var analysis = groups.Single(group => group.NodeType == NodeType.BasicProcess)
+                .Categories.Single(category => category.DisplayName == "Signal Analysis");
+            Assert.Contains(analysis.Nodes, node => node.TypeId == HeatmapOutputBlock.TypeId);
+
+            palette.SearchText = "FileOutput";
+            var filtered = Assert.Single(palette.Groups);
+            Assert.Equal(["TextFileOut", "ImageFileOut", "MovieFileOut", "CsvOut"],
+                Assert.Single(filtered.Categories).Nodes.Select(node => node.Title));
         }
         finally
         {
@@ -3574,6 +3616,8 @@ public sealed class FlowEditorViewModelTests
                 var description = definition.TypeId == WaveFrequencyFilterBlock.TypeId ? WaveFilterStrings.FrequencyHelp
                     : definition.TypeId == WaveMovingAverageBlock.TypeId ? WaveFilterStrings.AverageHelp
                     : definition.TypeId == CsvInputBlock.TypeId ? "Reads CSV data from a file or COM port."
+                    : definition.TypeId == "dataprocesses.output.csv" ? "Records the latest input values to a CSV file at a configured interval."
+                    : definition.TypeId == "dataprocesses.output.python" ? "Placeholder for Python integration. Starting Python and sending data are not implemented."
                     : definition.TypeId == ImageFileOutputBlock.TypeId
                     ? "Writes each incoming image frame to disk with OpenCV imwrite, either as a numbered sequence or to one repeatedly overwritten file."
                     : definition.TypeId == MovieFileOutputBlock.TypeId

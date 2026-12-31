@@ -17,7 +17,7 @@ public static class PythonOutputBlock
 
     public static readonly NodeDefinition Definition = new(
         TypeId: TypeId,
-        DisplayName: "Python Output",
+        DisplayName: "PythonOut",
         Category: "Output",
         Version: "0.1.0",
         Ports:
@@ -45,7 +45,7 @@ public static class PythonOutputBlock
                 DataSchema: PortDataSchema.JsonEnvelope),
         ],
         NodeType: NodeType.Output,
-        Title: "Python Output",
+        Title: "PythonOut",
         Subtitle: "Deferred bridge",
         IconPath: IconPath);
 }

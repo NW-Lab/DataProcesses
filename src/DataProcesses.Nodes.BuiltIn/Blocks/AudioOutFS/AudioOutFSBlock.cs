@@ -13,7 +13,7 @@ public static class AudioOutFSBlock
 
     public static NodeDefinition Definition { get; } = new(
         TypeId: TypeId,
-        DisplayName: "Wave2Audio",
+        DisplayName: "AudioOut",
         Category: "Output",
         Version: "0.1.0",
         Ports:
@@ -27,7 +27,7 @@ public static class AudioOutFSBlock
                 Description: "Fixed-rate mono or stereo waveform with a sample rate from 8 to 192 kHz."),
         ],
         NodeType: NodeType.Output,
-        Title: "Wave2Audio",
+        Title: "AudioOut",
         Subtitle: "Fast Stream Audio Output",
         IconPath: IconPath,
         DashboardWidget: new DashboardWidgetDefinition(

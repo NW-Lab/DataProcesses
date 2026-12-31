@@ -10,8 +10,8 @@ time span.
 | Vector | Input | `NumericVectorFrame` |
 | Image | Output | RGB24 `ImageFrame` after each vector |
 
-Connect Image to ImageDisplay for a separate window, or to Image File Output
-or Movie File Output to save rendered frames. The image is 640 pixels wide and
+Find HeatmapOutput under Basic Process / Signal Analysis. Connect Image to ImageOut
+for a separate window, or to ImageFileOut or MovieFileOut to save rendered frames. The image is 640 pixels wide and
 has up to 512 rows. Dashboard pause does not stop image output.
 
 Existing StreamChartVector nodes retain their saved type ID, input connection,

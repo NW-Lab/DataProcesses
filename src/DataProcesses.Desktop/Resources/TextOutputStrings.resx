@@ -13,8 +13,8 @@
   <data name="Append" xml:space="preserve"><value>Append</value></data>
   <data name="New" xml:space="preserve"><value>New (overwrite existing file)</value></data>
   <data name="PayloadHint" xml:space="preserve"><value>Payload: command Start/Stop, maxFrames and durationSeconds. Start resets the limits.</value></data>
-  <data name="HelpHeading" xml:space="preserve"><value>TextOutput / TextFileOutput</value></data>
-  <data name="HelpText" xml:space="preserve"><value>Accepts TS, FS or Vector on one input. Fixed sources select their format automatically; choose a format in the Inspector for flexible sources such as BLE. Auto-start or send Payload command Start/Stop. Output stops when maxFrames or durationSeconds is reached; zero means unlimited. Start resets both limits. TextOutput shows at most 1024 values. TextFileOutput writes all values as UTF-8. Choose Append or New; New overwrites the existing file when the first frame arrives.</value></data>
+  <data name="HelpHeading" xml:space="preserve"><value>TextOut / TextFileOut</value></data>
+  <data name="HelpText" xml:space="preserve"><value>Accepts TS, FS or Vector on one input. Fixed sources select their format automatically; choose a format in the Inspector for flexible sources such as BLE. Auto-start or send Payload command Start/Stop. Output stops when maxFrames or durationSeconds is reached; zero means unlimited. Start resets both limits. TextOut shows at most 1024 values. TextFileOut writes all values as diagnostic UTF-8 text, not CSV or JSON. Choose Append or New; New overwrites the existing file when the first frame arrives.</value></data>
   <data name="DroppedFrames" xml:space="preserve"><value>[{0} output frames omitted from the bounded display buffer]</value></data>
   <data name="TruncatedFrame" xml:space="preserve"><value>[Frame values omitted from the bounded preview]</value></data>
 </root>

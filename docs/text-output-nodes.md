@@ -1,6 +1,6 @@
-# TextOutput / TextFileOutput
+# TextOut / TextFileOut
 
-TextOutputは数値フレームをDashboardに表示します。TextFileOutputは数値フレームを
+TextOutは数値フレームをDashboardに表示します。TextFileOutは数値フレームを
 UTF-8テキストファイルに保存します。いずれもTS、固定レートFS、Vectorを受け取る
 デバッグ用ノードです。ノード間のFast StreamをCSVやJSONに変換しません。
 
@@ -12,7 +12,7 @@ UTF-8テキストファイルに保存します。いずれもTS、固定レー�
 | Payload | 入力、任意 | 開始・停止と設定用のJSON Message |
 
 形式が固定された接続元では形式が自動決定されます。BleInなど接続元も複数形式に
-対応する場合は、TextOutput側のInspectorでTS・FS・Vectorを選択してください。
+対応する場合は、TextOut側のInspectorでTS・FS・Vectorを選択してください。
 接続元の柔軟な出力を複数箇所に接続する場合、同じ形式を選択する必要があります。
 
 ## InspectorとPayload
@@ -23,8 +23,8 @@ UTF-8テキストファイルに保存します。いずれもTS、固定レー�
 | `maxFrames` | `0` | 最大出力フレーム数。0は無制限。 |
 | `durationSeconds` | `0` | 開始からの経過秒数。0は無制限。 |
 | `command` | なし | `Start`または`Stop`。 |
-| `filePath` | 空 | TextFileOutputの保存先。データを書き込む前に必要。 |
-| `writeMode` | `Append` | TextFileOutputの`Append`（追記）または`New`（新規）。 |
+| `filePath` | 空 | TextFileOutの保存先。データを書き込む前に必要。 |
+| `writeMode` | `Append` | TextFileOutの`Append`（追記）または`New`（新規）。 |
 
 回数は受信フレーム単位で、Vectorの各要素は別々に数えません。回数と時間を両方
 指定した場合、先に達した上限で出力を停止します。`Start`のたびに回数と時間を
@@ -40,7 +40,7 @@ UTF-8テキストファイルに保存します。いずれもTS、固定レー�
 ```
 
 Inspectorの設定はFlowに保存されます。Payloadによる変更は実行中の設定であり、
-次回のFlow開始時にはInspectorの値に戻ります。TextFileOutputの`filePath`と
+次回のFlow開始時にはInspectorの値に戻ります。TextFileOutの`filePath`と
 `writeMode`は出力を停止してから変更してください。
 
 ## 表示とファイル
@@ -55,7 +55,7 @@ Dashboardは通常の更新FPSに従い、処理されたフレームをまと�
 ファイルには表示用の間引きを行わず、受信した全値を記録します。各フレームに
 時刻・シーケンスなどのヘッダーを付け、Vectorは要素を1行ずつ、時系列は
 チャンネル名に続けて値を1行ずつ書きます。数値はカルチャに依存しない形式です。
-これはデバッグ用のテキストであり、CSV互換形式ではありません。
+これはデバッグ用のテキストであり、CSVやJSONの保存形式ではありません。CSV保存には別のCsvOutを使用します。
 時間上限はフレームの書き込み前に確認し、受理したフレームは全値を書きます。
 Flowのキャンセルや書き込みエラーが発生した場合、ファイル末尾のフレームが
 途中までになることがあります。
@@ -68,5 +68,5 @@ Flowのキャンセルや書き込みエラーが発生した場合、ファイ�
 ## 既存Flow
 
 旧StreamOutputTSの型IDと入力ポートは維持します。旧StreamOutputFSと
-StreamOutputVectorはプロジェクト読込時にTextOutputへ移行し、入力接続と
+StreamOutputVectorはプロジェクト読込時にTextOutへ移行し、入力接続と
 記録済みスキーマを維持します。移行後に保存すると新しい型IDが使われます。

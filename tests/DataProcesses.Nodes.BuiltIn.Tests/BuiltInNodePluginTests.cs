@@ -155,9 +155,9 @@ public sealed class BuiltInNodePluginTests
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[HumansImageBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[Image2BreathBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[Wave2BreathBlock.TypeId]);
-        Assert.Equal(NodeType.Debug, nodeTypesByTypeId[TextOutputBlock.TypeId]);
+        Assert.Equal(NodeType.Output, nodeTypesByTypeId[TextOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[TextFileOutputBlock.TypeId]);
-        Assert.Equal(NodeType.Output, nodeTypesByTypeId[HeatmapOutputBlock.TypeId]);
+        Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[HeatmapOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[ChartOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[ImageOutputBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[ImageFileOutputBlock.TypeId]);
