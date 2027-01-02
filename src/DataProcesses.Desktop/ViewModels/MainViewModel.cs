@@ -43,8 +43,14 @@ public partial class MainViewModel : ViewModelBase
 
         ShowFlowViewCommand = new RelayCommand(() => IsFlowViewSelected = true);
         ShowDashboardViewCommand = new RelayCommand(() => IsFlowViewSelected = false);
-        RunCommand = new AsyncRelayCommand(() => StartRunModeAsync(isDebug: false));
-        DebugRunCommand = new AsyncRelayCommand(() => StartRunModeAsync(isDebug: true));
+        // Keep the run buttons enabled while a run is awaited; otherwise the disabled
+        // theme style hides the active (green/amber) background. Re-entry is guarded.
+        RunCommand = new AsyncRelayCommand(
+            () => StartRunModeAsync(isDebug: false),
+            AsyncRelayCommandOptions.AllowConcurrentExecutions);
+        DebugRunCommand = new AsyncRelayCommand(
+            () => StartRunModeAsync(isDebug: true),
+            AsyncRelayCommandOptions.AllowConcurrentExecutions);
         StopCommand = new RelayCommand(StopExecution);
 
         ApplyMode(WorkspaceRunMode.Edit);
@@ -109,6 +115,11 @@ public partial class MainViewModel : ViewModelBase
 
     private async Task StartRunModeAsync(bool isDebug)
     {
+        if (FlowEditor.ExecutionState is FlowExecutionState.Starting or FlowExecutionState.Running)
+        {
+            return;
+        }
+
         var mode = isDebug ? WorkspaceRunMode.RunDebug : WorkspaceRunMode.Run;
         ApplyMode(mode);
         await FlowEditor.StartExecutionAsync(isDebug).ConfigureAwait(true);

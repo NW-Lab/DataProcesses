@@ -32,6 +32,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.Wavelet;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
+using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.Trigger;
 using DataProcesses.Nodes.BuiltIn.Blocks.FilterTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
@@ -714,6 +715,62 @@ public sealed class FlowEditorViewTests
                 window.Close();
             }
         }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task MainWindow_RunButtonStaysEnabledAndGreenWhileRunningInBothViews()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            var viewModel = new MainViewModel();
+            var testSignal = viewModel.FlowEditor.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalBlock.TypeId);
+            viewModel.FlowEditor.PlacePaletteNode(testSignal, 120, 120);
+            var window = new MainWindow { DataContext = viewModel };
+            try
+            {
+                window.Show();
+                var runButton = Assert.Single(
+                    window.GetLogicalDescendants().OfType<Button>(),
+                    button => Equals(button.Content, "▶"));
+                var green = Color.Parse("#2D9B4E");
+
+                var run = viewModel.RunCommand.ExecuteAsync(null);
+                Dispatcher.UIThread.RunJobs();
+
+                foreach (var showFlow in new[] { true, false })
+                {
+                    viewModel.IsFlowViewSelected = showFlow;
+                    Dispatcher.UIThread.RunJobs();
+
+                    Assert.Equal(FlowExecutionState.Running, viewModel.FlowEditor.ExecutionState);
+                    Assert.True(runButton.IsEffectivelyEnabled);
+                    Assert.Equal(green, RenderedBackground(runButton));
+                }
+
+                viewModel.StopCommand.Execute(null);
+                var deadline = DateTime.UtcNow.AddSeconds(10);
+                while (!run.IsCompleted && DateTime.UtcNow < deadline)
+                {
+                    Dispatcher.UIThread.RunJobs();
+                    Thread.Sleep(10);
+                }
+
+                Assert.True(run.IsCompleted);
+                Dispatcher.UIThread.RunJobs();
+                Assert.NotEqual(green, RenderedBackground(runButton));
+            }
+            finally
+            {
+                window.Close();
+            }
+        }, CancellationToken.None);
+
+        static Color? RenderedBackground(Button button) =>
+            (button.GetVisualDescendants()
+                .OfType<Avalonia.Controls.Presenters.ContentPresenter>()
+                .First(presenter => presenter.Name == "PART_ContentPresenter")
+                .Background as ISolidColorBrush)?.Color;
     }
 
     [Fact]
