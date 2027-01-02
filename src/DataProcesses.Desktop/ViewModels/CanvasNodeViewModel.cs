@@ -593,36 +593,6 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
     public bool IsCsvOutputNode => string.Equals(TypeId, CsvOutputTypeId, StringComparison.Ordinal);
 
-    public bool IsImageOutputNode => string.Equals(TypeId, ImageOutputBlock.TypeId, StringComparison.Ordinal);
-
-    public IReadOnlyList<string> ImageOutputWindowModes { get; } = ["AutoSize", "Normal"];
-
-    public string ImageOutputWindowName
-    {
-        get => ReadSettingsString("windowName", string.Empty);
-        set => UpdateSettingsString("windowName", value?.Trim() ?? string.Empty);
-    }
-
-    public string ImageOutputWindowMode
-    {
-        get => NormalizeImageOutputWindowMode(ReadSettingsString("windowMode", "AutoSize"));
-        set => UpdateSettingsString("windowMode", NormalizeImageOutputWindowMode(value));
-    }
-
-    public bool IsImageOutputNormalWindow => string.Equals(ImageOutputWindowMode, "Normal", StringComparison.Ordinal);
-
-    public double ImageOutputWindowWidth
-    {
-        get => ReadSettingsDouble("windowWidth", 640);
-        set => UpdateSettingsInt("windowWidth", NormalizeImageOutputWindowDimension(value, 640), 1, 8_192);
-    }
-
-    public double ImageOutputWindowHeight
-    {
-        get => ReadSettingsDouble("windowHeight", 480);
-        set => UpdateSettingsInt("windowHeight", NormalizeImageOutputWindowDimension(value, 480), 1, 8_192);
-    }
-
     public bool IsImageFileOutputNode => string.Equals(TypeId, ImageFileOutputBlock.TypeId, StringComparison.Ordinal);
 
     public IReadOnlyList<string> ImageFileOutputWriteModes { get; } =
@@ -1659,53 +1629,27 @@ public sealed class CanvasNodeViewModel : ViewModelBase
         set => UpdateSettingsString("moviePath", value ?? string.Empty);
     }
 
-    public IReadOnlyList<string> CameraInputImageModes { get; } = ["Camera", "Movie"];
-
-    public IReadOnlyList<string> CameraInputImagePlayStates { get; } = ["Play", "Stop"];
-
-    public string CameraInputImageMode
+    public int CameraInputImageCaptureMethodIndex
     {
-        get => ReadSettingsString("mode", "Camera");
+        get => IsCameraInputImageContinuous ? 1 : 0;
         set
         {
-            UpdateSettingsString("mode", value);
-            OnPropertyChanged(nameof(IsCameraInputImageMovieMode));
-            OnPropertyChanged(nameof(IsCameraInputImageCameraMode));
+            if (IsCameraInputImageNode && value is 0 or 1)
+            {
+                UpdateSettingsBoolean("isPlay", value == 1);
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsCameraInputImageContinuous));
+            }
         }
     }
 
-    public bool IsCameraInputImageMovieMode => IsCameraInputImageNode && CameraInputImageMode == "Movie";
-
-    public bool IsCameraInputImageCameraMode => IsCameraInputImageNode && CameraInputImageMode == "Camera";
-
-    public string CameraInputImagePlayState
-    {
-        get => ReadSettingsBoolean("isPlay", ReadSettingsBoolean("continuousCapture", false)) ? "Play" : "Stop";
-        set => UpdateSettingsBoolean("isPlay", string.Equals(value, "Play", StringComparison.Ordinal));
-    }
+    public bool IsCameraInputImageContinuous =>
+        ReadSettingsBoolean("isPlay", ReadSettingsBoolean("continuousCapture", false));
 
     public bool CameraInputImageAutoGain
     {
         get => ReadSettingsBoolean("autoGain", true);
         set => UpdateSettingsBoolean("autoGain", value);
-    }
-
-    public string CameraInputImageMoviePath
-    {
-        get => ReadSettingsString("moviePath", string.Empty);
-        set => UpdateSettingsString("moviePath", value ?? string.Empty);
-    }
-
-    public double CameraInputImageMovieWidth
-    {
-        get => ReadSettingsDouble("movieWidth", 640);
-        set => UpdateSettingsInt("movieWidth", (int)Math.Round(value, MidpointRounding.AwayFromZero), minimumInclusive: 1, maximumInclusive: 3840);
-    }
-
-    public double CameraInputImageMovieHeight
-    {
-        get => ReadSettingsDouble("movieHeight", 480);
-        set => UpdateSettingsInt("movieHeight", (int)Math.Round(value, MidpointRounding.AwayFromZero), minimumInclusive: 1, maximumInclusive: 3840);
     }
 
     public double CameraInputImageDeviceIndex
@@ -1945,6 +1889,11 @@ public sealed class CanvasNodeViewModel : ViewModelBase
         get => settingsJson;
         set
         {
+            if (IsInspectorBinding)
+            {
+                return;
+            }
+
             if (SetProperty(ref settingsJson, string.IsNullOrWhiteSpace(value) ? "{}" : value))
             {
                 if (IsCsvInputNode)
@@ -2061,14 +2010,9 @@ public sealed class CanvasNodeViewModel : ViewModelBase
                 OnPropertyChanged(nameof(IsBleInputFSBinary));
                 OnPropertyChanged(nameof(CsvOutputFilePath));
                 OnPropertyChanged(nameof(MovieInputImagePath));
-                OnPropertyChanged(nameof(CameraInputImageMode));
-                OnPropertyChanged(nameof(IsCameraInputImageMovieMode));
-                OnPropertyChanged(nameof(IsCameraInputImageCameraMode));
-                OnPropertyChanged(nameof(CameraInputImagePlayState));
+                OnPropertyChanged(nameof(CameraInputImageCaptureMethodIndex));
+                OnPropertyChanged(nameof(IsCameraInputImageContinuous));
                 OnPropertyChanged(nameof(CameraInputImageAutoGain));
-                OnPropertyChanged(nameof(CameraInputImageMoviePath));
-                OnPropertyChanged(nameof(CameraInputImageMovieWidth));
-                OnPropertyChanged(nameof(CameraInputImageMovieHeight));
                 OnPropertyChanged(nameof(CameraInputImageDeviceIndex));
                 OnPropertyChanged(nameof(CameraInputImageWidth));
                 OnPropertyChanged(nameof(CameraInputImageHeight));
@@ -2082,11 +2026,6 @@ public sealed class CanvasNodeViewModel : ViewModelBase
                 OnPropertyChanged(nameof(MovieInputImageHeight));
                 OnPropertyChanged(nameof(CsvOutputWriteMode));
                 OnPropertyChanged(nameof(CsvOutputSpanMilliseconds));
-                OnPropertyChanged(nameof(ImageOutputWindowName));
-                OnPropertyChanged(nameof(ImageOutputWindowMode));
-                OnPropertyChanged(nameof(IsImageOutputNormalWindow));
-                OnPropertyChanged(nameof(ImageOutputWindowWidth));
-                OnPropertyChanged(nameof(ImageOutputWindowHeight));
                 OnPropertyChanged(nameof(ImageFileOutputFilePath));
                 OnPropertyChanged(nameof(ImageFileOutputWriteMode));
                 OnPropertyChanged(nameof(MovieFileOutputFilePath));
@@ -2111,6 +2050,8 @@ public sealed class CanvasNodeViewModel : ViewModelBase
             }
         }
     }
+
+    internal bool IsInspectorBinding { get; set; }
 
     public bool IsSelected
     {
@@ -2170,6 +2111,8 @@ public sealed class CanvasNodeViewModel : ViewModelBase
 
         triggerManualTriggerNonce++;
     }
+
+    public void DiscardPendingTrigger() => triggerManualTriggerNonce = 0;
 
     public void ToggleStartStop()
     {
@@ -2689,20 +2632,6 @@ public sealed class CanvasNodeViewModel : ViewModelBase
         }
 
         return "append";
-    }
-
-    private static string NormalizeImageOutputWindowMode(string? value)
-    {
-        return string.Equals(value, "normal", StringComparison.OrdinalIgnoreCase)
-            ? "Normal"
-            : "AutoSize";
-    }
-
-    private static int NormalizeImageOutputWindowDimension(double value, int fallback)
-    {
-        return double.IsFinite(value)
-            ? (int)Math.Clamp(Math.Round(value, MidpointRounding.AwayFromZero), 1, 8_192)
-            : fallback;
     }
 
     private static string NormalizeStreamChartVectorColorMap(string? value)

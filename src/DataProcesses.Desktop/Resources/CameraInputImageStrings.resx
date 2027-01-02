@@ -5,13 +5,15 @@
   <data name="SettingsHeading" xml:space="preserve"><value>CameraIn settings</value></data>
   <data name="HelpButton" xml:space="preserve"><value>Help</value></data>
   <data name="HelpTitle" xml:space="preserve"><value>CameraIn node Help</value></data>
-  <data name="HelpSummary" xml:space="preserve"><value>CameraIn captures RGB24 images from a local camera or movie. It supports a one-shot Trigger and runtime mode, playback, camera selection, and status controls.</value></data>
+  <data name="HelpSummary" xml:space="preserve"><value>CameraIn captures RGB24 images from a local camera, one shot or continuously. To play a video file, use MovieIn.</value></data>
   <data name="HelpInputHeading" xml:space="preserve"><value>JSON Message input (trigger)</value></data>
-  <data name="HelpInputText" xml:space="preserve"><value>Fields are optional. Trigger must be the JSON boolean true to capture one frame from the active source. mode accepts Camera or Movie; play accepts Play or Stop; command accepts getCameraInfo or setCameraNo. setCameraNo requires a non-negative integer cameraNo. autoGain and WB each accept On or Off. whiteBalanceTemperature accepts a number from 2000 to 10000 K. Invalid values for recognized fields produce an error; unknown fields are ignored.
+  <data name="HelpInputText" xml:space="preserve"><value>Fields are optional. Trigger must be the JSON boolean true to capture one frame. play accepts Play (start continuous capture) or Stop (return to one shot); command accepts getCameraInfo or setCameraNo. setCameraNo requires a non-negative integer cameraNo. autoGain and WB each accept On or Off. whiteBalanceTemperature accepts a number from 2000 to 10000 K. Invalid values for recognized fields produce an error; unknown fields are ignored.
 
-Example payload:
+One-shot example:
+{ "Trigger": true }
+
+Control example:
 {
-  "mode": "Camera",
   "play": "Stop",
   "command": "getCameraInfo",
   "autoGain": "Off",
@@ -19,16 +21,18 @@ Example payload:
 }</value></data>
   <data name="HelpSetCameraNoExample" xml:space="preserve"><value>Camera selection example: { "command": "setCameraNo", "cameraNo": 1 }</value></data>
   <data name="HelpStatusHeading" xml:space="preserve"><value>JSON Message output (status)</value></data>
-  <data name="HelpStatusText" xml:space="preserve"><value>Topic: dataprocesses.input.camera-image.status. The payload includes isMode (Camera|Movie string), isPlay (boolean), cameraNo (integer), width/height and fps (requested/configured values), autoGain/WB (requested On|Off values), and whiteBalanceTemperature (requested Kelvin). Status is emitted after control changes and getCameraInfo/setCameraNo; the input correlationId is preserved. getCameraInfo reports configuration, not discovered hardware capabilities.</value></data>
+  <data name="HelpStatusText" xml:space="preserve"><value>Topic: dataprocesses.input.camera-image.status. The payload includes isPlay (boolean; true while capturing continuously), cameraNo (integer), width/height and fps (requested/configured values), autoGain/WB (requested On|Off values), and whiteBalanceTemperature (requested Kelvin). Status is emitted after control changes and getCameraInfo/setCameraNo; the input correlationId is preserved. getCameraInfo reports configuration, not discovered hardware capabilities.</value></data>
   <data name="HelpImageHeading" xml:space="preserve"><value>Fast Stream output (image)</value></data>
-  <data name="HelpImageText" xml:space="preserve"><value>Emits RGB24 ImageFrame values from the selected source. Camera frames use the dimensions actually returned by the device; movie frames are resized to the configured movie output size. Play repeats at the configured FPS; Trigger captures one frame even while stopped.</value></data>
+  <data name="HelpImageText" xml:space="preserve"><value>Emits RGB24 ImageFrame values with the dimensions actually returned by the camera. Continuous capture repeats at the configured FPS. In one shot, a frame is captured only for a Trigger message or the Dashboard Capture button, while the Flow is running.</value></data>
   <data name="HelpSettingsHeading" xml:space="preserve"><value>Inspector defaults</value></data>
-  <data name="HelpSettingsText" xml:space="preserve"><value>Choose Camera or Movie mode, set Play/Stop, camera number and dimensions, movie path and output dimensions, FPS, automatic gain/exposure, and automatic or manual white balance. JSON commands override mode, play state, camera number, autoGain, WB, and manual white-balance temperature for the current Flow execution; Inspector settings remain the defaults for later executions.</value></data>
+  <data name="HelpSettingsText" xml:space="preserve"><value>Choose the capture method (One shot or Continuous), FPS for continuous capture, camera number and dimensions, automatic gain/exposure, and automatic or manual white balance. JSON commands override play state, camera number, autoGain, WB, and manual white-balance temperature for the current Flow execution; Inspector settings remain the defaults for later executions.</value></data>
   <data name="HelpOpenCvHeading" xml:space="preserve"><value>OpenCV and measurement controls</value></data>
   <data name="HelpOpenCvText" xml:space="preserve"><value>Camera options are requests to OpenCV VideoCapture and the device driver; unsupported properties may be ignored. OpenCV has no portable automatic-gain property, so autoGain maps to AutoExposure and may couple exposure with gain. Turning it Off requests manual exposure mode; it does not set an independent manual gain value. Auto white balance can be turned Off, in which case the configured white-balance temperature is requested. Actual support and behavior depend on the camera backend/driver.</value></data>
   <data name="Close" xml:space="preserve"><value>Close</value></data>
-  <data name="Mode" xml:space="preserve"><value>Source mode</value></data>
-  <data name="PlayState" xml:space="preserve"><value>Playback</value></data>
+  <data name="CaptureMethod" xml:space="preserve"><value>Capture method</value></data>
+  <data name="OneShotLabel" xml:space="preserve"><value>One shot</value></data>
+  <data name="ContinuousLabel" xml:space="preserve"><value>Continuous</value></data>
+  <data name="OneShotNote" xml:space="preserve"><value>While the Flow is running, one picture is taken for each {"Trigger": true} input or Dashboard Capture click.</value></data>
   <data name="CameraNumber" xml:space="preserve"><value>Camera number</value></data>
   <data name="CameraWidth" xml:space="preserve"><value>Requested camera width</value></data>
   <data name="CameraHeight" xml:space="preserve"><value>Requested camera height</value></data>
@@ -36,8 +40,6 @@ Example payload:
   <data name="AutoGainExposure" xml:space="preserve"><value>Auto gain / exposure (driver-dependent)</value></data>
   <data name="AutoWhiteBalance" xml:space="preserve"><value>Auto white balance</value></data>
   <data name="WhiteBalanceTemperature" xml:space="preserve"><value>White balance temperature (K)</value></data>
-  <data name="MoviePath" xml:space="preserve"><value>Movie file path</value></data>
-  <data name="MovieWidth" xml:space="preserve"><value>Movie output width</value></data>
-  <data name="MovieHeight" xml:space="preserve"><value>Movie output height</value></data>
+  <data name="BrowseMovie" xml:space="preserve"><value>Choose movie file...</value></data>
   <data name="DriverNote" xml:space="preserve"><value>OpenCV requests camera controls from the device driver; unsupported settings may be ignored.</value></data>
 </root>

@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 
+using DataProcesses.Desktop.Resources;
 using DataProcesses.Desktop.ViewModels;
 
 using System.Diagnostics;
@@ -544,6 +545,40 @@ public partial class FlowEditorView : UserControl
 
         selectedNode.CsvOutputFilePath = pickedFile.Path.LocalPath;
         viewModel.InteractionStatus = "CSV output path updated.";
+        e.Handled = true;
+    }
+
+    private async void BrowseMovieFileClicked(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not FlowEditorViewModel { SelectedNode: { } selectedNode }
+            || TopLevel.GetTopLevel(this)?.StorageProvider is not { } storageProvider)
+        {
+            return;
+        }
+
+        var pickedFiles = await storageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = CameraInputImageStrings.BrowseMovie,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("Movie")
+                {
+                    Patterns = ["*.mp4", "*.avi", "*.mov", "*.mkv", "*.wmv"],
+                },
+                FilePickerFileTypes.All,
+            ],
+        }).ConfigureAwait(true);
+
+        if (pickedFiles.Count == 0)
+        {
+            return;
+        }
+
+        if (selectedNode.IsMovieInputImageNode)
+        {
+            selectedNode.MovieInputImagePath = pickedFiles[0].Path.LocalPath;
+        }
+
         e.Handled = true;
     }
 

@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Superseded by [ADR 0013](0013-image-output-dashboard-only.md)
 
 ## Context
 

@@ -10,7 +10,7 @@ public sealed class PaletteNodeGroupViewModel : ViewModelBase
     private const string UncategorizedName = "Other";
 
     private readonly Action<bool>? expandedChanged;
-    private readonly bool isBiological;
+    private readonly bool isFlat;
     private bool isExpanded;
 
     public PaletteNodeGroupViewModel(
@@ -19,7 +19,7 @@ public sealed class PaletteNodeGroupViewModel : ViewModelBase
         IEnumerable<PaletteNodeViewModel> nodes,
         bool isExpanded = true,
         Action<bool>? expandedChanged = null,
-        bool isBiological = false)
+        bool isFlat = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
         ArgumentNullException.ThrowIfNull(nodes);
@@ -29,9 +29,9 @@ public sealed class PaletteNodeGroupViewModel : ViewModelBase
         Nodes = new(nodes);
         this.isExpanded = isExpanded;
         this.expandedChanged = expandedChanged;
-        this.isBiological = isBiological;
+        this.isFlat = isFlat;
 
-        var categories = isBiological
+        var categories = isFlat
             ? Nodes.GroupBy(_ => string.Empty).OrderBy(group => group.Key)
             : nodeType is null
             ? Nodes.GroupBy(node => NodePaletteViewModel.GetCommunicationCategory(node)
@@ -65,7 +65,7 @@ public sealed class PaletteNodeGroupViewModel : ViewModelBase
 
     public int Count => Nodes.Count;
 
-    public bool ShowCategoryHeaders => !isBiological && (NodeType is null || Categories.Count > 1
+    public bool ShowCategoryHeaders => !isFlat && (NodeType is null || Categories.Count > 1
         || (NodeType == NodeKind.Input && Nodes.Any(node => NodePaletteViewModel.GetInputCategory(node) is not null))
         || (NodeType == NodeKind.Output && Nodes.Any(node => NodePaletteViewModel.GetOutputCategory(node) is not null)));
 

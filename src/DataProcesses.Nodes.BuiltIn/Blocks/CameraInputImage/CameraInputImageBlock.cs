@@ -11,8 +11,6 @@ public static class CameraInputImageBlock
     public const string TriggerInputPortId = "trigger";
     public const string StatusOutputPortId = "status";
     public const string ImageOutputPortId = "image";
-    public const string CameraMode = "Camera";
-    public const string MovieMode = "Movie";
     public const string IconPath = "Blocks/CameraInputImage/icon.png";
 
     public static NodeDefinition Definition { get; } = new(
@@ -29,7 +27,7 @@ public static class CameraInputImageBlock
                 PortDataKind.JsonMessage,
                 IsRequired: false,
                 DataSchema: PortDataSchema.JsonEnvelope,
-                Description: "Optional JSON controls: Trigger=true, mode=Camera|Movie, play=Play|Stop, command=getCameraInfo|setCameraNo, cameraNo=integer, autoGain=On|Off, WB=On|Off, and whiteBalanceTemperature=2000..10000 K."),
+                Description: "Optional JSON controls: Trigger=true (one shot), play=Play|Stop (continuous on/off), command=getCameraInfo|setCameraNo, cameraNo=integer, autoGain=On|Off, WB=On|Off, and whiteBalanceTemperature=2000..10000 K."),
             new PortDefinition(
                 StatusOutputPortId,
                 "Status",
@@ -37,22 +35,22 @@ public static class CameraInputImageBlock
                 PortDataKind.JsonMessage,
                 IsRequired: false,
                 DataSchema: PortDataSchema.JsonEnvelope,
-                Description: "Emits the selected mode, play state, camera number, requested image dimensions, FPS, and requested autoGain/WB settings after control changes or getCameraInfo."),
+                Description: "Emits the play state, camera number, requested image dimensions, FPS, and requested autoGain/WB settings after control changes or getCameraInfo."),
             new PortDefinition(
                 ImageOutputPortId,
                 "Image",
                 PortDirection.Output,
                 PortDataKind.FastStream,
                 DataSchema: PortDataSchema.Image2D,
-                Description: "RGB24 image frames from the selected local camera or movie source."),
+                Description: "RGB24 image frames from the selected local camera."),
         ],
         NodeType: NodeType.Input,
         Title: "CameraIn",
-        Subtitle: "Camera / Movie source",
+        Subtitle: "Camera capture",
         IconPath: IconPath,
         DashboardWidget: new DashboardWidgetDefinition(
             IsVisibleByDefault: true,
             GridWidth: 3,
             GridHeight: 2),
-        Description: "Captures RGB24 frames from a local camera or movie, accepts JSON controls, and emits source status.");
+        Description: "Captures RGB24 frames from a local camera, one shot or continuously, accepts JSON controls, and emits camera status.");
 }

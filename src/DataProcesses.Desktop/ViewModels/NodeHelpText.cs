@@ -22,6 +22,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.AudioOutFS;
 using DataProcesses.Nodes.BuiltIn.Blocks.SerialInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TestSignalOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.FpsMeasurement;
 using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
@@ -56,6 +57,7 @@ internal static class NodeHelpText
             TestSignalOutputBlock.TypeId when IsUnifiedTestSignal(definition) => Get("TestSignalOutputDescription"),
             Image2BreathBlock.TypeId => Get("Image2BreathDescription"),
             HumansImageBlock.TypeId => Image2FaceCountStrings.Description,
+            FpsMeasurementBlock.TypeId => FpsMeasurementStrings.Description,
             AudioOutFSBlock.TypeId => Wave2AudioStrings.Description,
             HeartRateTSBlock.TypeId => Get("HeartWaveDescription"),
             HeartRateImageBlock.TypeId => Get("HeartImageDescription"),
@@ -227,6 +229,16 @@ internal static class NodeHelpText
             };
         }
 
+        if (definition.TypeId == FpsMeasurementBlock.TypeId)
+        {
+            return port.Id switch
+            {
+                FpsMeasurementBlock.InputPortId => FpsMeasurementStrings.Input,
+                FpsMeasurementBlock.OutputPortId => FpsMeasurementStrings.Output,
+                _ => throw new InvalidOperationException($"Unknown FpsMeasurement port '{port.Id}'."),
+            };
+        }
+
         if (definition.TypeId is WaveFrequencyFilterBlock.TypeId or WaveMovingAverageBlock.TypeId
             && port.SupportedDataSchemas is { Count: > 0 })
         {
@@ -374,7 +386,6 @@ internal static class NodeHelpText
             var imageOutputKey = port.Id switch
             {
                 ImageOutputBlock.InputPortId => "ImageOutputImagePort",
-                ImageOutputBlock.PayloadInputPortId => "ImageOutputPayloadPort",
                 _ => null,
             };
             if (imageOutputKey is not null)

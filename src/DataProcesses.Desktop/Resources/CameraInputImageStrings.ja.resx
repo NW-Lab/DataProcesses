@@ -5,13 +5,15 @@
   <data name="SettingsHeading" xml:space="preserve"><value>CameraIn 設定</value></data>
   <data name="HelpButton" xml:space="preserve"><value>ヘルプ</value></data>
   <data name="HelpTitle" xml:space="preserve"><value>CameraInノードのヘルプ</value></data>
-  <data name="HelpSummary" xml:space="preserve"><value>CameraInはローカルカメラまたは動画からRGB24画像を取得します。単発Triggerと、実行中のモード、再生、カメラ選択、状態出力の制御に対応します。</value></data>
+  <data name="HelpSummary" xml:space="preserve"><value>CameraInはローカルカメラからRGB24画像を、1ショットまたは連続で取得します。動画ファイルの再生にはMovieInを使います。</value></data>
   <data name="HelpInputHeading" xml:space="preserve"><value>JSON Message入力（trigger）</value></data>
-  <data name="HelpInputText" xml:space="preserve"><value>各フィールドは任意です。TriggerはJSON booleanのtrueで、現在の入力元から1フレーム取得します。modeはCameraまたはMovie、playはPlayまたはStop、commandはgetCameraInfoまたはsetCameraNoです。setCameraNoには0以上の整数cameraNoが必要です。autoGainとWBはそれぞれOnまたはOff、whiteBalanceTemperatureは2000-10000 Kの数値を指定します。認識するフィールドの不正値はエラーになり、未認識フィールドは無視されます。
+  <data name="HelpInputText" xml:space="preserve"><value>各フィールドは任意です。TriggerはJSON booleanのtrueで、1枚撮影します。playはPlay（連続撮影を開始）またはStop（1ショットに戻る）、commandはgetCameraInfoまたはsetCameraNoです。setCameraNoには0以上の整数cameraNoが必要です。autoGainとWBはそれぞれOnまたはOff、whiteBalanceTemperatureは2000-10000 Kの数値を指定します。認識するフィールドの不正値はエラーになり、未認識フィールドは無視されます。
 
-ペイロード例:
+1ショットの例:
+{ "Trigger": true }
+
+制御の例:
 {
-  "mode": "Camera",
   "play": "Stop",
   "command": "getCameraInfo",
   "autoGain": "Off",
@@ -19,16 +21,18 @@
 }</value></data>
   <data name="HelpSetCameraNoExample" xml:space="preserve"><value>カメラ選択例: { "command": "setCameraNo", "cameraNo": 1 }</value></data>
   <data name="HelpStatusHeading" xml:space="preserve"><value>JSON Message出力（status）</value></data>
-  <data name="HelpStatusText" xml:space="preserve"><value>Topic: dataprocesses.input.camera-image.status。payloadにはisMode（Camera|Movie文字列）、isPlay（boolean）、cameraNo（整数）、width/heightとfps（要求／設定値）、autoGain/WB（要求中のOn|Off）、whiteBalanceTemperature（要求色温度K）が含まれます。制御変更とgetCameraInfo/setCameraNoの受信時に出力し、入力correlationIdを引き継ぎます。getCameraInfoは設定値を返し、ハードウェア機能を検出するものではありません。</value></data>
+  <data name="HelpStatusText" xml:space="preserve"><value>Topic: dataprocesses.input.camera-image.status。payloadにはisPlay（boolean。連続撮影中はtrue）、cameraNo（整数）、width/heightとfps（要求／設定値）、autoGain/WB（要求中のOn|Off）、whiteBalanceTemperature（要求色温度K）が含まれます。制御変更とgetCameraInfo/setCameraNoの受信時に出力し、入力correlationIdを引き継ぎます。getCameraInfoは設定値を返し、ハードウェア機能を検出するものではありません。</value></data>
   <data name="HelpImageHeading" xml:space="preserve"><value>Fast Stream出力（image）</value></data>
-  <data name="HelpImageText" xml:space="preserve"><value>選択した入力元からRGB24 ImageFrameを出力します。カメラ画像はデバイスが実際に返した寸法を使い、動画画像は設定した出力寸法にリサイズします。Play中は設定FPSで繰り返し、停止中でもTriggerで1フレーム取得します。</value></data>
+  <data name="HelpImageText" xml:space="preserve"><value>カメラが実際に返した寸法のRGB24 ImageFrameを出力します。連続撮影は設定FPSで繰り返します。1ショットは、Flow実行中にTrigger入力かDashboardのCaptureがあったときだけ1枚撮影します。</value></data>
   <data name="HelpSettingsHeading" xml:space="preserve"><value>Inspectorの既定値</value></data>
-  <data name="HelpSettingsText" xml:space="preserve"><value>Camera/Movieモード、Play/Stop、カメラ番号と寸法、動画パスと出力寸法、FPS、自動ゲイン／露出、自動または手動ホワイトバランスを設定できます。JSON制御は現在のFlow実行中のmode、play、cameraNo、autoGain、WB、手動ホワイトバランス色温度を上書きします。Inspector設定は次回以降の実行の既定値です。</value></data>
+  <data name="HelpSettingsText" xml:space="preserve"><value>撮影方法（1ショット／連続撮影）、連続撮影のFPS、カメラ番号と寸法、自動ゲイン／露出、自動または手動ホワイトバランスを設定できます。JSON制御は現在のFlow実行中のplay、cameraNo、autoGain、WB、手動ホワイトバランス色温度を上書きします。Inspector設定は次回以降の実行の既定値です。</value></data>
   <data name="HelpOpenCvHeading" xml:space="preserve"><value>OpenCVと測定向け制御</value></data>
   <data name="HelpOpenCvText" xml:space="preserve"><value>カメラ設定はOpenCV VideoCaptureとデバイスドライバーへの要求です。未対応のプロパティは無視される場合があります。OpenCVには移植可能な自動ゲイン項目がないため、autoGainはAutoExposureに対応付けられ、露出とゲインが連動する場合があります。Offは手動露出モードを要求しますが、独立した手動ゲイン値は設定しません。Auto WBをOffにすると設定済み色温度を要求します。実際の対応と動作はカメラバックエンド／ドライバーに依存します。</value></data>
   <data name="Close" xml:space="preserve"><value>閉じる</value></data>
-  <data name="Mode" xml:space="preserve"><value>入力モード</value></data>
-  <data name="PlayState" xml:space="preserve"><value>再生</value></data>
+  <data name="CaptureMethod" xml:space="preserve"><value>撮影方法</value></data>
+  <data name="OneShotLabel" xml:space="preserve"><value>1ショット</value></data>
+  <data name="ContinuousLabel" xml:space="preserve"><value>連続撮影</value></data>
+  <data name="OneShotNote" xml:space="preserve"><value>Flow実行中に、{"Trigger": true} の入力かDashboardのCaptureがあるたびに1枚撮影します。</value></data>
   <data name="CameraNumber" xml:space="preserve"><value>カメラ番号</value></data>
   <data name="CameraWidth" xml:space="preserve"><value>カメラ要求幅</value></data>
   <data name="CameraHeight" xml:space="preserve"><value>カメラ要求高さ</value></data>
@@ -36,8 +40,6 @@
   <data name="AutoGainExposure" xml:space="preserve"><value>自動ゲイン／露出（ドライバー依存）</value></data>
   <data name="AutoWhiteBalance" xml:space="preserve"><value>自動ホワイトバランス</value></data>
   <data name="WhiteBalanceTemperature" xml:space="preserve"><value>ホワイトバランス色温度 (K)</value></data>
-  <data name="MoviePath" xml:space="preserve"><value>動画ファイルパス</value></data>
-  <data name="MovieWidth" xml:space="preserve"><value>動画出力幅</value></data>
-  <data name="MovieHeight" xml:space="preserve"><value>動画出力高さ</value></data>
+  <data name="BrowseMovie" xml:space="preserve"><value>動画ファイルを選択...</value></data>
   <data name="DriverNote" xml:space="preserve"><value>OpenCVからカメラドライバーへ制御を要求します。未対応の設定は反映されない場合があります。</value></data>
 </root>

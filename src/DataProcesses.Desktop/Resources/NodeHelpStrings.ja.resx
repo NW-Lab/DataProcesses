@@ -34,7 +34,7 @@
   <data name="Image2FaceCountHelp" xml:space="preserve"><value>Image2FaceCountはRGB24またはRGBA32画像の肌色領域を連結し、サイズ・形状・塗りつぶし率の条件を満たす領域を数えます。精度を検証済みの顔検出器ではなく、誤検出や検出漏れがあります。Gray8画像では0を出力します。画像ごとに件数を出力し、時刻がない場合は連番をナノ秒として使用します。旧HumansImageの設定と接続は保持します。</value></data>
   <data name="WaveFilterInput" xml:space="preserve"><value>時刻付きまたは固定レートの波形を1つ入力します。固定レートには正のサンプルレートが必要です。</value></data>
   <data name="WaveFilterOutput" xml:space="preserve"><value>処理後の波形です。入力の形式、チャンネル、時刻を保持します。</value></data>
-  <data name="CameraDescription" xml:space="preserve"><value>ローカルカメラまたは動画からRGB24フレームを取得し、JSON制御を受けて状態をJSONで出力します。</value></data>
+  <data name="CameraDescription" xml:space="preserve"><value>ローカルカメラからRGB24フレームを1ショットまたは連続で取得し、JSON制御を受けて状態をJSONで出力します。</value></data>
   <data name="CsvInputDescription" xml:space="preserve"><value>ファイルまたはCOMポートからCSVを読み込みます。</value></data>
   <data name="CsvInputOutputs" xml:space="preserve"><value>CSVの各チャンネルを対応するポートに時系列で出力します。出力数は設定で変更できます。</value></data>
   <data name="CsvOutputDescription" xml:space="preserve"><value>指定間隔ごとに入力の最新値をCSVファイルに保存します。</value></data>
@@ -72,15 +72,14 @@
   <data name="UVCamera2ImageOutput" xml:space="preserve"><value>カメラが返す寸法のRGB24 ImageFrameです。</value></data>
   <data name="UVCamera2ImageHelp" xml:space="preserve"><value>UVCameraInは指定したカメラ番号から設定FPSでRGB24画像を取得します。任意のJSON Messageのboolean値isPlayで取得を開始・停止します。要求した寸法と実際の出力寸法は異なる場合があります。UVCインターフェースを持たず、カメラ番号で開けないUVカメラもあります。</value></data>
   <data name="UVCamera2ImageSettings" xml:space="preserve"><value>UVCameraIn 設定</value></data>
-  <data name="CameraControlPort" xml:space="preserve"><value>payload.Trigger=trueで現在のモードから1フレーム取得します。payload.modeはCamera|Movie、payload.playはPlay|Stop、payload.commandはgetCameraInfo|setCameraNoを指定します。setCameraNoには整数のpayload.cameraNoが必要です。payload.autoGainとpayload.WBはOn|Off、payload.whiteBalanceTemperatureは2000-10000 Kです。未認識フィールドは無視し、認識する制御の不正値はエラーになります。</value></data>
+  <data name="CameraControlPort" xml:space="preserve"><value>payload.Trigger=trueで1枚撮影します。payload.playはPlay（連続撮影）|Stop（1ショット）、payload.commandはgetCameraInfo|setCameraNoを指定します。setCameraNoには整数のpayload.cameraNoが必要です。payload.autoGainとpayload.WBはOn|Off、payload.whiteBalanceTemperatureは2000-10000 Kです。未認識フィールドは無視し、認識する制御の不正値はエラーになります。</value></data>
   <data name="CameraStatusPort" xml:space="preserve"><value>現在のpayload.isMode（Camera|Movie）、payload.isPlay（boolean）、payload.cameraNo、設定されたpayload.width/heightとpayload.fps、要求中のpayload.autoGain、payload.WB、payload.whiteBalanceTemperatureを出力します。制御状態の変更時とgetCameraInfoで出力します。</value></data>
   <data name="CameraImagePort" xml:space="preserve"><value>選択されたカメラまたは動画からのRGB24 ImageFrameです。寸法はソースから実際に返された値です。</value></data>
-  <data name="ImageOutputDescription" xml:space="preserve"><value>ImageFrameをOpenCV HighGUIウィンドウに表示し、Dashboardにもプレビューを表示します。</value></data>
+  <data name="ImageOutputDescription" xml:space="preserve"><value>ImageFrameをDashboardに画像プレビューとして表示します。別ウィンドウは開きません。</value></data>
   <data name="HeatmapOutputDescription" xml:space="preserve"><value>数値ベクトルを時間に沿ったヒートマップとして表示し、描画画像を出力します。</value></data>
   <data name="HeatmapOutputVectorPort" xml:space="preserve"><value>数値ベクトルを入力します。横軸は時間、縦軸はベクトルの要素番号、色は値を表します。</value></data>
   <data name="HeatmapOutputImagePort" xml:space="preserve"><value>各ベクトルの入力時に現在のヒートマップをRGB24 ImageFrameとして出力します。ImageOutやファイル出力に接続できます。</value></data>
-  <data name="ImageOutputImagePort" xml:space="preserve"><value>必須入力です。インターリーブ形式のGray8、RGB24、RGBA32画像を受け取り、OpenCV imshowで表示します。RGB系のチャンネル順は表示用に変換します。</value></data>
-  <data name="ImageOutputPayloadPort" xml:space="preserve"><value>任意のJSON Messageオブジェクトです。windowName、windowMode（AutoSizeまたはNormal）、windowWidth、windowHeightを更新します。設定は次の画像から反映され、幅と高さはNormalモードで使用します。</value></data>
+  <data name="ImageOutputImagePort" xml:space="preserve"><value>必須入力です。インターリーブ形式のGray8、RGB24、RGBA32画像を受け取り、最新フレームをDashboardに表示します。</value></data>
   <data name="ImageFileOutputDescription" xml:space="preserve"><value>OpenCV imwriteで画像フレームをファイルに保存します。連番保存または1ファイルへの繰り返し上書きを選択できます。</value></data>
   <data name="ImageFileOutputImagePort" xml:space="preserve"><value>必須入力です。インターリーブ形式のGray8、RGB24、RGBA32 ImageFrameを受け取ります。連番モードは設定パスを基に連番ファイルを作成し、上書きモードは各フレームで指定ファイルを置き換えます。</value></data>
   <data name="ImageFileOutputPayloadPort" xml:space="preserve"><value>任意のJSON Messageオブジェクトです。filePathに画像拡張子を含む基準パス、writeModeにSequenceまたはOverwriteを指定します。設定は後続フレームに適用されます。</value></data>
@@ -134,4 +133,8 @@
   <data name="WaveletInput" xml:space="preserve"><value>Inspectorで選択した時刻付きWave、固定レートFS、数値ベクトル、数値行列。</value></data>
   <data name="WaveletVector" xml:space="preserve"><value>WaveまたはFSの先頭データチャンネル、またはベクトルの符号付き近似・詳細係数。</value></data>
   <data name="WaveletMatrix" xml:space="preserve"><value>2次元の符号付き近似・詳細係数を配置した行列。</value></data>
+  <data name="FpsMeasurementDescription" xml:space="preserve"><value>このノードに届く画像フレームの毎秒枚数（FPS）を測定し、Fast Streamとして出力します。</value></data>
+  <data name="FpsMeasurementHelp" xml:space="preserve"><value>FpsMeasurementは画像フレームが届いた時刻を記録し、FPSを出力します。通常は直近1秒以内に届いた画像から平均FPSを計算します。1秒以内に前の画像が届いていない場合は、前の画像からの間隔でFPSを計算します（例: 4秒間隔なら0.25 FPS）。そのため1 FPS未満の低いレートも測定できます。ImageOutへつないでいる画像出力（例: 連続撮影のCameraIn）に同時に接続し、FPS出力をChartOutやTextOutにつなぐと、Flowが実際に何フレーム/秒を届けているかを確認できます。最初の1フレームでは値を出力しません。値はこのノードへの到着レート（カメラのレートと処理遅延を含む）であり、Dashboardの再描画レートではありません。Flowを開始するたびに測定をやり直します。</value></data>
+  <data name="FpsMeasurementInput" xml:space="preserve"><value>測定する画像フレームです（ピクセル形式は問いません）。到着時刻のみを使用し、画素内容は使いません。</value></data>
+  <data name="FpsMeasurementOutput" xml:space="preserve"><value>画像を受け取るたびに、直近1秒間の平均FPS（1秒以内に前の画像がない場合は前の画像からの間隔で計算したFPS）を1サンプルの時系列で出力します。チャンネル名はfpsです。</value></data>
 </root>

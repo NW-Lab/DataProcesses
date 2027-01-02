@@ -2,12 +2,5 @@
 <root>
   <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
   <resheader name="version"><value>2.0</value></resheader>
-  <data name="SettingsHeading" xml:space="preserve"><value>ImageOut settings</value></data>
-  <data name="HelpText" xml:space="preserve"><value>ImageOut shows Gray8, RGB24 or RGBA32 frames in an OpenCV window and a Dashboard preview. Configure the window name, mode and Normal-mode size in the Inspector or with an optional JSON Message. Runtime changes apply to the next image and do not change saved settings. A working OpenCV HighGUI backend is required.</value></data>
-  <data name="WindowName" xml:space="preserve"><value>Window name</value></data>
-  <data name="WindowMode" xml:space="preserve"><value>Window mode</value></data>
-  <data name="WindowWidth" xml:space="preserve"><value>Window width</value></data>
-  <data name="WindowHeight" xml:space="preserve"><value>Window height</value></data>
-  <data name="AutomaticWindowNameHint" xml:space="preserve"><value>Blank uses a unique name for this node.</value></data>
-  <data name="NormalModeSizeHint" xml:space="preserve"><value>Size applies in Normal mode; AutoSize follows the image.</value></data>
+  <data name="HelpText" xml:space="preserve"><value>ImageOut shows the latest Gray8, RGB24 or RGBA32 frame as an image preview on the Dashboard. It does not open a separate window and has no settings.</value></data>
 </root>

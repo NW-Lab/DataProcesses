@@ -693,64 +693,51 @@
                                FontWeight="SemiBold"
                                IsVisible="{Binding SelectedNode.IsCameraInputImageNode}" />
                     <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsCameraInputImageNode}">
-                        <TextBlock Text="{x:Static resources:CameraInputImageStrings.Mode}" FontWeight="SemiBold" />
-                        <ComboBox ItemsSource="{Binding SelectedNode.CameraInputImageModes}"
-                                  SelectedItem="{Binding SelectedNode.CameraInputImageMode}"
-                                  AutomationProperties.Name="{x:Static resources:CameraInputImageStrings.Mode}" />
-                        <TextBlock Text="{x:Static resources:CameraInputImageStrings.PlayState}" FontWeight="SemiBold" />
-                        <ComboBox ItemsSource="{Binding SelectedNode.CameraInputImagePlayStates}"
-                                  SelectedItem="{Binding SelectedNode.CameraInputImagePlayState}"
-                                  AutomationProperties.Name="{x:Static resources:CameraInputImageStrings.PlayState}" />
-                        <StackPanel Spacing="5" IsVisible="{Binding SelectedNode.IsCameraInputImageCameraMode}">
-                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.CameraNumber}" FontWeight="SemiBold" />
-                            <NumericUpDown Minimum="0"
+                        <TextBlock Text="{x:Static resources:CameraInputImageStrings.CaptureMethod}" FontWeight="SemiBold" />
+                        <ComboBox SelectedIndex="{Binding SelectedNode.CameraInputImageCaptureMethodIndex}"
+                                  AutomationProperties.Name="{x:Static resources:CameraInputImageStrings.CaptureMethod}">
+                            <ComboBoxItem Content="{x:Static resources:CameraInputImageStrings.OneShotLabel}" />
+                            <ComboBoxItem Content="{x:Static resources:CameraInputImageStrings.ContinuousLabel}" />
+                        </ComboBox>
+                        <TextBlock Text="{x:Static resources:CameraInputImageStrings.OneShotNote}"
+                                   IsVisible="{Binding !SelectedNode.IsCameraInputImageContinuous}"
+                                   FontSize="11"
+                                   TextWrapping="Wrap" />
+                        <StackPanel Spacing="5" IsVisible="{Binding SelectedNode.IsCameraInputImageContinuous}">
+                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.FramesPerSecond}" FontWeight="SemiBold" />
+                            <NumericUpDown Minimum="0.1"
+                                           Maximum="60"
                                            Increment="1"
-                                           Value="{Binding SelectedNode.CameraInputImageDeviceIndex}" />
-                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.CameraWidth}" FontWeight="SemiBold" />
-                            <NumericUpDown Minimum="1"
-                                           Maximum="3840"
-                                           Increment="1"
-                                           Value="{Binding SelectedNode.CameraInputImageWidth}" />
-                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.CameraHeight}" FontWeight="SemiBold" />
-                            <NumericUpDown Minimum="1"
-                                           Maximum="2160"
-                                           Increment="1"
-                                           Value="{Binding SelectedNode.CameraInputImageHeight}" />
-                            <CheckBox Content="{x:Static resources:CameraInputImageStrings.AutoGainExposure}"
-                                      IsChecked="{Binding SelectedNode.CameraInputImageAutoGain}" />
-                            <CheckBox Content="{x:Static resources:CameraInputImageStrings.AutoWhiteBalance}"
-                                      IsChecked="{Binding SelectedNode.CameraWhiteBalanceAuto}" />
-                            <StackPanel Spacing="4" IsVisible="{Binding SelectedNode.IsCameraWhiteBalanceTemperatureVisible}">
-                                <TextBlock Text="{x:Static resources:CameraInputImageStrings.WhiteBalanceTemperature}" FontWeight="SemiBold" />
-                                <NumericUpDown Minimum="2000"
-                                               Maximum="10000"
-                                               Increment="100"
-                                               Value="{Binding SelectedNode.CameraWhiteBalanceTemperature}" />
-                            </StackPanel>
-                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.DriverNote}"
-                                       FontSize="11"
-                                       TextWrapping="Wrap" />
+                                           Value="{Binding SelectedNode.CameraInputImageFramesPerSecond}" />
                         </StackPanel>
-                        <StackPanel Spacing="5" IsVisible="{Binding SelectedNode.IsCameraInputImageMovieMode}">
-                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.MoviePath}" FontWeight="SemiBold" />
-                            <TextBox Text="{Binding SelectedNode.CameraInputImageMoviePath}"
-                                     PlaceholderText="C:/data/input.mp4" />
-                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.MovieWidth}" FontWeight="SemiBold" />
-                            <NumericUpDown Minimum="1"
-                                           Maximum="3840"
-                                           Increment="1"
-                                           Value="{Binding SelectedNode.CameraInputImageMovieWidth}" />
-                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.MovieHeight}" FontWeight="SemiBold" />
-                            <NumericUpDown Minimum="1"
-                                           Maximum="3840"
-                                           Increment="1"
-                                           Value="{Binding SelectedNode.CameraInputImageMovieHeight}" />
-                        </StackPanel>
-                        <TextBlock Text="{x:Static resources:CameraInputImageStrings.FramesPerSecond}" FontWeight="SemiBold" />
-                        <NumericUpDown Minimum="0.1"
-                                       Maximum="60"
+                        <TextBlock Text="{x:Static resources:CameraInputImageStrings.CameraNumber}" FontWeight="SemiBold" />
+                        <NumericUpDown Minimum="0"
                                        Increment="1"
-                                       Value="{Binding SelectedNode.CameraInputImageFramesPerSecond}" />
+                                       Value="{Binding SelectedNode.CameraInputImageDeviceIndex}" />
+                        <TextBlock Text="{x:Static resources:CameraInputImageStrings.CameraWidth}" FontWeight="SemiBold" />
+                        <NumericUpDown Minimum="1"
+                                       Maximum="3840"
+                                       Increment="1"
+                                       Value="{Binding SelectedNode.CameraInputImageWidth}" />
+                        <TextBlock Text="{x:Static resources:CameraInputImageStrings.CameraHeight}" FontWeight="SemiBold" />
+                        <NumericUpDown Minimum="1"
+                                       Maximum="2160"
+                                       Increment="1"
+                                       Value="{Binding SelectedNode.CameraInputImageHeight}" />
+                        <CheckBox Content="{x:Static resources:CameraInputImageStrings.AutoGainExposure}"
+                                  IsChecked="{Binding SelectedNode.CameraInputImageAutoGain}" />
+                        <CheckBox Content="{x:Static resources:CameraInputImageStrings.AutoWhiteBalance}"
+                                  IsChecked="{Binding SelectedNode.CameraWhiteBalanceAuto}" />
+                        <StackPanel Spacing="4" IsVisible="{Binding SelectedNode.IsCameraWhiteBalanceTemperatureVisible}">
+                            <TextBlock Text="{x:Static resources:CameraInputImageStrings.WhiteBalanceTemperature}" FontWeight="SemiBold" />
+                            <NumericUpDown Minimum="2000"
+                                           Maximum="10000"
+                                           Increment="100"
+                                           Value="{Binding SelectedNode.CameraWhiteBalanceTemperature}" />
+                        </StackPanel>
+                        <TextBlock Text="{x:Static resources:CameraInputImageStrings.DriverNote}"
+                                   FontSize="11"
+                                   TextWrapping="Wrap" />
                     </StackPanel>
                     <TextBlock Grid.Row="10" Text="{x:Static resources:SourceNodeStrings.UVCamera2ImageSettings}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsUVCameraInputImageNode}" />
                     <StackPanel Grid.Row="11" Spacing="5" IsVisible="{Binding SelectedNode.IsUVCameraInputImageNode}">
@@ -773,6 +760,8 @@
                         <TextBlock Text="Movie file path" FontWeight="SemiBold" />
                         <TextBox Text="{Binding SelectedNode.MovieInputImagePath}"
                                  PlaceholderText="C:/data/input.mp4" />
+                        <Button Content="{x:Static resources:CameraInputImageStrings.BrowseMovie}"
+                                Click="BrowseMovieFileClicked" />
                         <TextBlock Text="FPS" FontWeight="SemiBold" />
                         <NumericUpDown Minimum="0.1"
                                        Maximum="60"
@@ -1099,37 +1088,6 @@
                                    Foreground="#526071"
                                    FontSize="10"
                                    TextWrapping="Wrap" />
-                    </StackPanel>
-                    <TextBlock Grid.Row="12"
-                               Text="{x:Static resources:ImageOutputStrings.SettingsHeading}"
-                               FontWeight="SemiBold"
-                               IsVisible="{Binding SelectedNode.IsImageOutputNode}" />
-                    <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsImageOutputNode}">
-                        <TextBlock Text="{x:Static resources:ImageOutputStrings.WindowName}" FontWeight="SemiBold" />
-                        <TextBox Text="{Binding SelectedNode.ImageOutputWindowName}"
-                                 AutomationProperties.Name="{x:Static resources:ImageOutputStrings.WindowName}" />
-                        <TextBlock Text="{x:Static resources:ImageOutputStrings.AutomaticWindowNameHint}"
-                                   Foreground="#526071"
-                                   FontSize="10" />
-                        <TextBlock Text="{x:Static resources:ImageOutputStrings.WindowMode}" FontWeight="SemiBold" />
-                        <ComboBox ItemsSource="{Binding SelectedNode.ImageOutputWindowModes}"
-                                  SelectedItem="{Binding SelectedNode.ImageOutputWindowMode}"
-                                  AutomationProperties.Name="{x:Static resources:ImageOutputStrings.WindowMode}" />
-                        <StackPanel Spacing="5" IsVisible="{Binding SelectedNode.IsImageOutputNormalWindow}">
-                            <TextBlock Text="{x:Static resources:ImageOutputStrings.WindowWidth}" FontWeight="SemiBold" />
-                            <NumericUpDown Minimum="1"
-                                           Maximum="8192"
-                                           Value="{Binding SelectedNode.ImageOutputWindowWidth}"
-                                           AutomationProperties.Name="{x:Static resources:ImageOutputStrings.WindowWidth}" />
-                            <TextBlock Text="{x:Static resources:ImageOutputStrings.WindowHeight}" FontWeight="SemiBold" />
-                            <NumericUpDown Minimum="1"
-                                           Maximum="8192"
-                                           Value="{Binding SelectedNode.ImageOutputWindowHeight}"
-                                           AutomationProperties.Name="{x:Static resources:ImageOutputStrings.WindowHeight}" />
-                        </StackPanel>
-                        <TextBlock Text="{x:Static resources:ImageOutputStrings.NormalModeSizeHint}"
-                                   Foreground="#526071"
-                                   FontSize="10" />
                     </StackPanel>
                     <TextBlock Grid.Row="12" Text="{x:Static resources:HeatmapOutputStrings.SettingsHeading}" FontWeight="SemiBold" IsVisible="{Binding SelectedNode.IsStreamChartVectorNode}" />
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsStreamChartVectorNode}">

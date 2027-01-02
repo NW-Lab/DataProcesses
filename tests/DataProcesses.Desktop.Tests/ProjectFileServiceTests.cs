@@ -172,7 +172,7 @@ public sealed class ProjectFileServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task LoadAsync_RenamesImageDefaultAndWidgetWithoutChangingCustomNamesOrOtherFlows()
+    public async Task LoadAsync_RenamesImageDefaultAndWidgetAndDropsRemovedPayloadConnection()
     {
         var service = new ProjectFileService();
         var flowId = Guid.NewGuid();
@@ -183,7 +183,7 @@ public sealed class ProjectFileServiceTests : IDisposable
              new NodeInstance("custom", ImageOutputBlock.TypeId, 0, 0, "{}", Name: "My image")],
             [new Connection("source", "out", "default", ImageOutputBlock.InputPortId, PortDataKind.FastStream,
                 DataSchema: PortDataSchema.Image2D),
-             new Connection("control", "out", "default", ImageOutputBlock.PayloadInputPortId, PortDataKind.JsonMessage,
+             new Connection("control", "out", "default", ImageOutputBlock.LegacyPayloadInputPortId, PortDataKind.JsonMessage,
                 DataSchema: PortDataSchema.JsonEnvelope)]);
         var otherFlow = new FlowDocument(otherFlowId, "Other",
             [new NodeInstance("default", ImageOutputBlock.TypeId, 0, 0, "{}", Name: "Other image")], []);
@@ -203,7 +203,7 @@ public sealed class ProjectFileServiceTests : IDisposable
         Assert.Equal("My image", migrated.Nodes[1].Name);
         Assert.Equal(flow.Nodes[0].TypeId, migrated.Nodes[0].TypeId);
         Assert.Equal(flow.Nodes[0].SettingsJson, migrated.Nodes[0].SettingsJson);
-        Assert.Equal(flow.Connections, migrated.Connections);
+        Assert.Equal([flow.Connections[0]], migrated.Connections);
         var widgets = Assert.Single(project.Dashboards).Widgets;
         using (var settings = JsonDocument.Parse(widgets[0].SettingsJson))
         {

@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 
+using DataProcesses.Nodes.BuiltIn.Imaging;
 using DataProcesses.Plugin.Abstractions;
 
 using OpenCvSharp;
@@ -16,6 +17,8 @@ public sealed class UVCameraInputImageNode : INode
     private readonly Func<int, int, int, bool, double, CancellationToken, ImageFrame> captureImage;
     private readonly Func<DateTimeOffset> getTimestamp;
     private INodeContext? context;
+    private VideoCaptureSource videoSource = new();
+    private bool ownsVideoSource = true;
 
     public UVCameraInputImageNode(
         string nodeId,
@@ -37,6 +40,12 @@ public sealed class UVCameraInputImageNode : INode
     {
         cancellationToken.ThrowIfCancellationRequested();
         this.context = context ?? throw new ArgumentNullException(nameof(context));
+        if (context is IFlowSessionNodeContext session)
+        {
+            videoSource = session.GetOrCreateSessionState(static () => new VideoCaptureSource());
+            ownsVideoSource = false;
+        }
+
         return ValueTask.CompletedTask;
     }
 
@@ -126,6 +135,11 @@ public sealed class UVCameraInputImageNode : INode
     public ValueTask StopAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (ownsVideoSource)
+        {
+            videoSource.Dispose();
+        }
+
         return ValueTask.CompletedTask;
     }
 
@@ -146,7 +160,7 @@ public sealed class UVCameraInputImageNode : INode
         return state;
     }
 
-    private static ImageFrame CaptureImage(
+    private ImageFrame CaptureImage(
         int deviceIndex,
         int requestedWidth,
         int requestedHeight,
@@ -156,24 +170,24 @@ public sealed class UVCameraInputImageNode : INode
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        using var capture = new VideoCapture(deviceIndex);
-        if (!capture.IsOpened())
-        {
-            throw new InvalidOperationException($"Unable to open UV camera device {deviceIndex}. The device may not expose a UVC video interface.");
-        }
-
-        capture.Set(VideoCaptureProperties.FrameWidth, requestedWidth);
-        capture.Set(VideoCaptureProperties.FrameHeight, requestedHeight);
-        capture.Set(VideoCaptureProperties.AutoWB, isWhiteBalanceAuto ? 1 : 0);
-        if (!isWhiteBalanceAuto)
-        {
-            capture.Set(VideoCaptureProperties.WBTemperature, whiteBalanceTemperature);
-        }
-
         using var bgrFrame = new Mat();
-        if (!capture.Read(bgrFrame) || bgrFrame.Empty())
+        var read = videoSource.TryReadCamera(
+            deviceIndex,
+            (deviceIndex, requestedWidth, requestedHeight, isWhiteBalanceAuto, whiteBalanceTemperature),
+            capture =>
+            {
+                capture.Set(VideoCaptureProperties.FrameWidth, requestedWidth);
+                capture.Set(VideoCaptureProperties.FrameHeight, requestedHeight);
+                capture.Set(VideoCaptureProperties.AutoWB, isWhiteBalanceAuto ? 1 : 0);
+                if (!isWhiteBalanceAuto)
+                {
+                    capture.Set(VideoCaptureProperties.WBTemperature, whiteBalanceTemperature);
+                }
+            },
+            bgrFrame);
+        if (!read)
         {
-            throw new InvalidOperationException($"UV camera device {deviceIndex} did not return an image.");
+            throw new InvalidOperationException($"UV camera device {deviceIndex} did not return an image. The device may not expose a UVC video interface.");
         }
 
         using var rgbFrame = new Mat();

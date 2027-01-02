@@ -15,6 +15,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.WaveFrequencyFilter;
 using DataProcesses.Nodes.BuiltIn.Blocks.WaveMovingAverage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.FpsMeasurement;
 using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeatmapOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovingAverage;
@@ -92,6 +93,7 @@ public sealed class BuiltInNodePlugin : INodePlugin
         new HeartRateTSNodeFactory(),
         new HeartRateImageNodeFactory(),
         new HumansImageNodeFactory(),
+        new FpsMeasurementNodeFactory(),
         new Image2BreathNodeFactory(),
         new Wave2BreathNodeFactory(),
         new TextOutputNodeFactory(),

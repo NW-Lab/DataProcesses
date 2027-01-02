@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 
+using DataProcesses.Nodes.BuiltIn.Imaging;
 using DataProcesses.Plugin.Abstractions;
 
 using OpenCvSharp;
@@ -15,15 +16,15 @@ public sealed class CameraInputImageNode : INode
     private readonly CameraInputImageSettings settings;
     private readonly Func<DateTimeOffset> getTimestamp;
     private readonly Func<int, int, int, double, bool, bool, double, CancellationToken, ImageFrame> captureImage;
-    private readonly Func<string, long, int, int, CancellationToken, ImageFrame?> readMovieFrame;
     private INodeContext? context;
+    private VideoCaptureSource videoSource = new();
+    private bool ownsVideoSource = true;
 
     public CameraInputImageNode(
         string nodeId,
         CameraInputImageSettings settings,
         Func<int, int, int, double, bool, bool, double, CancellationToken, ImageFrame>? captureImage = null,
-        Func<DateTimeOffset>? getTimestamp = null,
-        Func<string, long, int, int, CancellationToken, ImageFrame?>? readMovieFrame = null)
+        Func<DateTimeOffset>? getTimestamp = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(nodeId);
         this.nodeId = nodeId;
@@ -31,7 +32,6 @@ public sealed class CameraInputImageNode : INode
         this.settings.Validate();
         this.captureImage = captureImage ?? CaptureImage;
         this.getTimestamp = getTimestamp ?? (() => DateTimeOffset.UtcNow);
-        this.readMovieFrame = readMovieFrame ?? ReadMovieFrame;
     }
 
     public NodeDefinition Definition => CameraInputImageBlock.Definition;
@@ -40,6 +40,12 @@ public sealed class CameraInputImageNode : INode
     {
         cancellationToken.ThrowIfCancellationRequested();
         this.context = context ?? throw new ArgumentNullException(nameof(context));
+        if (context is IFlowSessionNodeContext session)
+        {
+            videoSource = session.GetOrCreateSessionState(static () => new VideoCaptureSource());
+            ownsVideoSource = false;
+        }
+
         _ = GetRuntimeState();
         return ValueTask.CompletedTask;
     }
@@ -66,13 +72,6 @@ public sealed class CameraInputImageNode : INode
         }
 
         var payload = message.Payload;
-        var requestedMode = ReadOptionalString(payload, "mode");
-        if (requestedMode is not null
-            && requestedMode is not CameraInputImageBlock.CameraMode and not CameraInputImageBlock.MovieMode)
-        {
-            throw new ArgumentException("Camera2Image payload field 'mode' must be Camera or Movie.", nameof(packet));
-        }
-
         var requestedPlay = ReadOptionalString(payload, "play");
         if (requestedPlay is not null && requestedPlay is not "Play" and not "Stop")
         {
@@ -120,14 +119,6 @@ public sealed class CameraInputImageNode : INode
         var shouldEmitStatus = command is not null;
         lock (state)
         {
-            if (requestedMode is not null && state.Mode != requestedMode)
-            {
-                state.Mode = requestedMode;
-                state.NextMovieFrameIndex = 0;
-                state.LastCaptureTimestamp = null;
-                shouldEmitStatus = true;
-            }
-
             if (requestedPlay is not null)
             {
                 var isPlay = requestedPlay == "Play";
@@ -209,6 +200,11 @@ public sealed class CameraInputImageNode : INode
     public ValueTask StopAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (ownsVideoSource)
+        {
+            videoSource.Dispose();
+        }
+
         return ValueTask.CompletedTask;
     }
 
@@ -220,13 +216,11 @@ public sealed class CameraInputImageNode : INode
             if (state.ExecutionSessionId != settings.ExecutionSessionId)
             {
                 state.ExecutionSessionId = settings.ExecutionSessionId;
-                state.Mode = settings.Mode;
                 state.IsPlay = settings.IsPlay;
                 state.DeviceIndex = settings.DeviceIndex;
                 state.IsAutoGain = settings.IsAutoGain;
                 state.IsWhiteBalanceAuto = settings.IsWhiteBalanceAuto;
                 state.WhiteBalanceTemperature = settings.WhiteBalanceTemperature;
-                state.NextMovieFrameIndex = 0;
                 state.LastManualTriggerNonce = 0;
                 state.LastCaptureTimestamp = null;
             }
@@ -241,65 +235,37 @@ public sealed class CameraInputImageNode : INode
         CancellationToken cancellationToken)
     {
         var initializedContext = context ?? throw new InvalidOperationException("The node must be initialized before it captures an image.");
-        ImageFrame? image;
-        if (snapshot.Mode == CameraInputImageBlock.MovieMode)
+        var image = await Task.Run(
+            () => captureImage(
+                snapshot.DeviceIndex,
+                settings.RequestedWidth,
+                settings.RequestedHeight,
+                settings.FramesPerSecond,
+                snapshot.IsAutoGain,
+                snapshot.IsWhiteBalanceAuto,
+                snapshot.WhiteBalanceTemperature,
+                cancellationToken),
+            cancellationToken).ConfigureAwait(false);
+        if (!snapshot.IsPlay)
         {
-            image = await Task.Run(
-                () => readMovieFrame(
-                    settings.MoviePath,
-                    snapshot.NextMovieFrameIndex,
-                    settings.MovieOutputWidth,
-                    settings.MovieOutputHeight,
-                    cancellationToken),
-                cancellationToken).ConfigureAwait(false);
-            if (image is null)
-            {
-                var state = GetRuntimeState();
-                lock (state)
-                {
-                    state.NextMovieFrameIndex = 0;
-                }
-
-                return;
-            }
-        }
-        else
-        {
-            image = await Task.Run(
-                () => captureImage(
-                    snapshot.DeviceIndex,
-                    settings.RequestedWidth,
-                    settings.RequestedHeight,
-                    settings.FramesPerSecond,
-                    snapshot.IsAutoGain,
-                    snapshot.IsWhiteBalanceAuto,
-                    snapshot.WhiteBalanceTemperature,
-                    cancellationToken),
-                cancellationToken).ConfigureAwait(false);
+            // An idle camera buffers frames, so a later one-shot would return an outdated image.
+            videoSource.Dispose();
         }
 
-        var stateForSequence = GetRuntimeState();
-        var sequenceNumber = snapshot.Mode == CameraInputImageBlock.MovieMode
-            ? snapshot.NextMovieFrameIndex
-            : image.SequenceNumber;
         var output = new ImageFrame(
             image.Name,
             image.Width,
             image.Height,
             image.PixelFormat,
             image.PixelsInterleaved,
-            sequenceNumber,
+            image.SequenceNumber,
             image.Timestamp ?? timestamp);
         await initializedContext.EmitAsync(CameraInputImageBlock.ImageOutputPortId, output, cancellationToken).ConfigureAwait(false);
 
-        lock (stateForSequence)
+        var state = GetRuntimeState();
+        lock (state)
         {
-            if (snapshot.Mode == CameraInputImageBlock.MovieMode)
-            {
-                stateForSequence.NextMovieFrameIndex = snapshot.NextMovieFrameIndex + 1;
-            }
-
-            stateForSequence.LastCaptureTimestamp = timestamp;
+            state.LastCaptureTimestamp = timestamp;
         }
     }
 
@@ -310,14 +276,12 @@ public sealed class CameraInputImageNode : INode
     {
         var initializedContext = context ?? throw new InvalidOperationException("The node must be initialized before it emits status.");
         var snapshot = GetSnapshot(state);
-        var isMovie = snapshot.Mode == CameraInputImageBlock.MovieMode;
         using var document = JsonDocument.Parse(JsonSerializer.Serialize(new
         {
-            isMode = snapshot.Mode,
             isPlay = snapshot.IsPlay,
             cameraNo = snapshot.DeviceIndex,
-            width = isMovie ? settings.MovieOutputWidth : settings.RequestedWidth,
-            height = isMovie ? settings.MovieOutputHeight : settings.RequestedHeight,
+            width = settings.RequestedWidth,
+            height = settings.RequestedHeight,
             fps = settings.FramesPerSecond,
             autoGain = snapshot.IsAutoGain ? "On" : "Off",
             WB = snapshot.IsWhiteBalanceAuto ? "On" : "Off",
@@ -336,13 +300,11 @@ public sealed class CameraInputImageNode : INode
         lock (state)
         {
             return new CameraRuntimeSnapshot(
-                state.Mode,
                 state.IsPlay,
                 state.DeviceIndex,
                 state.IsAutoGain,
                 state.IsWhiteBalanceAuto,
-                state.WhiteBalanceTemperature,
-                state.NextMovieFrameIndex);
+                state.WhiteBalanceTemperature);
         }
     }
 
@@ -394,7 +356,7 @@ public sealed class CameraInputImageNode : INode
             && trigger.ValueKind == JsonValueKind.True;
     }
 
-    private static ImageFrame CaptureImage(
+    private ImageFrame CaptureImage(
         int deviceIndex,
         int requestedWidth,
         int requestedHeight,
@@ -406,24 +368,25 @@ public sealed class CameraInputImageNode : INode
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        using var capture = new VideoCapture(deviceIndex);
-        if (!capture.IsOpened())
-        {
-            throw new InvalidOperationException($"Unable to open camera device {deviceIndex}.");
-        }
-
-        capture.Set(VideoCaptureProperties.FrameWidth, requestedWidth);
-        capture.Set(VideoCaptureProperties.FrameHeight, requestedHeight);
-        capture.Set(VideoCaptureProperties.Fps, framesPerSecond);
-        capture.Set(VideoCaptureProperties.AutoExposure, isAutoGain ? 0.75 : 0.25);
-        capture.Set(VideoCaptureProperties.AutoWB, isWhiteBalanceAuto ? 1 : 0);
-        if (!isWhiteBalanceAuto)
-        {
-            capture.Set(VideoCaptureProperties.WBTemperature, whiteBalanceTemperature);
-        }
-
         using var frame = new Mat();
-        if (!capture.Read(frame) || frame.Empty())
+        var key = (deviceIndex, requestedWidth, requestedHeight, framesPerSecond, isAutoGain, isWhiteBalanceAuto, whiteBalanceTemperature);
+        var read = videoSource.TryReadCamera(
+            deviceIndex,
+            key,
+            capture =>
+            {
+                capture.Set(VideoCaptureProperties.FrameWidth, requestedWidth);
+                capture.Set(VideoCaptureProperties.FrameHeight, requestedHeight);
+                capture.Set(VideoCaptureProperties.Fps, framesPerSecond);
+                capture.Set(VideoCaptureProperties.AutoExposure, isAutoGain ? 0.75 : 0.25);
+                capture.Set(VideoCaptureProperties.AutoWB, isWhiteBalanceAuto ? 1 : 0);
+                if (!isWhiteBalanceAuto)
+                {
+                    capture.Set(VideoCaptureProperties.WBTemperature, whiteBalanceTemperature);
+                }
+            },
+            frame);
+        if (!read)
         {
             throw new InvalidOperationException($"Camera device {deviceIndex} did not return an image.");
         }
@@ -443,46 +406,9 @@ public sealed class CameraInputImageNode : INode
             sequenceNumber: 0);
     }
 
-    private static ImageFrame? ReadMovieFrame(
-        string moviePath,
-        long frameIndex,
-        int outputWidth,
-        int outputHeight,
-        CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (string.IsNullOrWhiteSpace(moviePath))
-        {
-            throw new InvalidOperationException("Camera2Image requires a movie file path when mode is Movie.");
-        }
-
-        using var capture = new VideoCapture(moviePath);
-        if (!capture.IsOpened())
-        {
-            throw new InvalidOperationException($"Unable to open movie file '{moviePath}'.");
-        }
-
-        capture.Set(VideoCaptureProperties.PosFrames, frameIndex);
-        using var bgrFrame = new Mat();
-        if (!capture.Read(bgrFrame) || bgrFrame.Empty())
-        {
-            return null;
-        }
-
-        using var rgbFrame = new Mat();
-        Cv2.CvtColor(bgrFrame, rgbFrame, ColorConversionCodes.BGR2RGB);
-        using var resizedFrame = new Mat();
-        Cv2.Resize(rgbFrame, resizedFrame, new Size(outputWidth, outputHeight), interpolation: InterpolationFlags.Area);
-        var pixels = new byte[checked(resizedFrame.Rows * resizedFrame.Cols * resizedFrame.Channels())];
-        System.Runtime.InteropServices.Marshal.Copy(resizedFrame.Data, pixels, 0, pixels.Length);
-        return new ImageFrame("movie", resizedFrame.Cols, resizedFrame.Rows, ImagePixelFormat.Rgb24, pixels, frameIndex);
-    }
-
     private sealed class CameraRuntimeState
     {
         public long ExecutionSessionId { get; set; } = long.MinValue;
-
-        public string Mode { get; set; } = CameraInputImageBlock.CameraMode;
 
         public bool IsPlay { get; set; }
 
@@ -494,19 +420,15 @@ public sealed class CameraInputImageNode : INode
 
         public double WhiteBalanceTemperature { get; set; }
 
-        public long NextMovieFrameIndex { get; set; }
-
         public long LastManualTriggerNonce { get; set; }
 
         public DateTimeOffset? LastCaptureTimestamp { get; set; }
     }
 
     private sealed record CameraRuntimeSnapshot(
-        string Mode,
         bool IsPlay,
         int DeviceIndex,
         bool IsAutoGain,
         bool IsWhiteBalanceAuto,
-        double WhiteBalanceTemperature,
-        long NextMovieFrameIndex);
+        double WhiteBalanceTemperature);
 }

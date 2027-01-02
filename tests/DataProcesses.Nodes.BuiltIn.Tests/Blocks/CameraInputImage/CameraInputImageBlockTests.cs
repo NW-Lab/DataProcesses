@@ -41,6 +41,15 @@ public sealed class CameraInputImageBlockTests
     }
 
     [Fact]
+    public void FromJson_NullStringFields_UseDefaults()
+    {
+        var settings = CameraInputImageSettings.FromJson("""{"mode":null,"moviePath":null}""");
+
+        Assert.Equal(CameraInputImageBlock.CameraMode, settings.Mode);
+        Assert.Equal(string.Empty, settings.MoviePath);
+    }
+
+    [Fact]
     public async Task OnPacketAsync_TrueTrigger_EmitsCapturedRgbImage()
     {
         var context = new RecordingNodeContext();

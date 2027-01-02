@@ -68,7 +68,7 @@ DataProcessesは、計測データや時系列データを、視覚的なノー�
 
 ノードはノードパレットからキャンバスへドラッグ＆ドロップして配置します。パレット項目を選択しただけの状態でキャンバスをクリックしても、新しいノードは作成しません。キャンバス上の既存ノードはドラッグで移動します。
 
-ノードパレットは、原則として各Blockの`NodeType`でグループ化します。順序は`DEBUG`、`INPUT`、`OUTPUT`、`Communication`、`Basic Process`、`Biological Analysis`です。`INPUT`には`Basic Input`（Trigger、TestSignal）、`Audio Input`（MicIn）、`Visual Input`（CameraIn、UVCameraIn）、`File Input`（CsvIn、MovieIn）を順に表示します。`OUTPUT`には`Dashboard`（TextOut、ChartOut、ImageOut）、`Audio Output`（AudioOut）、`FileOutput`（TextFileOut、CsvOut、ImageFileOut、MovieFileOut）、`Other`（PythonOut）を順に表示します。その他の入力・出力Blockも元のカテゴリーに表示します。`Communication`には`Serial`（SerialIn、SerialOut）、`BLE`（BleIn、BleNotify、BleOut）、`MQTT`（MqttBroker、MqttIn、MqttOut）の順に配置します。HeatmapOutputは`Basic Process`の`Signal Analysis`に表示します。`Biological Analysis`にはサブグループを設けず、Image2Breath、Wave2Breath、Image2HeartRate、Wave2HeartRateを順に表示します。これらの分類は表示のみの変更で、ノード契約と既存Flowは変更しません。既存Flowの旧標準名だけを新名称に移行し、type ID、ポート、設定、接続とカスタム名を保持します。
+ノードパレットは、原則として各Blockの`NodeType`でグループ化します。順序は`DEBUG`、`INPUT`、`OUTPUT`、`Communication`、`Basic Process`、`Image Analysis`、`Biological Analysis`です。`INPUT`には`Basic Input`（Trigger、TestSignal）、`Audio Input`（MicIn）、`Visual Input`（CameraIn、UVCameraIn）、`File Input`（CsvIn、MovieIn）を順に表示します。`OUTPUT`には`Dashboard`（TextOut、ChartOut、ImageOut）、`Audio Output`（AudioOut）、`FileOutput`（TextFileOut、CsvOut、ImageFileOut、MovieFileOut）、`Other`（PythonOut）を順に表示します。その他の入力・出力Blockも元のカテゴリーに表示します。`Communication`には`Serial`（SerialIn、SerialOut）、`BLE`（BleIn、BleNotify、BleOut）、`MQTT`（MqttBroker、MqttIn、MqttOut）の順に配置します。HeatmapOutputは`Basic Process`の`Signal Analysis`に表示します。`Image Analysis`にはサブグループを設けず、Image2FaceCount、FpsMeasurementを順に表示します。`Biological Analysis`にもサブグループを設けず、Image2Breath、Wave2Breath、Image2HeartRate、Wave2HeartRateを順に表示します。これらの分類は表示のみの変更で、ノード契約と既存Flowは変更しません。既存Flowの旧標準名だけを新名称に移行し、type ID、ポート、設定、接続とカスタム名を保持します。
 
 パレットにデータ系統・スキーマによる絞り込みは設けず、各Blockの入力・出力ポート表示で対応データを確認します。パレット項目とキャンバス上のBlockには情報ボタンを置き、Blockの説明と各入力・出力ポートのデータ系統、詳細スキーマ、用途を表示します。接続先の入力ポートが許容するスキーマに応じて、柔軟な出力ポートのスキーマを選択します。Fast StreamのTS、FS、Vectorなどの型安全性と接続検証は維持します。
 
@@ -108,14 +108,15 @@ Node-REDは、パレットへノードを追加することを主要な拡張方
 | WaveMovingAverage | `Basic Process` | TSまたはFSの`FastStreamFrame` | 入力と同じ形式 | サンプル数または時間幅の窓で移動平均する。詳細は[波形フィルター](wave-filters.md)。 | より多様な平滑化方式。 |
 | FFT | `Basic Process` | Wave、FS、1次元または2次元数値 | Vector、SpectrumまたはMatrix | Waveの点数と時刻処理を選択でき、旧FFT、FFT_TS、FFT_FSを統合する。FSはフレーム単位で正確なサンプルレートを保持する。詳細は[FFT](fft.md)。 | 窓関数、オーバーラップ、アンチエイリアスフィルター。 |
 | Wavelet | `Basic Process` | Wave、FS、1次元または2次元数値 | VectorまたはMatrix | Haar離散ウェーブレット変換を行う。FSはフレーム単位で先頭チャンネルを変換する。詳細は[Wavelet](wavelet.md)。 | 逆変換、サンプルレートなどの係数メタデータ。 |
-| Image2FaceCount | `Basic Process` | `ImageFrame` | TS | 肌色の顔らしい領域数を画像ごとに出力する。詳細は[Image2FaceCount](image2facecount.md)。 | 精度は未検証であり、実際の顔数を保証しない。 |
+| Image2FaceCount | `Image Analysis` | `ImageFrame` | TS | 肌色の顔らしい領域数を画像ごとに出力する。詳細は[Image2FaceCount](image2facecount.md)。 | 精度は未検証であり、実際の顔数を保証しない。 |
+| FpsMeasurement | `Image Analysis` | `ImageFrame` | TS | 画像フレームの到着レート（直近1秒平均のFPS。1秒以内に前の画像がない場合は前の画像との間隔から計算）を画像ごとに出力する。詳細は[FpsMeasurement](fps-measurement.md)。 | 最初の1フレームでは出力しない。Dashboardの再描画レートではない。 |
 | Image2Breath | `Basic Process` | `ImageFrame` | JSON MessageまたはTS | 画像中央のCg色変化から実験的に呼吸を推定し、5秒ごとの呼吸数または画像ごとの帯域制限波形を選択できる。詳細は[Image2Breath](image2breath.md)。 | 推定精度は未検証であり医療診断には使用しない。 |
 | Wave2Breath | `Basic Process` | TS | JSON MessageまたはTS | 呼吸に関連する波形から実験的に呼吸数を推定し、5秒ごとのJSONまたはStream出力を選択できる。詳細は[Wave2Breath](wave2breath.md)。 | 推定精度は未検証であり医療診断には使用しない。 |
 | Wave2HeartRate / Image2HeartRate | `Basic Process` | TS / Image | JSON MessageまたはTS | 心拍数を実験的に推定し、5秒ごとのJSONまたはStreamを選択できる。ImageはPOS脈波も選択可能。詳細は[心拍数](heart-rate.md)。 | 精度は未検証であり医療診断には使用しない。 |
 | TextOutput | `Debug` | TS、FS、Vector、任意のPayload | なし | 数値フレームをDashboardに表示し、開始・停止、フレーム数と時間の上限を設定できる。旧StreamOutput系を統合する。 | Dashboardは表示用のデータ量と更新頻度を制限する。 |
 | TextFileOutput | `Output` | TS、FS、Vector、任意のPayload | なし | 数値フレームをUTF-8テキストへ追記または新規保存し、開始・停止、フレーム数と時間の上限を設定できる。 | 新規モードは既存ファイルを上書きする。 |
 | HeatmapOutput | `Output` | `NumericVectorFrame` | `ImageFrame` | ベクトルの時間変化をDashboardにヒートマップ表示し、入力ごとにRGB24画像を出力する。 | 画像出力の履歴は1回のFlowRunner実行に限定される。長時間・高レート実行時は出力画像の蓄積に注意。 |
-| ImageDisplay | `OUTPUT` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | 2次元画像をOpenCV `imshow`ウィンドウに表示し、Dashboard用プレビューを保持する。ウィンドウ名、モード、Normalモード時のサイズはInspectorまたはPayloadで設定できる。 | 画像プレビュー、ヒートマップ、ROI表示。 |
+| ImageDisplay | `OUTPUT` | ImageFrame | なし | 2次元画像の最新フレームをDashboardにプレビュー表示する。別ウィンドウは開かない。 | 画像プレビュー、ヒートマップ、ROI表示。 |
 | Image File Output | `Output` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | OpenCV `imwrite`で画像を連番保存するか、明示設定により単一ファイルへ上書き保存する。パスと書き込みモードはInspectorまたはPayloadで設定する。 | 対応画像形式はOpenCVビルドに依存する。 |
 | Movie File Output | `Output` | ImageFrame、任意のPayload（内部契約名: JSON Message） | なし | OpenCV `VideoWriter`で動画を記録する。InspectorでFlow開始時の自動開始を選択でき、PayloadのStart/Stopでも制御できる。 | コーデック／コンテナ対応はOpenCVビルドに依存し、録画中のフレーム寸法変更は不可。 |
 | Python Output | `OUTPUT` | `FastStreamFrame`またはPayload（内部契約名: JSON Message） | Payload（内部契約名: JSON Message）による状態 | 入力系統を検証し、受信記録と`deferred`状態メッセージを出力する。Pythonプロセスは起動しない。 | 実行環境、スクリプト、タイムアウト、送信方式、Pythonワーカーとの実通信。 |

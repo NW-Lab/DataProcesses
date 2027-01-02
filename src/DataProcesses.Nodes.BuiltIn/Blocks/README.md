@@ -100,13 +100,14 @@ Block-specific settings use this JSON shape:
 | `HeartRateTS/` | `dataprocesses.analysis.heart-rate-st` (legacy alias `hart-rate-st`) | Wave2HeartRate: waveform peak detector with selectable JSON or Stream BPM output. |
 | `HeartRateImage/` | `dataprocesses.analysis.heart-rate-image` (legacy alias `hart-rate-image`) | Image2HeartRate: image rPPG with selectable JSON/Stream BPM or POS waveform. |
 | `HumansImage/` | `dataprocesses.analysis.humans-image` | Image2FaceCount: experimental skin-color face-candidate count from image frames. |
+| `FpsMeasurement/` | `dataprocesses.analysis.fps-measurement` | FpsMeasurement: frames per second at which image frames arrive, averaged over the last second or taken from the previous-image interval for slower rates. |
 | `Image2Breath/` | `dataprocesses.analysis.breath-image` | Experimental image-to-respiration estimator with Inspector-selected JSON rate, TS rate, or filtered TS waveform. |
 | `Wave2Breath/` | `dataprocesses.analysis.breath-st` | Experimental waveform respiration estimator with selected JSON or Stream rate and optional JSON anomaly events. |
 | `TextOutput/` | `dataprocesses.output.stream` | TextOut: unified TS, FS, or Vector Dashboard text sink with Payload-controlled output limits. |
 | `TextFileOutput/` | `dataprocesses.output.text-file` | TextFileOut: diagnostic UTF-8 text file sink with Append/New and Payload-controlled output limits. |
 | `HeatmapOutput/` | `dataprocesses.output.vector-chart` | Fast Stream vector heatmap with a Dashboard display and RGB24 image output. |
 | `ChartOutput/` | `dataprocesses.output.stream-chart-st` | ChartOut: unified TS/FS chart with up to 16 series, selectable in the Inspector and optionally on the Dashboard. |
-| `ImageOutput/` | `dataprocesses.output.image` | ImageOut: OpenCV `imshow` image sink with window settings, optional JSON Message controls, and a Dashboard preview. |
+| `ImageOutput/` | `dataprocesses.output.image` | ImageOut: Dashboard image preview sink; no separate window. |
 | `ImageFileOutput/` | `dataprocesses.output.image-file` | ImageFileOut: OpenCV `imwrite` sink with numbered image-sequence output or explicit single-file overwrite mode. |
 | `MovieFileOutput/` | `dataprocesses.output.movie-file` | MovieFileOut: OpenCV `VideoWriter` sink with Inspector auto-start, Payload Start/Stop control, and explicit overwrite protection. |
 | `PythonOutput/` | `dataprocesses.output.python` | PythonOut: typed Fast Stream/JSON boundary that emits deferred-delivery status; it does not launch Python yet. |

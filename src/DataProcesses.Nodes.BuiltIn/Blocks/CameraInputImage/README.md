@@ -73,6 +73,10 @@ All commands use the existing `JsonMessage` envelope. Its `payload` may contain 
 
 Recognized fields with invalid types or values fail the packet with an actionable error. Unknown fields are ignored. Status is emitted when a control changes or `getCameraInfo`/`setCameraNo` is received. The `status` message topic is `dataprocesses.input.camera-image.status`; its payload contains `isMode` (the `Camera`/`Movie` string), `isPlay` (boolean), `cameraNo`, selected-source `width`/`height`, `fps`, requested `autoGain`/`WB` values, and `whiteBalanceTemperature`. A status response preserves the input `correlationId`.
 
+While a Flow is running, the camera or movie file stays open between frames and is released when the Flow stops. `Movie` mode plays a file and therefore requires `moviePath` (the Inspector provides a file picker); for live video from a camera, use `Camera` mode with `play` set to `Play`.
+
+The Inspector labels the `Camera` and `Movie` modes as "Live camera" and "Movie file". Starting a Flow with `Movie` mode, `Play`, no file and no connected control input is rejected with an entry under Validation Issues.
+
 The camera number and control commands are runtime overrides; Inspector settings remain the defaults for later Flow executions. `getCameraInfo` reports configured/requested values, not a hardware capability query.
 
 ## OpenCV camera controls

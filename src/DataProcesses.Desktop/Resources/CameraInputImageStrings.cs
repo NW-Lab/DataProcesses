@@ -25,8 +25,10 @@ public static class CameraInputImageStrings
     public static string HelpOpenCvHeading => Get(nameof(HelpOpenCvHeading));
     public static string HelpOpenCvText => Get(nameof(HelpOpenCvText));
     public static string Close => Get(nameof(Close));
-    public static string Mode => Get(nameof(Mode));
-    public static string PlayState => Get(nameof(PlayState));
+    public static string CaptureMethod => Get(nameof(CaptureMethod));
+    public static string OneShotLabel => Get(nameof(OneShotLabel));
+    public static string ContinuousLabel => Get(nameof(ContinuousLabel));
+    public static string OneShotNote => Get(nameof(OneShotNote));
     public static string CameraNumber => Get(nameof(CameraNumber));
     public static string CameraWidth => Get(nameof(CameraWidth));
     public static string CameraHeight => Get(nameof(CameraHeight));
@@ -34,10 +36,8 @@ public static class CameraInputImageStrings
     public static string AutoGainExposure => Get(nameof(AutoGainExposure));
     public static string AutoWhiteBalance => Get(nameof(AutoWhiteBalance));
     public static string WhiteBalanceTemperature => Get(nameof(WhiteBalanceTemperature));
-    public static string MoviePath => Get(nameof(MoviePath));
-    public static string MovieWidth => Get(nameof(MovieWidth));
-    public static string MovieHeight => Get(nameof(MovieHeight));
     public static string DriverNote => Get(nameof(DriverNote));
+    public static string BrowseMovie => Get(nameof(BrowseMovie));
 
     private static string Get(string key) => Manager.GetString(key, CultureInfo.CurrentUICulture)
         ?? throw new MissingManifestResourceException($"Missing CameraInputImage resource '{key}'.");

@@ -49,7 +49,7 @@ Unknown fields are ignored. A supplied `isPlay` value must be a JSON boolean.
 
 ## Fast Stream output / processing
 
-Each emitted frame is decoded from the current movie position, converted from BGR to RGB24, resized to the configured width and height, and output as an `ImageFrame` named `movie`. At end of file, the next playback interval starts again at the first frame.
+Each emitted frame is decoded from the current movie position, converted from BGR to RGB24, resized to the configured width and height, and output as an `ImageFrame` named `movie`. At end of file, the next playback interval starts again at the first frame. The file stays open while the Flow runs, and the Inspector provides a file picker for `moviePath`.
 
 ## Compatibility
 

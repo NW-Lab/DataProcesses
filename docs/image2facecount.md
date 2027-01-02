@@ -1,5 +1,7 @@
 # Image2FaceCount
 
+Image2FaceCount appears in the Node Library under **Image Analysis**.
+
 Image2FaceCount counts skin-colored connected regions that meet size, aspect-ratio,
 and fill-ratio thresholds. It is an experimental heuristic, not a validated face
 detector: results can include false positives and missed faces.

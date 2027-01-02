@@ -18,6 +18,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.MovieInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.UVCameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
+using DataProcesses.Nodes.BuiltIn.Blocks.FpsMeasurement;
 using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
@@ -99,9 +100,9 @@ public sealed class FlowEditorViewModelTests
     }
 
     [Theory]
-    [InlineData("ja", "必須入力", "任意のJSON Message")]
-    [InlineData("en", "Required interleaved", "Optional JSON Message")]
-    public void ImageDisplay_HelpMatchesPaletteAndPlacedNode(string culture, string imageDescription, string payloadDescription)
+    [InlineData("ja", "必須入力")]
+    [InlineData("en", "Required interleaved")]
+    public void ImageDisplay_HelpMatchesPaletteAndPlacedNode(string culture, string imageDescription)
     {
         var previous = CultureInfo.CurrentUICulture;
         try
@@ -114,9 +115,9 @@ public sealed class FlowEditorViewModelTests
             Assert.Equal(palette.InfoText, palette.ToolTipText);
             Assert.Equal(palette.InfoText, node.InfoText);
             Assert.Contains("ImageOut", node.InfoText, StringComparison.Ordinal);
-            Assert.Contains("OpenCV", node.InfoText, StringComparison.Ordinal);
+            Assert.Contains("Dashboard", node.InfoText, StringComparison.Ordinal);
             Assert.Contains(imageDescription, node.InfoText, StringComparison.Ordinal);
-            Assert.Contains(payloadDescription, node.InfoText, StringComparison.Ordinal);
+            Assert.DoesNotContain("JSON Message", node.InfoText, StringComparison.Ordinal);
         }
         finally
         {
@@ -166,6 +167,32 @@ public sealed class FlowEditorViewModelTests
             Assert.Contains(Image2FaceCountStrings.Description, node.InfoText, StringComparison.Ordinal);
             Assert.Contains(Image2FaceCountStrings.Input, node.InfoText, StringComparison.Ordinal);
             Assert.Contains(Image2FaceCountStrings.Output, node.InfoText, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
+    public void FpsMeasurement_HelpMatchesPaletteAndPlacedNode(string culture)
+    {
+        var previous = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var editor = new MainViewModel().FlowEditor;
+            var palette = editor.Palette.FilteredNodes.Single(item => item.TypeId == FpsMeasurementBlock.TypeId);
+            var node = editor.PlacePaletteNode(palette, 0, 0);
+            Assert.Equal("FpsMeasurement", palette.Title);
+            Assert.Equal(palette.InfoText, palette.ToolTipText);
+            Assert.Equal(palette.InfoText, node.InfoText);
+            Assert.Contains(FpsMeasurementStrings.Description, node.InfoText, StringComparison.Ordinal);
+            Assert.Contains(FpsMeasurementStrings.Input, node.InfoText, StringComparison.Ordinal);
+            Assert.Contains(FpsMeasurementStrings.Output, node.InfoText, StringComparison.Ordinal);
+            Assert.Contains("FPS", FpsMeasurementStrings.Help, StringComparison.Ordinal);
         }
         finally
         {
@@ -1205,32 +1232,6 @@ public sealed class FlowEditorViewModelTests
         Assert.Equal(10.0, node.FilterTSUpperCutoffFrequencyHertz);
         Assert.Equal(2, node.FilterTSOrder);
         Assert.Equal(48, node.FilterTSResponsePoints.Count);
-    }
-
-    [Fact]
-    public void CanvasNodeViewModel_UpdatesImageOutputSettingsFromInspectorProperties()
-    {
-        var node = new CanvasNodeViewModel(
-            new NodeInstance("image-output", ImageOutputBlock.TypeId, 0, 0, "{}"),
-            ImageOutputBlock.Definition);
-
-        Assert.True(node.IsImageOutputNode);
-        Assert.Equal("AutoSize", node.ImageOutputWindowMode);
-        Assert.False(node.IsImageOutputNormalWindow);
-        Assert.Equal(["AutoSize", "Normal"], node.ImageOutputWindowModes);
-
-        node.ImageOutputWindowName = "  Measurement  ";
-        node.ImageOutputWindowMode = "normal";
-        node.ImageOutputWindowWidth = 1280;
-        node.ImageOutputWindowHeight = 720;
-
-        using var settings = JsonDocument.Parse(node.SettingsJson);
-        Assert.Equal("Measurement", settings.RootElement.GetProperty("windowName").GetString());
-        Assert.Equal("Normal", settings.RootElement.GetProperty("windowMode").GetString());
-        Assert.Equal(1280, settings.RootElement.GetProperty("windowWidth").GetInt32());
-        Assert.Equal(720, settings.RootElement.GetProperty("windowHeight").GetInt32());
-        Assert.True(node.IsImageOutputNormalWindow);
-        Assert.Contains("windowMode", node.InfoText, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -2878,7 +2879,7 @@ public sealed class FlowEditorViewModelTests
         INodeFactory[] factories =
         [
             new TestSignalImgNodeFactory(),
-            new ImageOutputNodeFactory((_, _, _, _) => { }, _ => { }),
+            new ImageOutputNodeFactory(),
         ];
         var viewModel = new FlowEditorViewModel(
             factories,
@@ -3360,6 +3361,38 @@ public sealed class FlowEditorViewModelTests
             var filtered = Assert.Single(palette.Groups);
             Assert.Equal(["TextFileOut", "CsvOut", "ImageFileOut", "MovieFileOut"],
                 Assert.Single(filtered.Categories).Nodes.Select(node => node.Title));
+        }
+        finally
+        {
+            CultureInfo.CurrentUICulture = previousCulture;
+        }
+    }
+
+    [Theory]
+    [InlineData("ja")]
+    [InlineData("en")]
+    public void Palette_GroupsImageAnalysisBetweenBasicProcessAndBiologicalAnalysis(string culture)
+    {
+        var previousCulture = CultureInfo.CurrentUICulture;
+        try
+        {
+            CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(culture);
+            var palette = new NodePaletteViewModel(new BuiltInNodePlugin().NodeFactories);
+            var names = palette.Groups.Select(group => group.DisplayName).ToList();
+            var imageIndex = names.IndexOf(NodeLibraryStrings.ImageAnalysis);
+            Assert.Equal(names.IndexOf("Basic Process") + 1, imageIndex);
+            Assert.Equal(names.IndexOf(NodeLibraryStrings.BiologicalAnalysis) - 1, imageIndex);
+
+            var image = palette.Groups[imageIndex];
+            Assert.False(image.ShowCategoryHeaders);
+            Assert.Equal(["Image2FaceCount", "FpsMeasurement"], image.Nodes.Select(node => node.Title));
+            Assert.DoesNotContain(palette.Groups.Where(group => group != image).SelectMany(group => group.Nodes),
+                node => node.TypeId is HumansImageBlock.TypeId or FpsMeasurementBlock.TypeId);
+
+            palette.SearchText = "Image Analysis";
+            var result = Assert.Single(palette.Groups);
+            Assert.Equal(NodeLibraryStrings.ImageAnalysis, result.DisplayName);
+            Assert.Equal(2, result.Count);
         }
         finally
         {
@@ -4504,6 +4537,118 @@ public sealed class FlowEditorViewModelTests
         Assert.Equal("millis,value", lines[0]);
         Assert.EndsWith(",524", lines[1], StringComparison.Ordinal);
         Assert.EndsWith(",1023", lines[^1], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Run_ReportsResourceReleaseFailureInsteadOfThrowing()
+    {
+        INodeFactory[] factories = [new FailingReleaseNodeFactory()];
+        var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService());
+        editor.AddNodeCommand.Execute(Assert.Single(editor.Palette.FilteredNodes, node => node.TypeId == "test.failing-release"));
+
+        var run = editor.RunCommand.ExecuteAsync(null);
+        editor.StopCommand.Execute(null);
+        await run;
+
+        Assert.Contains("release failed", editor.InteractionStatus, StringComparison.Ordinal);
+        Assert.Contains(editor.ExecutionLogs, log => log.Message.Contains("release failed", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Run_MovieModeWithoutAFileExplainsWhyNothingIsShown()
+    {
+        INodeFactory[] factories = [new CameraInputImageNodeFactory()];
+        var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService());
+        editor.AddNodeCommand.Execute(Assert.Single(editor.Palette.FilteredNodes, node => node.IsAvailable && node.DisplayName == "CameraIn"));
+        var camera = Assert.Single(editor.Nodes);
+        camera.CameraInputImageModeIndex = 1;
+        camera.CameraInputImagePlayState = "Play";
+
+        await editor.RunCommand.ExecuteAsync(null);
+
+        Assert.Equal(FlowExecutionState.Faulted, editor.ExecutionState);
+        Assert.Equal(CameraInputImageStrings.MovieFileMissing, Assert.Single(editor.ValidationIssues).Message);
+    }
+
+    [Fact]
+    public async Task CameraInMovieMode_AdvancesThroughAFileWithAJapaneseName()
+    {
+        var recording = Path.Combine(Path.GetTempPath(), $"dataprocesses-{Guid.NewGuid():N}.avi");
+        var path = Path.Combine(Path.GetTempPath(), $"テスト動画-{Guid.NewGuid():N}.avi");
+        try
+        {
+            using (var writer = new OpenCvSharp.VideoWriter(recording, OpenCvSharp.FourCC.MJPG, 10, new OpenCvSharp.Size(32, 32)))
+            {
+                foreach (var level in new[] { 20, 180 })
+                {
+                    using var image = new OpenCvSharp.Mat(32, 32, OpenCvSharp.MatType.CV_8UC3, OpenCvSharp.Scalar.All(level));
+                    writer.Write(image);
+                }
+            }
+
+            File.Move(recording, path);
+            INodeFactory[] factories = [new CameraInputImageNodeFactory()];
+            var settings = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                mode = "Movie",
+                isPlay = true,
+                moviePath = path,
+                fps = 60,
+                executionSessionId = 1,
+            });
+            var document = new FlowDocument(Guid.NewGuid(), "movie",
+                [new NodeInstance("movie-camera", CameraInputImageBlock.TypeId, 0, 0, settings)], []);
+            var runner = new FlowRunner(factories);
+            using var session = new FlowExecutionSession();
+            var levels = new List<byte>();
+
+            for (var step = 0; step < 2; step++)
+            {
+                var result = await runner.RunAsync(document, session, CancellationToken.None);
+                var frame = Assert.Single(result.OutputPackets.Select(static output => output.Packet).OfType<ImageFrame>());
+                levels.Add(frame.PixelsInterleaved.Span[0]);
+                await Task.Delay(50);
+            }
+
+            Assert.InRange(levels[0], 12, 28);
+            Assert.InRange(levels[1], 172, 188);
+        }
+        finally
+        {
+            File.Delete(recording);
+            File.Delete(path);
+        }
+    }
+
+    private sealed class FailingReleaseNodeFactory : INodeFactory
+    {
+        public NodeDefinition Definition { get; } = new(
+            "test.failing-release", "Failing Release", "Test", "0.1.0", [], NodeType.Input);
+
+        public INode CreateNode(string nodeId) => new FailingReleaseNode(Definition);
+    }
+
+    private sealed class FailingReleaseNode(NodeDefinition definition) : INode
+    {
+        public NodeDefinition Definition { get; } = definition;
+
+        public ValueTask InitializeAsync(INodeContext context, CancellationToken cancellationToken)
+        {
+            ((IFlowSessionNodeContext)context).GetOrCreateSessionState(() => new FailingResource());
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask OnPacketAsync(string inputPortId, IDataPacket packet, CancellationToken cancellationToken) =>
+            ValueTask.CompletedTask;
+
+        public ValueTask StartAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
+
+        public ValueTask StopAsync(CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    }
+
+    private sealed class FailingResource : IDisposable
+    {
+        public void Dispose() => throw new InvalidOperationException("release failed");
     }
 
     private sealed class TestNodeFactory : INodeFactory

@@ -31,7 +31,7 @@ Captures sequential RGB24 image frames from a UV camera while playback is enable
 }
 ```
 
-`width` and `height` can request up to 3840 x 2160. The output uses the actual resolution returned by the camera. Some UV cameras do not expose a UVC interface and cannot be opened by camera index.
+`width` and `height` can request up to 3840 x 2160. The camera stays open while the Flow runs and is released when it stops. The output uses the actual resolution returned by the camera. Some UV cameras do not expose a UVC interface and cannot be opened by camera index.
 
 ## Payload input / output
 

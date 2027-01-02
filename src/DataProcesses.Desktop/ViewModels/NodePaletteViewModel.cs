@@ -22,6 +22,8 @@ using DataProcesses.Nodes.BuiltIn.Blocks.Image2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.Wave2Breath;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.FpsMeasurement;
+using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.MovieFileOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.PythonOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.TextOutput;
@@ -120,11 +122,11 @@ public sealed class NodePaletteViewModel : ViewModelBase
             Groups.Add(new PaletteNodeGroupViewModel(
                 group.Key.NodeType,
                 GetGroupDisplayName(group.Key),
-                group.OrderBy(node => group.Key.IsBiological ? GetBiologicalNodeOrder(node) : 0)
+                group.OrderBy(node => GetSpecialNodeOrder(group.Key.SpecialGroup, node))
                     .ThenBy(static node => node.DisplayName, StringComparer.OrdinalIgnoreCase),
                 isExpanded,
                 isSearchActive ? null : expanded => expandedStates[group.Key] = expanded,
-                isBiological: group.Key.IsBiological));
+                isFlat: group.Key.SpecialGroup != SpecialGroup.None));
         }
     }
 
@@ -145,8 +147,8 @@ public sealed class NodePaletteViewModel : ViewModelBase
 
         return node.DisplayName.Contains(SearchText, StringComparison.OrdinalIgnoreCase)
             || node.Subtitle.Contains(SearchText, StringComparison.OrdinalIgnoreCase)
-            || (!IsBiologicalNode(node) && node.NodeTypeDisplayName.Contains(SearchText, StringComparison.OrdinalIgnoreCase))
-            || (!IsBiologicalNode(node) && node.Category.Contains(SearchText, StringComparison.OrdinalIgnoreCase))
+            || (GetSpecialGroup(node) == SpecialGroup.None && node.NodeTypeDisplayName.Contains(SearchText, StringComparison.OrdinalIgnoreCase))
+            || (GetSpecialGroup(node) != SpecialGroup.Biological && node.Category.Contains(SearchText, StringComparison.OrdinalIgnoreCase))
             || (GetCommunicationCategory(node)?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false)
             || (GetInputCategory(node)?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false)
             || (GetOutputCategory(node)?.Contains(SearchText, StringComparison.OrdinalIgnoreCase) ?? false)
@@ -155,22 +157,37 @@ public sealed class NodePaletteViewModel : ViewModelBase
     }
 
     private static PaletteGroupKey GetGroupKey(PaletteNodeViewModel node) =>
-        IsBiologicalNode(node)
-            ? new PaletteGroupKey(null, IsBiological: true)
+        GetSpecialGroup(node) is var specialGroup and not SpecialGroup.None
+            ? new PaletteGroupKey(null, specialGroup)
             : GetCommunicationCategory(node) is not null
             ? new PaletteGroupKey(null)
             : new PaletteGroupKey(node.NodeType);
 
-    private static bool IsBiologicalNode(PaletteNodeViewModel node) => node.TypeId is
-        Image2BreathBlock.TypeId or Wave2BreathBlock.TypeId or HeartRateImageBlock.TypeId or HeartRateTSBlock.TypeId;
-
-    private static int GetBiologicalNodeOrder(PaletteNodeViewModel node) => node.TypeId switch
+    private static SpecialGroup GetSpecialGroup(PaletteNodeViewModel node) => node.TypeId switch
     {
-        Image2BreathBlock.TypeId => 0,
-        Wave2BreathBlock.TypeId => 1,
-        HeartRateImageBlock.TypeId => 2,
-        HeartRateTSBlock.TypeId => 3,
-        _ => throw new InvalidOperationException($"Unknown biological node type '{node.TypeId}'."),
+        HumansImageBlock.TypeId or FpsMeasurementBlock.TypeId => SpecialGroup.ImageAnalysis,
+        Image2BreathBlock.TypeId or Wave2BreathBlock.TypeId or HeartRateImageBlock.TypeId or HeartRateTSBlock.TypeId
+            => SpecialGroup.Biological,
+        _ => SpecialGroup.None,
+    };
+
+    private static int GetSpecialNodeOrder(SpecialGroup group, PaletteNodeViewModel node) => group switch
+    {
+        SpecialGroup.None => 0,
+        SpecialGroup.ImageAnalysis => node.TypeId switch
+        {
+            HumansImageBlock.TypeId => 0,
+            FpsMeasurementBlock.TypeId => 1,
+            _ => throw new InvalidOperationException($"Unknown image analysis node type '{node.TypeId}'."),
+        },
+        _ => node.TypeId switch
+        {
+            Image2BreathBlock.TypeId => 0,
+            Wave2BreathBlock.TypeId => 1,
+            HeartRateImageBlock.TypeId => 2,
+            HeartRateTSBlock.TypeId => 3,
+            _ => throw new InvalidOperationException($"Unknown biological node type '{node.TypeId}'."),
+        },
     };
 
     internal static string? GetCommunicationCategory(PaletteNodeViewModel node) => node.TypeId switch
@@ -239,13 +256,20 @@ public sealed class NodePaletteViewModel : ViewModelBase
     }
 
     private static string GetGroupDisplayName(PaletteGroupKey key) =>
-        key.IsBiological ? NodeLibraryStrings.BiologicalAnalysis
+        key.SpecialGroup == SpecialGroup.Biological ? NodeLibraryStrings.BiologicalAnalysis
+        : key.SpecialGroup == SpecialGroup.ImageAnalysis ? NodeLibraryStrings.ImageAnalysis
         : key.NodeType is { } nodeType
             ? PaletteNodeViewModel.GetNodeTypeDisplayName(nodeType)
             : NodeLibraryStrings.Communication;
 
     private static int GetGroupSortIndex(PaletteGroupKey key) =>
-        key.IsBiological ? int.MaxValue : key.NodeType is null ? 5 : GetNodeTypeSortIndex(key.NodeType.Value) * 2;
+        key.SpecialGroup switch
+        {
+            SpecialGroup.Biological => int.MaxValue,
+            // Placed directly after Basic Process (index 6).
+            SpecialGroup.ImageAnalysis => (GetNodeTypeSortIndex(NodeType.BasicProcess) * 2) + 1,
+            _ => key.NodeType is null ? 5 : GetNodeTypeSortIndex(key.NodeType.Value) * 2,
+        };
 
     private static int GetNodeTypeSortIndex(NodeType nodeType)
     {
@@ -260,5 +284,12 @@ public sealed class NodePaletteViewModel : ViewModelBase
         return NodeTypeOrder.Count;
     }
 
-    private readonly record struct PaletteGroupKey(NodeType? NodeType, bool IsBiological = false);
+    private readonly record struct PaletteGroupKey(NodeType? NodeType, SpecialGroup SpecialGroup = SpecialGroup.None);
+
+    private enum SpecialGroup
+    {
+        None,
+        ImageAnalysis,
+        Biological,
+    }
 }

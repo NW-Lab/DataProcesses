@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 
+using DataProcesses.Nodes.BuiltIn.Imaging;
 using DataProcesses.Plugin.Abstractions;
 
 using OpenCvSharp;
@@ -16,6 +17,8 @@ public sealed class MovieInputImageNode : INode
     private readonly Func<string, long, int, int, CancellationToken, ImageFrame?> readFrame;
     private readonly Func<DateTimeOffset> getTimestamp;
     private INodeContext? context;
+    private VideoCaptureSource videoSource = new();
+    private bool ownsVideoSource = true;
 
     public MovieInputImageNode(
         string nodeId,
@@ -37,6 +40,12 @@ public sealed class MovieInputImageNode : INode
     {
         cancellationToken.ThrowIfCancellationRequested();
         this.context = context ?? throw new ArgumentNullException(nameof(context));
+        if (context is IFlowSessionNodeContext session)
+        {
+            videoSource = session.GetOrCreateSessionState(static () => new VideoCaptureSource());
+            ownsVideoSource = false;
+        }
+
         return ValueTask.CompletedTask;
     }
 
@@ -127,6 +136,11 @@ public sealed class MovieInputImageNode : INode
     public ValueTask StopAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (ownsVideoSource)
+        {
+            videoSource.Dispose();
+        }
+
         return ValueTask.CompletedTask;
     }
 
@@ -147,7 +161,7 @@ public sealed class MovieInputImageNode : INode
         return state;
     }
 
-    private static ImageFrame? ReadFrame(string moviePath, long frameIndex, int outputWidth, int outputHeight, CancellationToken cancellationToken)
+    private ImageFrame? ReadFrame(string moviePath, long frameIndex, int outputWidth, int outputHeight, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(moviePath))
@@ -155,15 +169,8 @@ public sealed class MovieInputImageNode : INode
             throw new InvalidOperationException("MovieFile2Image requires a movie file path.");
         }
 
-        using var capture = new VideoCapture(moviePath);
-        if (!capture.IsOpened())
-        {
-            throw new InvalidOperationException($"Unable to open movie file '{moviePath}'.");
-        }
-
-        capture.Set(VideoCaptureProperties.PosFrames, frameIndex);
         using var bgrFrame = new Mat();
-        if (!capture.Read(bgrFrame) || bgrFrame.Empty())
+        if (!videoSource.TryReadFileFrame(moviePath, frameIndex, bgrFrame))
         {
             return null;
         }

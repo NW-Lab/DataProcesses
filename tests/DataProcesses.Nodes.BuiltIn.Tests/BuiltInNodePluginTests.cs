@@ -29,6 +29,7 @@ using DataProcesses.Nodes.BuiltIn.Blocks.WaveFrequencyFilter;
 using DataProcesses.Nodes.BuiltIn.Blocks.WaveMovingAverage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeartRateTS;
+using DataProcesses.Nodes.BuiltIn.Blocks.FpsMeasurement;
 using DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.HeatmapOutput;
 using DataProcesses.Nodes.BuiltIn.Blocks.StreamChartTS;
@@ -92,6 +93,7 @@ public sealed class BuiltInNodePluginTests
                 HeartRateTSBlock.TypeId,
                 HeartRateImageBlock.TypeId,
                 HumansImageBlock.TypeId,
+                FpsMeasurementBlock.TypeId,
                 Image2BreathBlock.TypeId,
                 Wave2BreathBlock.TypeId,
                 TextOutputBlock.TypeId,
@@ -153,6 +155,7 @@ public sealed class BuiltInNodePluginTests
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[HeartRateTSBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[HeartRateImageBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[HumansImageBlock.TypeId]);
+        Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[FpsMeasurementBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[Image2BreathBlock.TypeId]);
         Assert.Equal(NodeType.BasicProcess, nodeTypesByTypeId[Wave2BreathBlock.TypeId]);
         Assert.Equal(NodeType.Output, nodeTypesByTypeId[TextOutputBlock.TypeId]);

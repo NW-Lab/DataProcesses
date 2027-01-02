@@ -191,6 +191,7 @@ public sealed class ProjectFileService
                     && names.Previous.Contains(node.Name, StringComparer.Ordinal)
                         ? node with { Name = names.Current }
                         : node).ToArray(),
+                Connections = RemoveImageOutputPayloadConnections(migratedTypes),
             });
         }
 
@@ -202,6 +203,20 @@ public sealed class ProjectFileService
         }
 
         return new LoadedProject(project, flows, dashboards, projectDirectory);
+    }
+
+    // ImageOut no longer opens an OpenCV window, so its window-configuration Payload input was removed.
+    private static IReadOnlyList<Connection> RemoveImageOutputPayloadConnections(FlowDocument flow)
+    {
+        var imageOutputNodeIds = flow.Nodes
+            .Where(static node => node.TypeId == ImageOutputBlock.TypeId)
+            .Select(static node => node.Id)
+            .ToHashSet(StringComparer.Ordinal);
+        return imageOutputNodeIds.Count == 0
+            ? flow.Connections
+            : flow.Connections.Where(connection =>
+                !(connection.TargetPortId == ImageOutputBlock.LegacyPayloadInputPortId
+                    && imageOutputNodeIds.Contains(connection.TargetNodeId))).ToArray();
     }
 
     private static DashboardDocument MigrateRenamedWidgetNames(DashboardDocument dashboard, IReadOnlyList<FlowDocument> flows)

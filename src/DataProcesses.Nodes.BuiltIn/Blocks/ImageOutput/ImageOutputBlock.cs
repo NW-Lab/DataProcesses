@@ -3,20 +3,23 @@
 namespace DataProcesses.Nodes.BuiltIn.Blocks.ImageOutput;
 
 /// <summary>
-/// Declares the stable identity and image-display contract for the ImageDisplay Block.
+/// Declares the stable identity and image-display contract for the ImageOut Block.
 /// </summary>
 public static class ImageOutputBlock
 {
     public const string TypeId = "dataprocesses.output.image";
     public const string InputPortId = "input";
-    public const string PayloadInputPortId = "payload-in";
+
+    /// <summary>Removed in 0.3.0; saved connections to this port are dropped when a project is loaded.</summary>
+    public const string LegacyPayloadInputPortId = "payload-in";
+
     public const string IconPath = "Blocks/ImageOutput/icon.png";
 
     public static readonly NodeDefinition Definition = new(
         TypeId: TypeId,
         DisplayName: "ImageOut",
         Category: "Output",
-        Version: "0.2.0",
+        Version: "0.3.0",
         Ports:
         [
             new PortDefinition(
@@ -25,25 +28,15 @@ public static class ImageOutputBlock
                 PortDirection.Input,
                 PortDataKind.FastStream,
                 DataSchema: PortDataSchema.Image2D,
-                Description: "Displays incoming ImageFrame data using an OpenCV HighGUI window."),
-            new PortDefinition(
-                PayloadInputPortId,
-                "Payload",
-                PortDirection.Input,
-                PortDataKind.JsonMessage,
-                IsRequired: false,
-                DataSchema: PortDataSchema.JsonEnvelope,
-                Description: "Optionally updates windowName, windowMode, windowWidth, and windowHeight for subsequent images."),
+                Description: "Shows incoming ImageFrame data as the latest image on the Dashboard."),
         ],
         NodeType: NodeType.Output,
         Title: "ImageOut",
-        Subtitle: "OpenCV image window",
+        Subtitle: "Dashboard image",
         IconPath: IconPath,
         DashboardWidget: new DashboardWidgetDefinition(
             IsVisibleByDefault: true,
             GridWidth: 3,
             GridHeight: 2),
-        Description: "Displays incoming ImageFrame data using an OpenCV HighGUI window and also provides a Dashboard preview.");
+        Description: "Shows incoming ImageFrame data as an image preview on the Dashboard. No separate window is opened.");
 }
-
-

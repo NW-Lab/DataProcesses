@@ -230,19 +230,44 @@ public sealed class FlowEditorViewModel : ViewModelBase
         get => selectedNode;
         set
         {
-            if (!SetProperty(ref selectedNode, value))
+            if (ReferenceEquals(selectedNode, value))
             {
                 return;
             }
 
-            foreach (var node in Nodes)
+            // Inspector ComboBoxes push empty selections back while they rebind; those must not reach the settings
+            // of either the previously selected node or the next one.
+            var previous = selectedNode;
+            SetInspectorBinding(previous, value, isBinding: true);
+            try
             {
-                node.IsSelected = ReferenceEquals(node, selectedNode);
-            }
+                SetProperty(ref selectedNode, value);
+                foreach (var node in Nodes)
+                {
+                    node.IsSelected = ReferenceEquals(node, selectedNode);
+                }
 
-            Inspector.SelectedNode = selectedNode;
-            OnPropertyChanged(nameof(HasSelectedNode));
-            DeleteSelectedCommand.NotifyCanExecuteChanged();
+                Inspector.SelectedNode = selectedNode;
+                OnPropertyChanged(nameof(HasSelectedNode));
+                DeleteSelectedCommand.NotifyCanExecuteChanged();
+            }
+            finally
+            {
+                SetInspectorBinding(previous, value, isBinding: false);
+            }
+        }
+    }
+
+    private static void SetInspectorBinding(CanvasNodeViewModel? previous, CanvasNodeViewModel? next, bool isBinding)
+    {
+        if (previous is not null)
+        {
+            previous.IsInspectorBinding = isBinding;
+        }
+
+        if (next is not null)
+        {
+            next.IsInspectorBinding = isBinding;
         }
     }
 
@@ -1200,6 +1225,12 @@ public sealed class FlowEditorViewModel : ViewModelBase
     {
         triggerExecutionSessionId++;
         ExecutionLogs.Clear();
+        // Each run has a fresh camera state, so an earlier Capture click would otherwise take a picture again.
+        foreach (var camera in Nodes.Where(static node => node.IsCameraInputImageNode))
+        {
+            camera.DiscardPendingTrigger();
+        }
+
         runCancellationTokenSource?.Dispose();
         runCancellationTokenSource = new CancellationTokenSource();
         var cancellationToken = runCancellationTokenSource.Token;
@@ -1216,7 +1247,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
         streamChartFSHistoryByNodeId.Clear();
         textOutputDashboardRevisions.Clear();
         chartOutputStates.Clear();
-        using var session = new FlowExecutionSession();
+        var session = new FlowExecutionSession();
 
         try
         {
@@ -1273,6 +1304,24 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 streamChartStHistoryByNodeId.Clear();
                 streamChartFSHistoryByNodeId.Clear();
             }
+
+            ReleaseSession(session);
+        }
+    }
+
+    private void ReleaseSession(FlowExecutionSession session)
+    {
+        try
+        {
+            session.Dispose();
+        }
+        catch (AggregateException exception)
+        {
+            // Nothing awaits the Run command, so an escaping cleanup error would terminate the application.
+            var message = $"Failed to release flow resources: {string.Join("; ", exception.InnerExceptions.Select(static inner => inner.Message))}";
+            InteractionStatus = message;
+            ExecutionLogs.Add(new ExecutionLogEntryViewModel(
+                new FlowExecutionLogEntry(DateTimeOffset.UtcNow, FlowExecutionLogLevel.Error, message)));
         }
     }
 

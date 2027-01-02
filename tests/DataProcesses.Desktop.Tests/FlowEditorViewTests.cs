@@ -18,6 +18,7 @@ using DataProcesses.Desktop.Services;
 using DataProcesses.Desktop.ViewModels;
 using DataProcesses.Desktop.Views;
 using DataProcesses.Engine;
+using DataProcesses.Nodes.BuiltIn;
 using DataProcesses.Nodes.BuiltIn.Blocks.CameraInputImage;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleInput;
 using DataProcesses.Nodes.BuiltIn.Blocks.BleOut;
@@ -51,6 +52,82 @@ public static class TestApplication
 
 public sealed class FlowEditorViewTests
 {
+    [Fact]
+    public async Task Inspector_SwitchingSelectionDoesNotRewriteSettings()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            var factories = new BuiltInNodePlugin().NodeFactories.ToArray();
+            var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService());
+            var window = new Window { Width = 1200, Height = 900, Content = new FlowEditorView { DataContext = editor } };
+            window.Styles.Add(new FluentTheme());
+            window.Show();
+            var nodes = editor.Palette.FilteredNodes.Where(static node => node.IsAvailable).ToArray()
+                .Select(node => editor.PlacePaletteNode(node, 0, 0)!)
+                .ToArray();
+            var expected = nodes.Select(static node => node.SettingsJson).ToArray();
+            var rewritten = new List<string>();
+            var checkedBoxes = 0;
+
+            foreach (var selected in nodes.Concat(nodes.Reverse()).ToArray())
+            {
+                editor.SelectedNode = selected;
+                Dispatcher.UIThread.RunJobs();
+                var visibleBoxes = window.GetVisualDescendants().OfType<ComboBox>()
+                    .Where(static box => box.IsEffectivelyVisible && box.ItemCount > 0)
+                    .ToArray();
+                checkedBoxes += visibleBoxes.Length;
+                rewritten.AddRange(visibleBoxes
+                    .Where(static box => box.SelectedItem is null)
+                    .Select(box => $"{selected.TypeId}: empty ComboBox [{string.Join(", ", box.Items.Cast<object>())}]"));
+                for (var index = 0; index < nodes.Length; index++)
+                {
+                    if (nodes[index].SettingsJson != expected[index])
+                    {
+                        rewritten.Add($"{nodes[index].TypeId}: {nodes[index].SettingsJson}");
+                        expected[index] = nodes[index].SettingsJson;
+                    }
+                }
+            }
+
+            Assert.True(rewritten.Count == 0, string.Join(Environment.NewLine, rewritten));
+            Assert.NotEqual(0, checkedBoxes);
+            window.Close();
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task CameraInInspector_SelectionChangeKeepsSettings()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            INodeFactory[] factories = [new CameraInputImageNodeFactory(), new ImageOutputNodeFactory()];
+            var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService());
+            var window = new Window { Width = 1200, Height = 900, Content = new FlowEditorView { DataContext = editor } };
+            window.Styles.Add(new FluentTheme());
+            window.Show();
+            var camera = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == CameraInputImageBlock.TypeId), 0, 0)!;
+            var image = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == ImageOutputBlock.TypeId), 300, 0)!;
+            editor.SelectedNode = camera;
+            Dispatcher.UIThread.RunJobs();
+            camera.CameraInputImagePlayState = "Play";
+            Dispatcher.UIThread.RunJobs();
+
+            editor.SelectedNode = image;
+            Dispatcher.UIThread.RunJobs();
+            editor.SelectedNode = camera;
+            Dispatcher.UIThread.RunJobs();
+
+            var settings = CameraInputImageSettings.FromJson(camera.SettingsJson);
+            Assert.True(settings.IsPlay);
+            Assert.Equal(CameraInputImageBlock.CameraMode, settings.Mode);
+            CameraInputImageSettings.FromJson(image.SettingsJson);
+            window.Close();
+        }, CancellationToken.None);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -636,45 +713,6 @@ public sealed class FlowEditorViewTests
             {
                 window.Close();
             }
-        }, CancellationToken.None);
-    }
-
-    [Fact]
-    public async Task ImageOutputInspector_ShowsLocalizedOpenCvWindowSettings()
-    {
-        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
-        await session.Dispatch(() =>
-        {
-            var factory = new ImageOutputNodeFactory((_, _, _, _) => { }, _ => { });
-            var viewModel = new FlowEditorViewModel(
-                [factory],
-                new FlowRunner([factory]),
-                new ProjectFileService());
-            var node = viewModel.PlacePaletteNode(Assert.Single(viewModel.Palette.FilteredNodes), 0, 0);
-            node.ImageOutputWindowMode = "Normal";
-            node.ImageOutputWindowWidth = 1280;
-            node.ImageOutputWindowHeight = 720;
-            viewModel.SelectedNode = node;
-            var view = new FlowEditorView { DataContext = viewModel };
-            Dispatcher.UIThread.RunJobs();
-
-            var labels = view.GetLogicalDescendants()
-                .OfType<TextBlock>()
-                .Select(static textBlock => textBlock.Text)
-                .ToArray();
-            var sizes = view.GetLogicalDescendants()
-                .OfType<NumericUpDown>()
-                .Where(static control => control.Value is 1280 or 720)
-                .Select(static control => control.Value)
-                .ToArray();
-
-            Assert.Contains(ImageOutputStrings.SettingsHeading, labels);
-            Assert.Contains(ImageOutputStrings.WindowName, labels);
-            Assert.Contains(ImageOutputStrings.WindowMode, labels);
-            Assert.Contains(ImageOutputStrings.WindowWidth, labels);
-            Assert.Contains(ImageOutputStrings.WindowHeight, labels);
-            Assert.Contains(1280, sizes);
-            Assert.Contains(720, sizes);
         }, CancellationToken.None);
     }
 
