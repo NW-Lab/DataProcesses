@@ -4,6 +4,7 @@ using System.Text.Json;
 using CommunityToolkit.Mvvm.Input;
 
 using DataProcesses.Core;
+using DataProcesses.Plugin.Abstractions;
 
 namespace DataProcesses.Desktop.ViewModels;
 
@@ -364,6 +365,24 @@ public sealed class DashboardViewModel : ViewModelBase
         {
             isLoadingDocuments = false;
         }
+    }
+
+    public bool TryPublishLiveImage(string nodeId, ImageFrame frame)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(nodeId);
+        ArgumentNullException.ThrowIfNull(frame);
+
+        var published = false;
+        foreach (var widget in Widgets)
+        {
+            if (widget.IsImageContent && string.Equals(widget.SourcePortId, nodeId, StringComparison.Ordinal))
+            {
+                widget.SetLiveImage(frame);
+                published = true;
+            }
+        }
+
+        return published;
     }
 
     public void RequestTriggerByNodeId(string? nodeId)

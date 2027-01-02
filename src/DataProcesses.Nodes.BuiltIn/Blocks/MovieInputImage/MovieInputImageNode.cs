@@ -95,7 +95,7 @@ public sealed class MovieInputImageNode : INode
 
         lock (state)
         {
-            if (!state.IsPlay || (state.LastFrameTimestamp is not null && now - state.LastFrameTimestamp.Value < TimeSpan.FromSeconds(1.0 / settings.FramesPerSecond)))
+            if (!state.IsPlay || !FramePacing.IsFrameDue(now, state.LastFrameTimestamp, settings.FramesPerSecond))
             {
                 return;
             }
@@ -129,7 +129,7 @@ public sealed class MovieInputImageNode : INode
         lock (state)
         {
             state.NextFrameIndex = frameIndex + 1;
-            state.LastFrameTimestamp = now;
+            state.LastFrameTimestamp = FramePacing.AdvanceSchedule(now, state.LastFrameTimestamp, settings.FramesPerSecond);
         }
     }
 

@@ -109,6 +109,9 @@ public sealed class FlowEditorViewModel : ViewModelBase
     private CancellationTokenSource? runCancellationTokenSource;
     private readonly Func<int> getDashboardFramesPerSecond;
     private readonly TimeProvider dashboardTimeProvider;
+    private readonly Func<string, ImageFrame, bool>? publishDashboardImage;
+    private readonly Dictionary<string, (CanvasNodeViewModel Node, ImageFrame Frame)> liveDashboardImages = new(StringComparer.Ordinal);
+    // Scheduled time of the current Dashboard refresh slot, not the time the last refresh ran.
     private long? lastDashboardUpdateTimestamp;
     private string flowName = "Untitled flow";
     private string projectName = "Untitled project";
@@ -130,7 +133,8 @@ public sealed class FlowEditorViewModel : ViewModelBase
         Action<IReadOnlyList<DashboardDocument>>? loadDashboardDocuments = null,
         Action? markDashboardsClean = null,
         Func<int>? getDashboardFramesPerSecond = null,
-        TimeProvider? dashboardTimeProvider = null)
+        TimeProvider? dashboardTimeProvider = null,
+        Func<string, ImageFrame, bool>? publishDashboardImage = null)
     {
         ArgumentNullException.ThrowIfNull(factories);
         ArgumentNullException.ThrowIfNull(runner);
@@ -146,6 +150,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
         this.getDashboardFramesPerSecond = getDashboardFramesPerSecond
             ?? (() => DashboardViewModel.DefaultDashboardFramesPerSecond);
         this.dashboardTimeProvider = dashboardTimeProvider ?? TimeProvider.System;
+        this.publishDashboardImage = publishDashboardImage;
         Palette = new NodePaletteViewModel(factoryList);
         Inspector = new InspectorViewModel();
 
@@ -823,14 +828,14 @@ public sealed class FlowEditorViewModel : ViewModelBase
         return "{}";
     }
 
-    private int GetRunLoopDelayMilliseconds(FlowRunResult? result = null)
+    private int GetRunLoopDelayMilliseconds(FlowRunResult? result = null, TimeSpan? elapsedPassTime = null)
     {
         if (Nodes.Any(static node => node.IsEnabled && node.IsMicInputFSNode))
         {
             return 1;
         }
 
-        var configuredFramesPerSecond = Nodes
+        var imageSourceFramesPerSecond = Nodes
             .Where(static node => node.IsEnabled
                 && (node.IsMovieInputImageNode
                     || node.IsUVCameraInputImageNode
@@ -838,8 +843,11 @@ public sealed class FlowEditorViewModel : ViewModelBase
             .Select(static node => node.IsMovieInputImageNode
                 ? node.MovieInputImageFramesPerSecond
                 : node.CameraInputImageFramesPerSecond)
-            .DefaultIfEmpty(1000.0 / RunLoopDelayMilliseconds)
+            .DefaultIfEmpty(double.NaN)
             .Max();
+        var configuredFramesPerSecond = double.IsNaN(imageSourceFramesPerSecond)
+            ? 1000.0 / RunLoopDelayMilliseconds
+            : imageSourceFramesPerSecond;
         var runLoopDelayMilliseconds = Math.Max(1, (int)Math.Floor(1000.0 / configuredFramesPerSecond));
         if (result is null)
         {
@@ -869,6 +877,14 @@ public sealed class FlowEditorViewModel : ViewModelBase
             runLoopDelayMilliseconds = Math.Min(runLoopDelayMilliseconds, frameDurationMilliseconds);
         }
 
+        // Image sources set a frame period between pass starts; waiting the full period after a pass
+        // (capture, processing and dashboard work) would lower the achieved frame rate.
+        if (!double.IsNaN(imageSourceFramesPerSecond) && elapsedPassTime is { } elapsed
+            && runLoopDelayMilliseconds == (int)Math.Floor(1000.0 / imageSourceFramesPerSecond))
+        {
+            return Math.Max(1, (int)Math.Ceiling(1000.0 / imageSourceFramesPerSecond - elapsed.TotalMilliseconds));
+        }
+
         return runLoopDelayMilliseconds;
     }
 
@@ -876,13 +892,24 @@ public sealed class FlowEditorViewModel : ViewModelBase
     {
         var framesPerSecond = Math.Clamp(getDashboardFramesPerSecond(), 1, 60);
         var currentTimestamp = dashboardTimeProvider.GetTimestamp();
-        if (lastDashboardUpdateTimestamp is long lastTimestamp
-            && dashboardTimeProvider.GetElapsedTime(lastTimestamp, currentTimestamp) < TimeSpan.FromSeconds(1.0 / framesPerSecond))
+        if (lastDashboardUpdateTimestamp is not long scheduledTimestamp)
+        {
+            lastDashboardUpdateTimestamp = currentTimestamp;
+            return true;
+        }
+
+        // A pass that arrives slightly early must not drop a whole refresh when the flow runs near the
+        // Dashboard rate. Advancing the slot by exactly one period keeps the average at the configured rate.
+        var period = TimeSpan.FromSeconds(1.0 / framesPerSecond);
+        var elapsed = dashboardTimeProvider.GetElapsedTime(scheduledTimestamp, currentTimestamp);
+        if (elapsed < period * 0.75)
         {
             return false;
         }
 
-        lastDashboardUpdateTimestamp = currentTimestamp;
+        lastDashboardUpdateTimestamp = elapsed >= period * 2
+            ? currentTimestamp
+            : scheduledTimestamp + (long)Math.Round(period.TotalSeconds * dashboardTimeProvider.TimestampFrequency);
         return true;
     }
 
@@ -1248,7 +1275,10 @@ public sealed class FlowEditorViewModel : ViewModelBase
         streamChartFSHistoryByNodeId.Clear();
         textOutputDashboardRevisions.Clear();
         chartOutputStates.Clear();
+        liveDashboardImages.Clear();
         var session = new FlowExecutionSession();
+        // Intended start of the current pass; measuring from it lets the next wait absorb timer overshoot.
+        var passScheduledTimestamp = dashboardTimeProvider.GetTimestamp();
 
         try
         {
@@ -1286,7 +1316,12 @@ public sealed class FlowEditorViewModel : ViewModelBase
 
                 ExecutionState = FlowExecutionState.Running;
                 runtimeExecutionStep++;
-                await Task.Delay(GetRunLoopDelayMilliseconds(result), cancellationToken).ConfigureAwait(true);
+                var delayMilliseconds = GetRunLoopDelayMilliseconds(
+                    result,
+                    dashboardTimeProvider.GetElapsedTime(passScheduledTimestamp));
+                passScheduledTimestamp = dashboardTimeProvider.GetTimestamp()
+                    + delayMilliseconds * dashboardTimeProvider.TimestampFrequency / 1000;
+                await Task.Delay(delayMilliseconds, cancellationToken).ConfigureAwait(true);
             }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -1294,6 +1329,8 @@ public sealed class FlowEditorViewModel : ViewModelBase
         }
         finally
         {
+            PersistLiveDashboardImages();
+
             if (cancellationToken.IsCancellationRequested)
             {
                 ExecutionState = FlowExecutionState.Stopped;
@@ -2341,7 +2378,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
             }
         }
 
-        var dashboardContentByNodeId = GetNodeDashboardWidgetContentByNodeId();
+        var dashboardContentByNodeId = new Lazy<Dictionary<string, string>>(GetNodeDashboardWidgetContentByNodeId);
         var vectorLogByNodeId = new Dictionary<string, string>(StringComparer.Ordinal);
 
         var latestNumericVectorByNode = result.OutputPackets
@@ -2373,7 +2410,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 {
                     var currentContent = vectorLogByNodeId.TryGetValue(sourceNode.Id, out var stagedSourceContent)
                         ? stagedSourceContent
-                        : dashboardContentByNodeId.GetValueOrDefault(sourceNode.Id, string.Empty);
+                        : dashboardContentByNodeId.Value.GetValueOrDefault(sourceNode.Id, string.Empty);
                     vectorLogByNodeId[sourceNode.Id] = AppendVectorLogEntry(currentContent, contentLine, vector.Length);
                 }
             }
@@ -2409,7 +2446,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
 
                 var currentContent = vectorLogByNodeId.TryGetValue(targetNode.Id, out var stagedTargetContent)
                     ? stagedTargetContent
-                    : dashboardContentByNodeId.GetValueOrDefault(targetNode.Id, string.Empty);
+                    : dashboardContentByNodeId.Value.GetValueOrDefault(targetNode.Id, string.Empty);
                 vectorLogByNodeId[targetNode.Id] = AppendVectorLogEntry(currentContent, contentLine, vector.Length);
             }
         }
@@ -2437,12 +2474,12 @@ public sealed class FlowEditorViewModel : ViewModelBase
             }
 
             var content = FormatImageFrameSummary(image);
-            var imageDisplayData = BuildImageDisplayData(image);
+            JsonElement? imageDisplayData = null;
 
             if (sourceNode.ShowOnDashboard && !sourceNode.IsDashboardActionNode
                 && !string.Equals(sourceNode.TypeId, HeatmapOutputBlock.TypeId, StringComparison.Ordinal))
             {
-                SynchronizeDashboardWidgetForNode(sourceNode, content, ImageContentKind, imageDisplayData);
+                ShowImageOnDashboard(sourceNode);
             }
 
             var targetImageOutputNodeIds = Connections
@@ -2464,7 +2501,32 @@ public sealed class FlowEditorViewModel : ViewModelBase
                     continue;
                 }
 
-                SynchronizeDashboardWidgetForNode(targetNode, content, ImageContentKind, imageDisplayData);
+                ShowImageOnDashboard(targetNode);
+            }
+
+            void ShowImageOnDashboard(CanvasNodeViewModel node)
+            {
+                if (publishDashboardImage is null)
+                {
+                    imageDisplayData ??= BuildImageDisplayData(image);
+                    SynchronizeDashboardWidgetForNode(node, content, ImageContentKind, imageDisplayData);
+                    return;
+                }
+
+                // Live frames bypass the Dashboard JSON: base64-encoding and re-parsing every frame
+                // costs tens of milliseconds on the UI thread. Pixels are persisted when the run ends.
+                var hasSameShape = liveDashboardImages.TryGetValue(node.Id, out var previous)
+                    && previous.Frame.Width == image.Width
+                    && previous.Frame.Height == image.Height
+                    && previous.Frame.PixelFormat == image.PixelFormat;
+                liveDashboardImages[node.Id] = (node, image);
+                if (hasSameShape && publishDashboardImage(node.Id, image))
+                {
+                    return;
+                }
+
+                SynchronizeDashboardWidgetForNode(node, content, ImageContentKind, BuildLiveImageDisplayData(image));
+                publishDashboardImage(node.Id, image);
             }
         }
 
@@ -2498,7 +2560,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 var entry = FormatPayloadMessage(message);
                 var currentContent = payloadLogByNodeId.TryGetValue(node.Id, out var stagedContent)
                     ? stagedContent
-                    : dashboardContentByNodeId.GetValueOrDefault(node.Id, string.Empty);
+                    : dashboardContentByNodeId.Value.GetValueOrDefault(node.Id, string.Empty);
                 payloadLogByNodeId[node.Id] = AppendLogEntry(currentContent, entry);
             }
         }
@@ -3299,6 +3361,33 @@ public sealed class FlowEditorViewModel : ViewModelBase
     {
         return FormattableString.Invariant(
             $"{frame.Width}x{frame.Height} {frame.PixelFormat} seq={frame.SequenceNumber}");
+    }
+
+    private static JsonElement BuildLiveImageDisplayData(ImageFrame frame)
+    {
+        return JsonSerializer.SerializeToElement(new
+        {
+            image = new
+            {
+                width = frame.Width,
+                height = frame.Height,
+                pixelFormat = frame.PixelFormat.ToString(),
+            },
+            summary = FormatImageFrameSummary(frame),
+        });
+    }
+
+    private void PersistLiveDashboardImages()
+    {
+        var liveImages = liveDashboardImages.Values.ToArray();
+        liveDashboardImages.Clear();
+        foreach (var (node, frame) in liveImages)
+        {
+            if (node.ShowOnDashboard && Nodes.Contains(node))
+            {
+                SynchronizeDashboardWidgetForNode(node, FormatImageFrameSummary(frame), ImageContentKind, BuildImageDisplayData(frame));
+            }
+        }
     }
 
     private static JsonElement BuildImageDisplayData(ImageFrame frame)

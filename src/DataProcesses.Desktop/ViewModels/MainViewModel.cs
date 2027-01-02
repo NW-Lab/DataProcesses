@@ -34,7 +34,8 @@ public partial class MainViewModel : ViewModelBase
             Dashboard.GetDocuments,
             Dashboard.LoadDocuments,
             Dashboard.MarkAllClean,
-            getDashboardFramesPerSecond: () => Dashboard.DashboardFramesPerSecond);
+            getDashboardFramesPerSecond: () => Dashboard.DashboardFramesPerSecond,
+            publishDashboardImage: Dashboard.TryPublishLiveImage);
         Dashboard.TriggerRequested += FlowEditor.TriggerNodeById;
         Dashboard.AudioOutputMuteToggleRequested += FlowEditor.ToggleAudioOutputMuteByNodeId;
         Dashboard.AudioOutputRecordingToggleRequested += FlowEditor.ToggleAudioOutputRecordingByNodeId;

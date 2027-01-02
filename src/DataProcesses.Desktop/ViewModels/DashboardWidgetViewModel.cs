@@ -7,6 +7,8 @@ using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 
+using DataProcesses.Plugin.Abstractions;
+
 namespace DataProcesses.Desktop.ViewModels;
 
 public sealed class DashboardWidgetViewModel : ViewModelBase
@@ -363,6 +365,26 @@ public sealed class DashboardWidgetViewModel : ViewModelBase
         SettingsJson = settingsJson;
     }
 
+    /// <summary>
+    /// Shows a frame delivered directly from a running flow, skipping the JSON round trip.
+    /// Frames are ignored while the widget is paused.
+    /// </summary>
+    public void SetLiveImage(ImageFrame frame)
+    {
+        ArgumentNullException.ThrowIfNull(frame);
+
+        if (SupportsAutoScroll && !IsAutoScrollEnabled)
+        {
+            return;
+        }
+
+        var bitmap = CreateRgbaBitmap(frame.PixelsInterleaved.Span, frame.Width, frame.Height, frame.ChannelCount);
+        if (bitmap is not null)
+        {
+            ImageContentBitmap = bitmap;
+        }
+    }
+
     public void ToggleAutoScroll()
     {
         var updatedIsAutoScrollEnabled = !IsAutoScrollEnabled;
@@ -457,7 +479,10 @@ public sealed class DashboardWidgetViewModel : ViewModelBase
                     parsedContent = textElement.GetString() ?? string.Empty;
                 }
 
-                ImageContentBitmap = TryCreateImageBitmap(displayDataElement);
+                if (!IsLiveImagePlaceholder(displayDataElement))
+                {
+                    ImageContentBitmap = TryCreateImageBitmap(displayDataElement);
+                }
             }
             else
             {
@@ -576,7 +601,11 @@ public sealed class DashboardWidgetViewModel : ViewModelBase
             return null;
         }
 
-        var rgbaPixels = ConvertToRgba8888(sourcePixels, width, height, pixelFormatName);
+        return CreateRgbaBitmap(sourcePixels, width, height, channelCount);
+    }
+
+    private static WriteableBitmap? CreateRgbaBitmap(ReadOnlySpan<byte> sourcePixels, int width, int height, int channelCount)
+    {
         WriteableBitmap bitmap;
         try
         {
@@ -592,15 +621,23 @@ public sealed class DashboardWidgetViewModel : ViewModelBase
         }
 
         using var framebuffer = bitmap.Lock();
-        var sourceStride = width * 4;
+        var sourceStride = width * channelCount;
+        var rgbaRow = new byte[width * 4];
         for (var row = 0; row < height; row++)
         {
-            var sourceOffset = row * sourceStride;
-            var destination = IntPtr.Add(framebuffer.Address, row * framebuffer.RowBytes);
-            Marshal.Copy(rgbaPixels, sourceOffset, destination, sourceStride);
+            ConvertRowToRgba8888(sourcePixels.Slice(row * sourceStride, sourceStride), rgbaRow, channelCount);
+            Marshal.Copy(rgbaRow, 0, IntPtr.Add(framebuffer.Address, row * framebuffer.RowBytes), rgbaRow.Length);
         }
 
         return bitmap;
+    }
+
+    private static bool IsLiveImagePlaceholder(JsonElement displayData)
+    {
+        return displayData.ValueKind == JsonValueKind.Object
+            && displayData.TryGetProperty("image", out var imageElement)
+            && imageElement.ValueKind == JsonValueKind.Object
+            && !imageElement.TryGetProperty("pixelsBase64", out _);
     }
 
     private static bool TryGetChannelCount(string pixelFormatName, out int channelCount)
@@ -622,51 +659,31 @@ public sealed class DashboardWidgetViewModel : ViewModelBase
         }
     }
 
-    private static byte[] ConvertToRgba8888(byte[] sourcePixels, int width, int height, string pixelFormatName)
+    private static void ConvertRowToRgba8888(ReadOnlySpan<byte> source, Span<byte> destination, int channelCount)
     {
-        var pixelCount = width * height;
-        var rgbaPixels = new byte[pixelCount * 4];
-
-        if (string.Equals(pixelFormatName, "Gray8", StringComparison.Ordinal))
+        if (channelCount == 4)
         {
-            for (var index = 0; index < pixelCount; index++)
+            source.CopyTo(destination);
+            return;
+        }
+
+        for (int sourceIndex = 0, destinationIndex = 0; destinationIndex < destination.Length; sourceIndex += channelCount, destinationIndex += 4)
+        {
+            if (channelCount == 1)
             {
-                var value = sourcePixels[index];
-                var destination = index * 4;
-                rgbaPixels[destination] = value;
-                rgbaPixels[destination + 1] = value;
-                rgbaPixels[destination + 2] = value;
-                rgbaPixels[destination + 3] = 255;
+                var value = source[sourceIndex];
+                destination[destinationIndex] = value;
+                destination[destinationIndex + 1] = value;
+                destination[destinationIndex + 2] = value;
+            }
+            else
+            {
+                destination[destinationIndex] = source[sourceIndex];
+                destination[destinationIndex + 1] = source[sourceIndex + 1];
+                destination[destinationIndex + 2] = source[sourceIndex + 2];
             }
 
-            return rgbaPixels;
+            destination[destinationIndex + 3] = 255;
         }
-
-        if (string.Equals(pixelFormatName, "Rgb24", StringComparison.Ordinal))
-        {
-            for (var index = 0; index < pixelCount; index++)
-            {
-                var source = index * 3;
-                var destination = index * 4;
-                rgbaPixels[destination] = sourcePixels[source];
-                rgbaPixels[destination + 1] = sourcePixels[source + 1];
-                rgbaPixels[destination + 2] = sourcePixels[source + 2];
-                rgbaPixels[destination + 3] = 255;
-            }
-
-            return rgbaPixels;
-        }
-
-        for (var index = 0; index < pixelCount; index++)
-        {
-            var source = index * 4;
-            var destination = index * 4;
-            rgbaPixels[destination] = sourcePixels[source];
-            rgbaPixels[destination + 1] = sourcePixels[source + 1];
-            rgbaPixels[destination + 2] = sourcePixels[source + 2];
-            rgbaPixels[destination + 3] = sourcePixels[source + 3];
-        }
-
-        return rgbaPixels;
     }
 }

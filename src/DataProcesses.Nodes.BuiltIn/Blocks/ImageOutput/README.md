@@ -14,6 +14,8 @@ Shows incoming image frames as a bounded image preview on the Dashboard. It does
 
 The ImageOut Block is shown on the Dashboard by default, with a 3 x 2 grid-cell widget that displays the latest image.
 
+While a flow runs, the desktop application hands each frame to the widget in memory and draws it directly, so the display is not slowed by JSON or base64 encoding. During the run the widget's saved settings hold only the image size and pixel format. When the run stops, the last frame's pixels are written into the Dashboard settings so it is saved with the project. Pause keeps the current frame on screen and ignores new frames. Dashboard refreshes follow the Dashboard FPS setting. A pass that arrives within 25% of the refresh period is still shown, so a camera running at the Dashboard rate is not halved by timer jitter.
+
 ## Ports
 
 | ID | Direction | Family | Required | Schema |

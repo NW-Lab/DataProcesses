@@ -2871,6 +2871,64 @@ public sealed class FlowEditorViewModelTests
         }
     }
 
+    [Fact]
+    public async Task RunAsync_DashboardUpdateAcceptsPassArrivingSlightlyEarly()
+    {
+        IReadOnlyList<DashboardDocument> dashboards = [];
+        var dashboardUpdateCount = 0;
+        var clock = new ManualTimeProvider();
+        INodeFactory[] factories =
+        [
+            new TestSignalFSNodeFactory(),
+            new StreamOutputFSNodeFactory(),
+        ];
+        var viewModel = new FlowEditorViewModel(
+            factories,
+            new FlowRunner(factories),
+            new ProjectFileService(),
+            () => dashboards,
+            documents =>
+            {
+                dashboards = documents;
+                Interlocked.Increment(ref dashboardUpdateCount);
+            },
+            getDashboardFramesPerSecond: () => 10,
+            dashboardTimeProvider: clock);
+
+        var sourceNode = viewModel.PlacePaletteNode(
+            viewModel.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalFSBlock.TypeId), 120, 120);
+        sourceNode.TestSignalFSSampleRateHertz = 1_000;
+        var sinkNode = viewModel.PlacePaletteNode(
+            viewModel.Palette.FilteredNodes.Single(node => node.TypeId == StreamOutputFSBlock.TypeId), 440, 120);
+        sourceNode.ShowOnDashboard = false;
+        sinkNode.ShowOnDashboard = true;
+        viewModel.HandlePortConnection(
+            sourceNode.Outputs.Single(port => port.Id == TestSignalFSBlock.StreamOutputPortId),
+            sinkNode.Inputs.Single(port => port.Id == StreamOutputFSBlock.InputPortId));
+
+        var runTask = viewModel.StartExecutionAsync(debugMode: false);
+        try
+        {
+            await WaitForDashboardContentAsync(() => dashboards, "Frequency: 1000 Hz");
+            var initialUpdateCount = Volatile.Read(ref dashboardUpdateCount);
+
+            // 90 ms is within the tolerance of a 100 ms Dashboard period, so the refresh must not be dropped.
+            clock.Advance(TimeSpan.FromMilliseconds(90));
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(2);
+            while (Volatile.Read(ref dashboardUpdateCount) == initialUpdateCount && DateTimeOffset.UtcNow < deadline)
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.True(Volatile.Read(ref dashboardUpdateCount) > initialUpdateCount);
+        }
+        finally
+        {
+            viewModel.StopExecution();
+            await runTask;
+        }
+    }
+
     private sealed class ManualTimeProvider : TimeProvider
     {
         private long timestamp;
@@ -2931,6 +2989,82 @@ public sealed class FlowEditorViewModelTests
         Assert.Contains("millis,v0,v1", streamContent, StringComparison.Ordinal);
         Assert.Contains("0,1.0,0.0", streamContent, StringComparison.Ordinal);
         Assert.Contains(",0.0,0.0,0.0", streamContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RunAsync_PublishesLiveImagesWithoutPixelJsonUntilStop()
+    {
+        IReadOnlyList<DashboardDocument> dashboards = [];
+        var publishedNodeIds = new List<string>();
+        INodeFactory[] factories =
+        [
+            new TestSignalImgNodeFactory(),
+            new ImageOutputNodeFactory(),
+        ];
+        var viewModel = new FlowEditorViewModel(
+            factories,
+            new FlowRunner(factories),
+            new ProjectFileService(),
+            () => dashboards,
+            documents => dashboards = documents,
+            publishDashboardImage: (nodeId, _) =>
+            {
+                lock (publishedNodeIds)
+                {
+                    publishedNodeIds.Add(nodeId);
+                }
+
+                return dashboards.SelectMany(static dashboard => dashboard.Widgets).Any(widget => widget.SourcePortId == nodeId);
+            });
+
+        var source = viewModel.PlacePaletteNode(
+            viewModel.Palette.FilteredNodes.Single(node => node.TypeId == TestSignalImgBlock.TypeId), 120, 120);
+        var imageOutput = viewModel.PlacePaletteNode(
+            viewModel.Palette.FilteredNodes.Single(node => node.TypeId == ImageOutputBlock.TypeId), 440, 120);
+        source.ShowOnDashboard = false;
+        viewModel.HandlePortConnection(
+            source.Outputs.Single(port => port.Id == TestSignalImgBlock.StreamOutputPortId),
+            imageOutput.Inputs.Single(port => port.Id == ImageOutputBlock.InputPortId));
+
+        var runTask = viewModel.StartExecutionAsync(debugMode: false);
+        try
+        {
+            var deadline = DateTimeOffset.UtcNow.AddSeconds(5);
+            while (DateTimeOffset.UtcNow < deadline)
+            {
+                lock (publishedNodeIds)
+                {
+                    if (publishedNodeIds.Count >= 2)
+                    {
+                        break;
+                    }
+                }
+
+                await Task.Delay(10);
+            }
+
+            lock (publishedNodeIds)
+            {
+                Assert.True(publishedNodeIds.Count >= 2);
+                Assert.All(publishedNodeIds, nodeId => Assert.Equal(imageOutput.Id, nodeId));
+            }
+
+            var liveWidget = Assert.Single(Assert.Single(dashboards).Widgets, widget => widget.SourcePortId == imageOutput.Id);
+            using var liveSettings = JsonDocument.Parse(liveWidget.SettingsJson);
+            var liveImage = liveSettings.RootElement.GetProperty("displayData").GetProperty("image");
+            Assert.Equal(100, liveImage.GetProperty("width").GetInt32());
+            Assert.False(liveImage.TryGetProperty("pixelsBase64", out _));
+        }
+        finally
+        {
+            viewModel.StopExecution();
+            await runTask;
+        }
+
+        var storedWidget = Assert.Single(Assert.Single(dashboards).Widgets, widget => widget.SourcePortId == imageOutput.Id);
+        using var storedSettings = JsonDocument.Parse(storedWidget.SettingsJson);
+        var storedImage = storedSettings.RootElement.GetProperty("displayData").GetProperty("image");
+        Assert.False(string.IsNullOrWhiteSpace(storedImage.GetProperty("pixelsBase64").GetString()));
     }
 
     [Fact]

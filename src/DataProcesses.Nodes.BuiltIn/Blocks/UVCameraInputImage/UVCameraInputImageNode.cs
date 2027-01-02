@@ -96,8 +96,7 @@ public sealed class UVCameraInputImageNode : INode
         lock (state)
         {
             if (!state.IsPlay
-                || (state.LastCaptureTimestamp is not null
-                    && timestamp - state.LastCaptureTimestamp.Value < TimeSpan.FromSeconds(1.0 / settings.FramesPerSecond)))
+                || !FramePacing.IsFrameDue(timestamp, state.LastCaptureTimestamp, settings.FramesPerSecond))
             {
                 return;
             }
@@ -128,7 +127,7 @@ public sealed class UVCameraInputImageNode : INode
         lock (state)
         {
             state.NextSequenceNumber = sequenceNumber + 1;
-            state.LastCaptureTimestamp = timestamp;
+            state.LastCaptureTimestamp = FramePacing.AdvanceSchedule(timestamp, state.LastCaptureTimestamp, settings.FramesPerSecond);
         }
     }
 

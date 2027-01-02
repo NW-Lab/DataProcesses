@@ -83,6 +83,9 @@ The camera number and control commands are runtime overrides; Inspector settings
 
 Camera capture uses OpenCV `VideoCapture` properties for device index, requested frame dimensions and FPS, automatic exposure, automatic white balance, and manual white-balance temperature. `autoGain` maps to OpenCV `AutoExposure` because OpenCV does not provide a portable automatic-gain control. OpenCV and the camera driver may ignore unsupported properties; the status output reports requested values, not confirmed hardware state. Automatic exposure can couple exposure and gain and is not equivalent to an independently controlled gain setting. Movie mode does not apply camera controls.
 
+## Frame pacing
+
+While `isPlay` is true, frames are scheduled against a fixed deadline of one `1/fps` period per frame, shared with UVCameraIn and MovieIn. A frame is emitted when at least 75% of the period has elapsed since its scheduled time, and the schedule then advances by exactly one period, so timer jitter does not lower the average rate. After a stall longer than one period, the schedule restarts from the current time instead of emitting a burst. The desktop run loop subtracts the pass duration from its wait. If camera read plus downstream processing takes longer than one period, the achievable rate is lower than `fps`.
 ## Fast Stream output / processing
 
 Camera frames are read from the selected device; movie frames are read at the requested frame index and resized to the configured movie dimensions. Both sources convert BGR input to RGB24 and emit an `ImageFrame`. Camera dimensions are those returned by the device and may differ from the requested dimensions. The frame owns its copied pixel buffer after the OpenCV handle is released.

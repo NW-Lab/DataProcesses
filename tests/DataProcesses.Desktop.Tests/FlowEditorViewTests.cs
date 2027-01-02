@@ -53,6 +53,35 @@ public static class TestApplication
 public sealed class FlowEditorViewTests
 {
     [Fact]
+    public async Task Dashboard_LiveImageBypassesJsonAndRespectsPause()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));
+        await session.Dispatch(() =>
+        {
+            const string nodeId = "image-out";
+            var settings = "{\"title\":\"ImageOut\",\"contentKind\":\"image\",\"content\":\"\",\"displayData\":{\"image\":{\"width\":2,\"height\":1,\"pixelFormat\":\"Rgb24\"}},\"supportsAutoScroll\":true,\"isAutoScrollEnabled\":true}";
+            var dashboard = new DashboardViewModel();
+            dashboard.LoadDocuments([new DashboardDocument(Guid.NewGuid(), "Default dashboard",
+                [new DashboardWidget(Guid.NewGuid(), "dataprocesses.dashboard.node-block", 0, 0, 3, 3, null, nodeId, settings)])]);
+            var widget = Assert.Single(dashboard.Widgets);
+            static ImageFrame Frame(byte value) => new("image", 2, 1, ImagePixelFormat.Rgb24, new byte[] { value, 0, 0, value, 0, 0 }, value);
+
+            Assert.False(dashboard.TryPublishLiveImage("other-node", Frame(1)));
+            Assert.True(dashboard.TryPublishLiveImage(nodeId, Frame(1)));
+            var liveBitmap = Assert.IsAssignableFrom<Avalonia.Media.Imaging.Bitmap>(widget.ImageContentBitmap);
+            Assert.Equal(new PixelSize(2, 1), liveBitmap.PixelSize);
+
+            // A metadata-only settings refresh during the run must keep the live frame on screen.
+            widget.SettingsJson = settings.Replace("\"content\":\"\"", "\"content\":\"refreshed\"", StringComparison.Ordinal);
+            Assert.Same(liveBitmap, widget.ImageContentBitmap);
+
+            widget.ToggleAutoScroll();
+            Assert.True(dashboard.TryPublishLiveImage(nodeId, Frame(2)));
+            Assert.Same(liveBitmap, widget.ImageContentBitmap);
+        }, CancellationToken.None);
+    }
+
+    [Fact]
     public async Task Inspector_SwitchingSelectionDoesNotRewriteSettings()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(TestApplication));

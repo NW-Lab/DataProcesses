@@ -184,8 +184,7 @@ public sealed class CameraInputImageNode : INode
             }
 
             if (state.IsPlay
-                && (state.LastCaptureTimestamp is null
-                    || timestamp - state.LastCaptureTimestamp.Value >= TimeSpan.FromSeconds(1.0 / settings.FramesPerSecond)))
+                && FramePacing.IsFrameDue(timestamp, state.LastCaptureTimestamp, settings.FramesPerSecond))
             {
                 shouldCapture = true;
             }
@@ -265,7 +264,7 @@ public sealed class CameraInputImageNode : INode
         var state = GetRuntimeState();
         lock (state)
         {
-            state.LastCaptureTimestamp = timestamp;
+            state.LastCaptureTimestamp = FramePacing.AdvanceSchedule(timestamp, state.LastCaptureTimestamp, settings.FramesPerSecond);
         }
     }
 
