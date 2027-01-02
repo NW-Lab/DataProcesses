@@ -48,6 +48,9 @@ Each input image is processed independently. The Block classifies RGB/RGBA pixel
 This implementation is deterministic and does not load an external face-detection model. It is intended as an initial built-in Block contract and synthetic-testable baseline; future model-based recognition should keep the same ports unless a compatibility record supersedes this contract.
 
 The output uses the image timestamp, or the image sequence number as nanoseconds
-when no timestamp is available. The former HumansImage type ID, port IDs, channel
+when no timestamp is available. The sample period is the interval since the
+previous image in the same Flow run (about 33.3 ms, a nominal 30 FPS, for the
+first image or when timestamps do not increase), so the output is always a valid
+time series for TextOut and charts. The former HumansImage type ID, port IDs, channel
 name, and settings are unchanged. Existing default node names migrate on project
 load; custom names are preserved.

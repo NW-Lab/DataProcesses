@@ -9,8 +9,8 @@ public sealed class FpsMeasurementNode : INode
 {
     private readonly TimeProvider timeProvider;
     private readonly long windowTicks;
-    private readonly Queue<long> arrivals = new();
-
+    private ArrivalHistory history = new();
+    private bool usesSession;
     private INodeContext? _context;
 
     public FpsMeasurementNode(TimeProvider? timeProvider = null)
@@ -25,13 +25,23 @@ public sealed class FpsMeasurementNode : INode
     {
         cancellationToken.ThrowIfCancellationRequested();
         _context = context ?? throw new ArgumentNullException(nameof(context));
+
+        // The desktop re-runs the flow for each captured frame; the session keeps the history across those runs.
+        usesSession = context is IFlowSessionNodeContext;
+        history = context is IFlowSessionNodeContext session
+            ? session.GetOrCreateSessionState(static () => new ArrivalHistory())
+            : new ArrivalHistory();
         return ValueTask.CompletedTask;
     }
 
     public ValueTask StartAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        arrivals.Clear();
+        if (!usesSession)
+        {
+            history.Clear();
+        }
+
         return ValueTask.CompletedTask;
     }
 
@@ -54,28 +64,19 @@ public sealed class FpsMeasurementNode : INode
         var context = _context
             ?? throw new InvalidOperationException("The node must be initialized before it receives packets.");
 
-        var now = timeProvider.GetTimestamp();
-        arrivals.Enqueue(now);
-
-        // Keep at least two arrivals so frame rates below 1 FPS remain measurable.
-        while (arrivals.Count > 2 && now - arrivals.Peek() > windowTicks)
-        {
-            arrivals.Dequeue();
-        }
-
-        if (arrivals.Count < 2)
+        if (history.Record(timeProvider.GetTimestamp(), windowTicks) is not { } measurement)
         {
             return;
         }
 
-        var elapsedTicks = now - arrivals.Peek();
-        var fps = elapsedTicks <= 0
-            ? 0d
-            : (arrivals.Count - 1) * (double)timeProvider.TimestampFrequency / elapsedTicks;
+        var frequency = (double)timeProvider.TimestampFrequency;
+        var fps = measurement.WindowTicks <= 0 ? 0d : measurement.IntervalCount * frequency / measurement.WindowTicks;
 
+        // A time-series frame needs a positive period; use the actual spacing since the previous frame.
+        var samplePeriodNanoseconds = Math.Max(1L, (long)(measurement.LastIntervalTicks * 1_000_000_000d / frequency));
         var outputFrame = new FastStreamFrame(
             ResolveTimestampNanoseconds(image),
-            0,
+            samplePeriodNanoseconds,
             [FpsMeasurementBlock.OutputChannelName],
             [new[] { fps }.AsMemory()],
             image.SequenceNumber);
@@ -86,7 +87,11 @@ public sealed class FpsMeasurementNode : INode
     public ValueTask StopAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        arrivals.Clear();
+        if (!usesSession)
+        {
+            history.Clear();
+        }
+
         return ValueTask.CompletedTask;
     }
 
@@ -94,4 +99,42 @@ public sealed class FpsMeasurementNode : INode
         image.Timestamp is { } timestamp
             ? (timestamp - DateTimeOffset.UnixEpoch).Ticks * 100L
             : image.SequenceNumber;
+
+    private sealed class ArrivalHistory
+    {
+        private readonly Queue<long> arrivals = new();
+        private long? previous;
+
+        public (int IntervalCount, long WindowTicks, long LastIntervalTicks)? Record(long now, long windowTicks)
+        {
+            lock (arrivals)
+            {
+                var lastIntervalTicks = previous is { } last ? now - last : 0L;
+                previous = now;
+                arrivals.Enqueue(now);
+
+                // Keep at least two arrivals so frame rates below 1 FPS remain measurable.
+                while (arrivals.Count > 2 && now - arrivals.Peek() > windowTicks)
+                {
+                    arrivals.Dequeue();
+                }
+
+                if (arrivals.Count < 2)
+                {
+                    return null;
+                }
+
+                return (arrivals.Count - 1, now - arrivals.Peek(), lastIntervalTicks);
+            }
+        }
+
+        public void Clear()
+        {
+            lock (arrivals)
+            {
+                arrivals.Clear();
+                previous = null;
+            }
+        }
+    }
 }

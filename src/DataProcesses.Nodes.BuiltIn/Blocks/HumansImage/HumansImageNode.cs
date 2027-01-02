@@ -7,9 +7,13 @@ namespace DataProcesses.Nodes.BuiltIn.Blocks.HumansImage;
 /// </summary>
 public sealed class HumansImageNode : INode
 {
+    // Nominal period for the first frame, before an interval between images is known.
+    private const long DefaultFramePeriodNanoseconds = 1_000_000_000L / 30;
+
     private readonly HumansImageSettings settings;
 
     private INodeContext? _context;
+    private TimestampState timestampState = new();
 
     public HumansImageNode(HumansImageSettings? settings = null)
     {
@@ -25,6 +29,11 @@ public sealed class HumansImageNode : INode
     {
         cancellationToken.ThrowIfCancellationRequested();
         _context = context ?? throw new ArgumentNullException(nameof(context));
+
+        // The desktop re-runs the flow for each captured frame; the session keeps the previous timestamp.
+        timestampState = context is IFlowSessionNodeContext session
+            ? session.GetOrCreateSessionState(static () => new TimestampState())
+            : new TimestampState();
         return ValueTask.CompletedTask;
     }
 
@@ -51,9 +60,10 @@ public sealed class HumansImageNode : INode
             ?? throw new InvalidOperationException("The node must be initialized before it receives packets.");
 
         var humansCount = CountFaceCandidates(image);
+        var timestampNanoseconds = ResolveTimestampNanoseconds(image);
         var outputFrame = new FastStreamFrame(
-            ResolveTimestampNanoseconds(image),
-            0,
+            timestampNanoseconds,
+            timestampState.ResolveSamplePeriod(timestampNanoseconds),
             ["humans-count"],
             [new double[] { humansCount }.AsMemory()],
             image.SequenceNumber);
@@ -237,4 +247,22 @@ public sealed class HumansImageNode : INode
     }
 
     private readonly record struct ConnectedComponent(int PixelCount, int MinX, int MinY, int MaxX, int MaxY);
+
+    private sealed class TimestampState
+    {
+        private readonly object gate = new();
+        private long? previousTimestampNanoseconds;
+
+        public long ResolveSamplePeriod(long timestampNanoseconds)
+        {
+            lock (gate)
+            {
+                var previous = previousTimestampNanoseconds;
+                previousTimestampNanoseconds = timestampNanoseconds;
+                return previous is { } last && timestampNanoseconds > last
+                    ? timestampNanoseconds - last
+                    : DefaultFramePeriodNanoseconds;
+            }
+        }
+    }
 }

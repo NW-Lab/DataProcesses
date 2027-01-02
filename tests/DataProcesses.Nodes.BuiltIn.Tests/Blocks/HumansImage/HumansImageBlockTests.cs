@@ -80,6 +80,28 @@ public sealed class HumansImageBlockTests
     }
 
     [Fact]
+    public async Task OnPacketAsync_EmitsPositivePeriodAcrossRunsOfOneFlowSession()
+    {
+        var context = new SessionContext();
+        var start = DateTimeOffset.UnixEpoch.AddSeconds(10);
+        var periods = new List<long>();
+
+        // Continuous capture re-runs the flow, so every frame reaches a new node instance.
+        for (var sequence = 0; sequence < 2; sequence++)
+        {
+            var node = new HumansImageNode();
+            await node.InitializeAsync(context, CancellationToken.None);
+            var image = new ImageFrame("camera", 2, 1, ImagePixelFormat.Rgb24, new byte[6], sequence,
+                start.AddMilliseconds(250 * sequence));
+            await node.OnPacketAsync(HumansImageBlock.InputPortId, image, CancellationToken.None);
+            periods.Add(Assert.IsType<FastStreamFrame>(context.Packets[^1]).SamplePeriodNanoseconds);
+        }
+
+        Assert.Equal(1_000_000_000L / 30, periods[0]);
+        Assert.Equal(250_000_000L, periods[1]);
+    }
+
+    [Fact]
     public async Task OnPacketAsync_RejectsNonImagePackets()
     {
         var context = new RecordingNodeContext();
@@ -92,6 +114,33 @@ public sealed class HumansImageBlockTests
 
         await Assert.ThrowsAsync<ArgumentException>(async () =>
             await node.OnPacketAsync(HumansImageBlock.InputPortId, vector, CancellationToken.None));
+    }
+
+    private sealed class SessionContext : IFlowSessionNodeContext
+    {
+        private readonly Dictionary<Type, object> states = [];
+
+        public string NodeId => "faces";
+
+        public List<IDataPacket> Packets { get; } = [];
+
+        public T GetOrCreateSessionState<T>(Func<T> createState) where T : class
+        {
+            if (!states.TryGetValue(typeof(T), out var value))
+            {
+                value = createState();
+                states.Add(typeof(T), value);
+            }
+
+            return (T)value;
+        }
+
+        public ValueTask EmitAsync(string outputPortId, IDataPacket packet, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Packets.Add(packet);
+            return ValueTask.CompletedTask;
+        }
     }
 
     private static ImageFrame CreateRgbImageWithFaces(

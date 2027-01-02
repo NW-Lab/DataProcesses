@@ -6,7 +6,7 @@
 | Title | `FpsMeasurement` |
 | Node Library group | Image Analysis |
 | Input | `image-in`: Fast Stream `ImageFrame` (any pixel format) |
-| Output | `fps`: Fast Stream one-sample time series, channel `fps` |
+| Output | `fps`: Fast Stream one-sample time series, channel `fps`; the start time is the image timestamp and the sample period is the interval since the previous image |
 | Settings | None |
 
 Measures the rate at which image frames arrive and emits the frames per second

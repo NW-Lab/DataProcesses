@@ -69,6 +69,7 @@ public sealed class FpsMeasurementBlockTests
 
         var output = Assert.IsType<FastStreamFrame>(Assert.Single(context.EmittedPackets).Packet);
         Assert.Equal(0.25, output.Samples[0].Span[0], 6);
+        Assert.Equal(4_000_000_000L, output.SamplePeriodNanoseconds);
     }
 
     [Fact]
@@ -128,6 +129,32 @@ public sealed class FpsMeasurementBlockTests
     }
 
     [Fact]
+    public async Task OnPacketAsync_KeepsMeasuringAcrossRunsOfOneFlowSession()
+    {
+        var clock = new ManualTimeProvider();
+        var context = new SessionContext();
+        var factory = new FpsMeasurementNodeFactory(clock);
+
+        // Continuous capture re-runs the flow, so every frame reaches a new node instance.
+        for (var sequence = 0; sequence < 3; sequence++)
+        {
+            var node = factory.CreateNode("fps");
+            await node.InitializeAsync(context, CancellationToken.None);
+            await node.StartAsync(CancellationToken.None);
+            await node.OnPacketAsync(FpsMeasurementBlock.InputPortId, CreateImage(sequence), CancellationToken.None);
+            await node.StopAsync(CancellationToken.None);
+            clock.Advance(TimeSpan.FromMilliseconds(100));
+        }
+
+        Assert.Equal(2, context.Packets.Count);
+        var last = Assert.IsType<FastStreamFrame>(context.Packets[^1]);
+        Assert.Equal(10.0, last.Samples[0].Span[0], 6);
+        Assert.Equal(100_000_000L, last.SamplePeriodNanoseconds);
+        Assert.Equal(10.0, last.GetSampleRateHertz(), 6);
+        Assert.Equal(last.StartTimeUnixNanoseconds, last.GetSampleTimestampUnixNanoseconds(0));
+    }
+
+    [Fact]
     public async Task OnPacketAsync_UsesImageTimestampForOutput()
     {
         var clock = new ManualTimeProvider();
@@ -167,6 +194,33 @@ public sealed class FpsMeasurementBlockTests
 
     private static ImageFrame CreateImage(long sequenceNumber, DateTimeOffset? timestamp = null) =>
         new("camera", 2, 1, ImagePixelFormat.Gray8, new byte[2], sequenceNumber, timestamp);
+
+    private sealed class SessionContext : IFlowSessionNodeContext
+    {
+        private readonly Dictionary<Type, object> states = [];
+
+        public string NodeId => "fps";
+
+        public List<IDataPacket> Packets { get; } = [];
+
+        public T GetOrCreateSessionState<T>(Func<T> createState) where T : class
+        {
+            if (!states.TryGetValue(typeof(T), out var value))
+            {
+                value = createState();
+                states.Add(typeof(T), value);
+            }
+
+            return (T)value;
+        }
+
+        public ValueTask EmitAsync(string outputPortId, IDataPacket packet, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Packets.Add(packet);
+            return ValueTask.CompletedTask;
+        }
+    }
 
     private sealed class ManualTimeProvider : TimeProvider
     {
