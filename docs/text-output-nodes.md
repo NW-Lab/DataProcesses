@@ -1,6 +1,6 @@
 # TextOut / TextFileOut
 
-TextOutは数値フレームをDashboardに表示します。TextFileOutは数値フレームを
+TextOutは数値フレームの現在値をDashboardに表示します（Debugモードでは受信フレームのログ）。TextFileOutは数値フレームを
 UTF-8テキストファイルに保存します。いずれもTS、固定レートFS、Vectorを受け取る
 デバッグ用ノードです。ノード間のFast StreamをCSVやJSONに変換しません。
 
@@ -19,6 +19,7 @@ UTF-8テキストファイルに保存します。いずれもTS、固定レー�
 
 | 設定 / Payloadフィールド | 既定 | 意味 |
 |---|---|---|
+| `displayMode` | `Value` | TextOutのみ。Inspectorの「Debugモード」で切り替え。`Value`は現在値、`Debug`は受信フレームのログを表示。Dashboard表示の設定で、Payloadでは変更できません。 |
 | `startOnFlowStart` | `true` | Flow開始時に出力を開始。変更は次回のFlow開始時に適用。 |
 | `maxFrames` | `0` | 最大出力フレーム数。0は無制限。 |
 | `durationSeconds` | `0` | 開始からの経過秒数。0は無制限。 |
@@ -45,6 +46,14 @@ Inspectorの設定はFlowに保存されます。Payloadによる変更は実行
 
 ## 表示とファイル
 
+TextOutの既定（Debugモードがオフ）では、Dashboardに現在値だけを大きく表示し、
+更新のたびに上書きします。時系列（TS・FS）は各チャンネルの最後のサンプルを表示します。
+1チャンネルなら値だけを、複数チャンネルなら`チャンネル名: 値`の形で1行ずつ表示し、`millis`チャンネルと時刻は表示しません。
+Vectorは最新フレームの値をカンマ区切りで表示し、500値を超える場合は末尾の500値を
+表示します。1回の更新で複数フレームが届いた場合は最後のフレームだけを表示します。
+DashboardのPause ONの間は表示を更新しません。
+
+InspectorでDebugモードをオンにすると、次の受信ログ表示になります。
 Dashboardは通常の更新FPSに従い、処理されたフレームをまとめて表示します。
 表示待ちのバッファは最大64フレームかつ131072値で、上限を超えた場合は古い
 フレームを省略し、その数を表示します。表示用データは時系列の各チャンネル

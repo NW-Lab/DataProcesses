@@ -83,6 +83,24 @@ public sealed class TextOutputBlockTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task Snapshot_KeepsLatestSampleOfTruncatedTimeSeries()
+    {
+        var context = new SessionContext(new TextOutputSessionState(TextOutputSettings.Default, false));
+        var node = new TextOutputNode(TextOutputSettings.Default);
+        await node.InitializeAsync(context, CancellationToken.None);
+        var first = Enumerable.Range(0, 600).Select(static value => (double)value).ToArray();
+        await node.OnPacketAsync(TextOutputBlock.InputPortId,
+            new FastStreamFrame(0, 1_000_000, ["a", "b"], [first.AsMemory(), Array.Empty<double>().AsMemory()], 1),
+            CancellationToken.None);
+
+        var snapshot = Assert.Single(context.State.GetSnapshotsAfter(0));
+        Assert.True(snapshot.IsTruncated);
+        Assert.Equal(599, snapshot.LatestSamples[0]);
+        Assert.True(double.IsNaN(snapshot.LatestSamples[1]));
+        context.State.Dispose();
+    }
+
+    [Fact]
     public async Task LoweringFrameLimit_DoesNotEmitAnExtraFrame()
     {
         var context = new SessionContext(new TextOutputSessionState(TextOutputSettings.Default, false));

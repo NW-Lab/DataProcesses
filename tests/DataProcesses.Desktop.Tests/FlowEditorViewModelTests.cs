@@ -1071,6 +1071,7 @@ public sealed class FlowEditorViewModelTests
             input.CsvInputFilePath = path;
             var output = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == TextOutputBlock.TypeId), 200, 0);
             output.TextOutputMaxFrames = 2;
+            output.TextOutputDebugMode = true;
             editor.HandlePortConnection(input.Outputs.Single(port => port.Id == CsvInputBlock.GetStreamPortId(1)),
                 output.Inputs.Single(port => port.Id == TextOutputBlock.InputPortId));
 
@@ -1119,6 +1120,7 @@ public sealed class FlowEditorViewModelTests
         var source = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == "test.block"), 0, 0);
         var output = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == TextOutputBlock.TypeId), 200, 0);
         output.TextOutputMaxFrames = 1;
+        output.TextOutputDebugMode = true;
         editor.HandlePortConnection(source.Outputs.Single(), output.Inputs.Single(port => port.Id == TextOutputBlock.InputPortId));
 
         var run = editor.StartExecutionAsync(debugMode: false);
@@ -1133,6 +1135,63 @@ public sealed class FlowEditorViewModelTests
         }
     }
 
+    [Fact]
+    public async Task TextOutput_ShowsCurrentValueByDefaultAndLogInDebugMode()
+    {
+        IReadOnlyList<DashboardDocument> dashboards = [];
+        INodeFactory[] factories =
+        [
+            new TestNodeFactory(
+                "test.block", "Test Block", NodeType.Input,
+                packetToEmit: new FastStreamFrame(0, 1_000_000, ["millis", "signal"],
+                    [new double[] { 0, 1, 2 }.AsMemory(), new double[] { 5, 6, 7.25 }.AsMemory()], 0),
+                ports: [new PortDefinition("out", "Output", PortDirection.Output, PortDataKind.FastStream,
+                    DataSchema: PortDataSchema.TimeSeries1D)]),
+            new TextOutputNodeFactory(),
+        ];
+        var editor = new FlowEditorViewModel(factories, new FlowRunner(factories), new ProjectFileService(),
+            () => dashboards, documents => dashboards = documents);
+        var source = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == "test.block"), 0, 0);
+        var output = editor.PlacePaletteNode(editor.Palette.FilteredNodes.Single(node => node.TypeId == TextOutputBlock.TypeId), 200, 0);
+        Assert.False(output.TextOutputDebugMode);
+        editor.HandlePortConnection(source.Outputs.Single(), output.Inputs.Single(port => port.Id == TextOutputBlock.InputPortId));
+
+        var run = editor.StartExecutionAsync(debugMode: false);
+        try
+        {
+            await WaitForDashboardContentAsync(() => dashboards, "7.25");
+        }
+        finally
+        {
+            editor.StopExecution();
+            await run;
+        }
+
+        var widget = Assert.Single(Assert.Single(dashboards).Widgets, item => item.SourcePortId == output.Id);
+        using (var settings = JsonDocument.Parse(widget.SettingsJson))
+        {
+            Assert.Equal("value", settings.RootElement.GetProperty("contentKind").GetString());
+            Assert.Equal("7.25", settings.RootElement.GetProperty("content").GetString());
+        }
+
+        output.TextOutputDebugMode = true;
+        using (var debugSettings = JsonDocument.Parse(Assert.Single(Assert.Single(dashboards).Widgets).SettingsJson))
+        {
+            Assert.Equal("text", debugSettings.RootElement.GetProperty("contentKind").GetString());
+        }
+
+        Assert.Contains("\"displayMode\":\"Debug\"", output.SettingsJson, StringComparison.Ordinal);
+        run = editor.StartExecutionAsync(debugMode: false);
+        try
+        {
+            await WaitForDashboardContentAsync(() => dashboards, "millis,signal");
+        }
+        finally
+        {
+            editor.StopExecution();
+            await run;
+        }
+    }
     [Fact]
     public void TextOutput_FlexibleSourceUsesInspectorSelectionButFixedSourceIsAutomatic()
     {
@@ -2672,6 +2731,7 @@ public sealed class FlowEditorViewModelTests
         var streamOutputNode = viewModel.PlacePaletteNode(streamOutputPaletteNode, 440, 120);
 
         streamOutputNode.ShowOnDashboard = true;
+        streamOutputNode.TextOutputDebugMode = true;
 
         var sourcePort = testSignalNode.Outputs.Single(port => port.Id == TestSignalBlock.StreamOutputPortId);
         var targetPort = streamOutputNode.Inputs.Single(port => port.Id == StreamOutputTSBlock.InputPortId);
@@ -2717,6 +2777,7 @@ public sealed class FlowEditorViewModelTests
         testSignalNode.TestSignalFSSampleRateHertz = 1_000;
         var streamOutputNode = viewModel.PlacePaletteNode(streamOutputPaletteNode, 440, 120);
         streamOutputNode.ShowOnDashboard = true;
+        streamOutputNode.TextOutputDebugMode = true;
 
         var sourcePort = testSignalNode.Outputs.Single(port => port.Id == TestSignalFSBlock.StreamOutputPortId);
         var targetPort = streamOutputNode.Inputs.Single(port => port.Id == TextOutputBlock.InputPortId);

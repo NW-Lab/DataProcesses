@@ -10,6 +10,8 @@ public static class TextOutputStrings
 
     public static string SettingsHeading => Get(nameof(SettingsHeading));
     public static string StartOnFlowStart => Get(nameof(StartOnFlowStart));
+    public static string DebugMode => Get(nameof(DebugMode));
+    public static string DebugModeHint => Get(nameof(DebugModeHint));
     public static string MaxFrames => Get(nameof(MaxFrames));
     public static string DurationSeconds => Get(nameof(DurationSeconds));
     public static string InputSchema => Get(nameof(InputSchema));

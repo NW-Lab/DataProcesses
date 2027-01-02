@@ -1020,6 +1020,12 @@
                     <StackPanel Grid.Row="13" Spacing="5" IsVisible="{Binding SelectedNode.IsTextOutputSettingsNode}">
                         <CheckBox Content="{x:Static resources:TextOutputStrings.StartOnFlowStart}"
                                   IsChecked="{Binding SelectedNode.TextOutputStartOnFlowStart}" />
+                        <CheckBox Content="{x:Static resources:TextOutputStrings.DebugMode}"
+                                  IsChecked="{Binding SelectedNode.TextOutputDebugMode}"
+                                  IsVisible="{Binding SelectedNode.IsTextOutputNode}" />
+                        <TextBlock Text="{x:Static resources:TextOutputStrings.DebugModeHint}"
+                                   TextWrapping="Wrap"
+                                   IsVisible="{Binding SelectedNode.IsTextOutputNode}" />
                         <TextBlock Text="{x:Static resources:TextOutputStrings.MaxFrames}" FontWeight="SemiBold" />
                         <NumericUpDown Minimum="0" Maximum="2147483647" Increment="1"
                                        Value="{Binding SelectedNode.TextOutputMaxFrames}"

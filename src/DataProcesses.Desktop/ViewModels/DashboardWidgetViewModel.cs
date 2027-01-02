@@ -15,6 +15,7 @@ public sealed class DashboardWidgetViewModel : ViewModelBase
     private const int DefaultGridHeight = 2;
     private const string DefaultContentKind = "text";
     private const string ImageContentKind = "image";
+    private const string ValueContentKind = "value";
     private const string TriggerButtonContentKind = "button-trigger";
     private const string AudioOutputContentKind = "audio-output";
 
@@ -99,6 +100,7 @@ public sealed class DashboardWidgetViewModel : ViewModelBase
             if (SetProperty(ref contentKind, string.IsNullOrWhiteSpace(value) ? DefaultContentKind : value))
             {
                 OnPropertyChanged(nameof(IsTextContent));
+                OnPropertyChanged(nameof(IsValueContent));
                 OnPropertyChanged(nameof(IsImageContent));
                 OnPropertyChanged(nameof(IsTriggerButtonContent));
                 OnPropertyChanged(nameof(IsAudioOutputContent));
@@ -110,6 +112,8 @@ public sealed class DashboardWidgetViewModel : ViewModelBase
     }
 
     public bool IsTextContent => string.Equals(ContentKind, DefaultContentKind, StringComparison.OrdinalIgnoreCase);
+
+    public bool IsValueContent => string.Equals(ContentKind, ValueContentKind, StringComparison.OrdinalIgnoreCase);
 
     public bool IsImageContent => string.Equals(ContentKind, ImageContentKind, StringComparison.OrdinalIgnoreCase);
 
@@ -149,7 +153,7 @@ public sealed class DashboardWidgetViewModel : ViewModelBase
 
     public string AudioOutputRecordButtonLabel => IsAudioOutputRecording ? "Stop Recording" : "Start Recording";
 
-    public bool IsAutoScrollToggleVisible => IsTextContent || IsImageContent;
+    public bool IsAutoScrollToggleVisible => IsTextContent || IsValueContent || IsImageContent;
 
     public string PauseButtonLabel => IsAutoScrollEnabled ? "Pause OFF" : "Pause ON";
 

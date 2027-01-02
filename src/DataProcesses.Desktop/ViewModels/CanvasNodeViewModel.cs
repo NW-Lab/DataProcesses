@@ -635,6 +635,25 @@ public sealed class CanvasNodeViewModel : ViewModelBase
     public bool IsTextOutputSettingsNode => IsTextFileOutputNode
         || string.Equals(TypeId, TextOutputBlock.TypeId, StringComparison.Ordinal);
 
+    public bool IsTextOutputNode => string.Equals(TypeId, TextOutputBlock.TypeId, StringComparison.Ordinal);
+
+    /// <summary>
+    /// Shows the received-frame log on the Dashboard instead of the current value. Stored as the Desktop-only
+    /// <c>displayMode</c> setting (<c>Value</c> or <c>Debug</c>); the node runtime ignores it.
+    /// </summary>
+    public bool TextOutputDebugMode
+    {
+        get => string.Equals(ReadSettingsString("displayMode", "Value"), "Debug", StringComparison.OrdinalIgnoreCase);
+        set
+        {
+            if (value != TextOutputDebugMode)
+            {
+                UpdateSettingsString("displayMode", value ? "Debug" : "Value");
+                OnPropertyChanged();
+            }
+        }
+    }
+
     public IReadOnlyList<string> TextOutputInputSchemas { get; } = ["TS", "FS", "Vector"];
 
     public string TextOutputInputSchema
@@ -2039,6 +2058,7 @@ public sealed class CanvasNodeViewModel : ViewModelBase
                 OnPropertyChanged(nameof(TextOutputDurationSeconds));
                 OnPropertyChanged(nameof(TextOutputFilePath));
                 OnPropertyChanged(nameof(TextOutputWriteMode));
+                OnPropertyChanged(nameof(TextOutputDebugMode));
                 OnPropertyChanged(nameof(ChartInputSchema));
                 OnPropertyChanged(nameof(ChartDashboardSelectionEnabled));
                 OnPropertyChanged(nameof(ChartTimeSpanMilliseconds));

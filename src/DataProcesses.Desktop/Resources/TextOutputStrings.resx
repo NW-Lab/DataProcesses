@@ -4,6 +4,8 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="SettingsHeading" xml:space="preserve"><value>Text output settings</value></data>
   <data name="StartOnFlowStart" xml:space="preserve"><value>Start automatically when the Flow starts</value></data>
+  <data name="DebugMode" xml:space="preserve"><value>Debug mode (show the received-frame log)</value></data>
+  <data name="DebugModeHint" xml:space="preserve"><value>Off: the Dashboard shows only the current value of each channel, overwritten on each update. On: the Dashboard shows the log of received frames.</value></data>
   <data name="MaxFrames" xml:space="preserve"><value>Maximum frames (0: unlimited)</value></data>
   <data name="DurationSeconds" xml:space="preserve"><value>Maximum duration in seconds (0: unlimited)</value></data>
   <data name="InputSchema" xml:space="preserve"><value>Format for a flexible source</value></data>
@@ -14,7 +16,7 @@
   <data name="New" xml:space="preserve"><value>New (overwrite existing file)</value></data>
   <data name="PayloadHint" xml:space="preserve"><value>Payload: command Start/Stop, maxFrames and durationSeconds. Start resets the limits.</value></data>
   <data name="HelpHeading" xml:space="preserve"><value>TextOut / TextFileOut</value></data>
-  <data name="HelpText" xml:space="preserve"><value>Accepts TS, FS or Vector on one input. Fixed sources select their format automatically; choose a format in the Inspector for flexible sources such as BLE. Auto-start or send Payload command Start/Stop. Output stops when maxFrames or durationSeconds is reached; zero means unlimited. Start resets both limits. TextOut shows at most 1024 values. TextFileOut writes all values as diagnostic UTF-8 text, not CSV or JSON. Choose Append or New; New overwrites the existing file when the first frame arrives.</value></data>
+  <data name="HelpText" xml:space="preserve"><value>Accepts TS, FS or Vector on one input. Fixed sources select their format automatically; choose a format in the Inspector for flexible sources such as BLE. Auto-start or send Payload command Start/Stop. Output stops when maxFrames or durationSeconds is reached; zero means unlimited. Start resets both limits. TextOut shows the current value of each channel (the last sample; millis channels are omitted) or the latest Vector, overwritten on each update. In Debug mode it shows the received-frame log with at most 1024 values per frame. TextFileOut writes all values as diagnostic UTF-8 text, not CSV or JSON. Choose Append or New; New overwrites the existing file when the first frame arrives.</value></data>
   <data name="DroppedFrames" xml:space="preserve"><value>[{0} output frames omitted from the bounded display buffer]</value></data>
   <data name="TruncatedFrame" xml:space="preserve"><value>[Frame values omitted from the bounded preview]</value></data>
 </root>

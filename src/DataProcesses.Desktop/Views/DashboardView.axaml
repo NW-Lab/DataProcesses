@@ -139,6 +139,18 @@
                                                 </ScrollViewer>
                                             </Grid>
 
+                                            <Viewbox Grid.Row="2"
+                                                     Margin="10"
+                                                     Stretch="Uniform"
+                                                     StretchDirection="DownOnly"
+                                                     IsVisible="{Binding IsValueContent}">
+                                                <TextBlock Text="{Binding Content}"
+                                                           FontSize="36"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="#0F172A"
+                                                           TextAlignment="Center" />
+                                            </Viewbox>
+
                                             <Grid Grid.Row="2" RowDefinitions="Auto,*" IsVisible="{Binding IsImageContent}">
                                                 <ScrollViewer Grid.Row="0" MaxHeight="70" VerticalScrollBarVisibility="Auto"
                                                               IsVisible="{Binding ChartSelectionVisible}">

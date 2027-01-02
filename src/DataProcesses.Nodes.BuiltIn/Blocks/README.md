@@ -103,7 +103,7 @@ Block-specific settings use this JSON shape:
 | `FpsMeasurement/` | `dataprocesses.analysis.fps-measurement` | FpsMeasurement: frames per second at which image frames arrive, averaged over the last second or taken from the previous-image interval for slower rates. |
 | `Image2Breath/` | `dataprocesses.analysis.breath-image` | Experimental image-to-respiration estimator with Inspector-selected JSON rate, TS rate, or filtered TS waveform. |
 | `Wave2Breath/` | `dataprocesses.analysis.breath-st` | Experimental waveform respiration estimator with selected JSON or Stream rate and optional JSON anomaly events. |
-| `TextOutput/` | `dataprocesses.output.stream` | TextOut: unified TS, FS, or Vector Dashboard text sink with Payload-controlled output limits. |
+| `TextOutput/` | `dataprocesses.output.stream` | TextOut: unified TS, FS, or Vector Dashboard sink showing the current value (Debug mode: frame log) with Payload-controlled output limits. |
 | `TextFileOutput/` | `dataprocesses.output.text-file` | TextFileOut: diagnostic UTF-8 text file sink with Append/New and Payload-controlled output limits. |
 | `HeatmapOutput/` | `dataprocesses.output.vector-chart` | Fast Stream vector heatmap with a Dashboard display and RGB24 image output. |
 | `ChartOutput/` | `dataprocesses.output.stream-chart-st` | ChartOut: unified TS/FS chart with up to 16 series, selectable in the Inspector and optionally on the Dashboard. |

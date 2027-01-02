@@ -4,6 +4,8 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="SettingsHeading" xml:space="preserve"><value>テキスト出力の設定</value></data>
   <data name="StartOnFlowStart" xml:space="preserve"><value>Flow開始時に自動開始</value></data>
+  <data name="DebugMode" xml:space="preserve"><value>Debugモード（受信フレームのログを表示）</value></data>
+  <data name="DebugModeHint" xml:space="preserve"><value>オフ: Dashboardに各チャンネルの現在値だけを表示し、更新のたびに上書きします。オン: 受信フレームのログを表示します。</value></data>
   <data name="MaxFrames" xml:space="preserve"><value>最大出力フレーム数（0: 無制限）</value></data>
   <data name="DurationSeconds" xml:space="preserve"><value>最大出力時間（秒、0: 無制限）</value></data>
   <data name="InputSchema" xml:space="preserve"><value>複数形式に対応する接続元の形式</value></data>
@@ -14,7 +16,7 @@
   <data name="New" xml:space="preserve"><value>新規（既存ファイルを上書き）</value></data>
   <data name="PayloadHint" xml:space="preserve"><value>PayloadでcommandのStart/Stop、maxFrames、durationSecondsを指定できます。Startで上限をリセットします。</value></data>
   <data name="HelpHeading" xml:space="preserve"><value>TextOut / TextFileOut</value></data>
-  <data name="HelpText" xml:space="preserve"><value>TS、FS、Vectorを1つの入力で受け取ります。固定形式の接続元は自動判別し、BLEなど複数形式の接続元ではInspectorで形式を選択します。自動開始またはPayloadのcommand: Start/Stopで制御し、maxFramesまたはdurationSecondsの早い方に達すると停止します。各0は無制限です。Startは上限の計測をリセットします。TextOutの表示は最大1024値です。TextFileOutは全値を診断用のUTF-8テキストで保存します。CSVやJSON形式ではありません。追記または新規を選び、新規は最初のフレームで同名ファイルを上書きします。</value></data>
+  <data name="HelpText" xml:space="preserve"><value>TS、FS、Vectorを1つの入力で受け取ります。固定形式の接続元は自動判別し、BLEなど複数形式の接続元ではInspectorで形式を選択します。自動開始またはPayloadのcommand: Start/Stopで制御し、maxFramesまたはdurationSecondsの早い方に達すると停止します。各0は無制限です。Startは上限の計測をリセットします。TextOutは各チャンネルの現在値（最後のサンプル。millisチャンネルは除く）または最新のVectorを、更新のたびに上書き表示します。Debugモードでは受信フレームのログを表示し、1フレームの表示は最大1024値です。TextFileOutは全値を診断用のUTF-8テキストで保存します。CSVやJSON形式ではありません。追記または新規を選び、新規は最初のフレームで同名ファイルを上書きします。</value></data>
   <data name="DroppedFrames" xml:space="preserve"><value>［表示バッファの上限により{0}フレームを省略しました］</value></data>
   <data name="TruncatedFrame" xml:space="preserve"><value>［表示上限によりフレームの値を省略しました］</value></data>
 </root>

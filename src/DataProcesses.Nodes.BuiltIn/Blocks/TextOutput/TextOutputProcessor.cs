@@ -249,7 +249,8 @@ public sealed class TextOutputSessionState : IDisposable
             else
             {
                 var snapshot = new TextOutputDashboardSnapshot(
-                    ++revision, CopyPreviewPacket(packet), sourceNodeId, sourcePortId, IsPreviewTruncated(packet));
+                    ++revision, CopyPreviewPacket(packet), sourceNodeId, sourcePortId, IsPreviewTruncated(packet),
+                    GetLatestSamples(packet));
                 snapshots.Enqueue(snapshot);
                 pendingValues += CountValues(snapshot.Packet);
                 while (snapshots.Count > 1
@@ -402,6 +403,23 @@ public sealed class TextOutputSessionState : IDisposable
         return frame with { ChannelNames = frame.ChannelNames.ToArray(), Samples = samples };
     }
 
+    private static double[] GetLatestSamples(IDataPacket packet)
+    {
+        if (packet is not FastStreamFrame frame)
+        {
+            return [];
+        }
+
+        var latest = new double[frame.ChannelCount];
+        for (var index = 0; index < latest.Length; index++)
+        {
+            var samples = frame.Samples[index].Span;
+            latest[index] = samples.Length == 0 ? double.NaN : samples[^1];
+        }
+
+        return latest;
+    }
+
     private static bool IsPreviewTruncated(IDataPacket packet)
     {
         if (packet is NumericVectorFrame vector)
@@ -448,5 +466,10 @@ public sealed class TextOutputSessionState : IDisposable
     }
 }
 
+/// <param name="LatestSamples">
+/// The last sample of each time-series channel in the received frame, or NaN for an empty channel. The preview
+/// packet may be truncated, so this holds the current values. It is empty for vectors.
+/// </param>
 public sealed record TextOutputDashboardSnapshot(
-    long Revision, IDataPacket Packet, string SourceNodeId, string SourcePortId, bool IsTruncated);
+    long Revision, IDataPacket Packet, string SourceNodeId, string SourcePortId, bool IsTruncated,
+    IReadOnlyList<double> LatestSamples);

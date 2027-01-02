@@ -49,6 +49,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
     private const string CameraInputImageNodeTypeId = "dataprocesses.input.camera-image";
     private const string TriggerButtonContentKind = "button-trigger";
     private const string ImageContentKind = "image";
+    private const string ValueContentKind = "value";
     private const string AudioOutputContentKind = "audio-output";
     private const string PayloadOutputNodeTypeId = "dataprocesses.output.payload";
     private const string CsvOutputNodeTypeId = "dataprocesses.output.csv";
@@ -2022,6 +2023,14 @@ public sealed class FlowEditorViewModel : ViewModelBase
             RebuildConnections(updated);
             Validate();
         }
+        else if (e.PropertyName == nameof(CanvasNodeViewModel.TextOutputDebugMode) && node.IsTextOutputNode && node.ShowOnDashboard)
+        {
+            var kind = node.TextOutputDebugMode ? "text" : ValueContentKind;
+            if (!string.Equals(GetDashboardWidgetContentKindForNode(node.Id), kind, StringComparison.Ordinal))
+            {
+                SynchronizeDashboardWidgetForNode(node, string.Empty, kind);
+            }
+        }
         else if (e.PropertyName == nameof(CanvasNodeViewModel.SelectedTextOutputSchema) && node.IsTextOutputSettingsNode)
         {
             var updatedConnections = Connections.Select(static item => item.Connection)
@@ -2203,7 +2212,19 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 continue;
             }
 
+            if (!node.TextOutputDebugMode)
+            {
+                textOutputDashboardRevisions[node.Id] = snapshots[^1].Revision;
+                if (FormatTextOutputCurrentValue(snapshots[^1]) is { } currentValue)
+                {
+                    SynchronizeDashboardWidgetForNode(node, currentValue, ValueContentKind);
+                }
+
+                continue;
+            }
+
             var content = previousRevision == 0
+                || !string.Equals(GetDashboardWidgetContentKindForNode(node.Id), "text", StringComparison.Ordinal)
                 ? string.Empty
                 : GetNodeDashboardWidgetContentByNodeId().GetValueOrDefault(node.Id, string.Empty);
             var missing = snapshots[0].Revision - previousRevision - 1;
@@ -2241,7 +2262,7 @@ public sealed class FlowEditorViewModel : ViewModelBase
                 textOutputDashboardRevisions[node.Id] = snapshot.Revision;
             }
 
-            SynchronizeDashboardWidgetForNode(node, content);
+            SynchronizeDashboardWidgetForNode(node, content, "text");
         }
 
         var latestFastStreamByNode = result.OutputPackets
@@ -2807,6 +2828,8 @@ public sealed class FlowEditorViewModel : ViewModelBase
             ? TriggerButtonContentKind
             : string.Equals(node.TypeId, ImageOutputBlock.TypeId, StringComparison.Ordinal)
                 ? ImageContentKind
+                : node.IsTextOutputNode && !node.TextOutputDebugMode
+                ? ValueContentKind
                 : "text";
         var textContent = content;
 
@@ -2940,6 +2963,78 @@ public sealed class FlowEditorViewModel : ViewModelBase
         }
 
         return string.Join(Environment.NewLine, lines);
+    }
+
+    private static string? FormatTextOutputCurrentValue(TextOutputDashboardSnapshot snapshot)
+    {
+        if (snapshot.Packet is NumericVectorFrame vector)
+        {
+            if (vector.Length == 0)
+            {
+                return null;
+            }
+
+            var values = vector.Values.Span;
+            var count = Math.Min(values.Length, MaximumStreamDashboardSamples);
+            var builder = new StringBuilder();
+            if (count < values.Length || snapshot.IsTruncated)
+            {
+                builder.Append("…, ");
+            }
+
+            for (var index = values.Length - count; index < values.Length; index++)
+            {
+                builder.Append(values[index].ToString("0.####", CultureInfo.InvariantCulture));
+                if (index < values.Length - 1)
+                {
+                    builder.Append(", ");
+                }
+            }
+
+            return builder.ToString();
+        }
+
+        if (snapshot.Packet is not FastStreamFrame frame)
+        {
+            throw new InvalidOperationException("TextOutput produced an unsupported dashboard snapshot.");
+        }
+
+        var lines = new List<(string Name, string Value)>(frame.ChannelCount);
+        for (var channel = 0; channel < frame.ChannelCount; channel++)
+        {
+            var name = channel < frame.ChannelNames.Count && !string.IsNullOrWhiteSpace(frame.ChannelNames[channel])
+                ? frame.ChannelNames[channel]
+                : $"Channel {channel + 1}";
+            if (string.Equals(name, "millis", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var samples = frame.Samples[channel].Span;
+            var latest = channel < snapshot.LatestSamples.Count
+                ? snapshot.LatestSamples[channel]
+                : samples.Length > 0 ? samples[^1] : double.NaN;
+            if (!double.IsNaN(latest))
+            {
+                lines.Add((name, latest.ToString("0.####", CultureInfo.InvariantCulture)));
+            }
+        }
+
+        // Channel names only disambiguate multiple values; a single value is shown bare.
+        return lines.Count switch
+        {
+            0 => null,
+            1 => lines[0].Value,
+            _ => string.Join(Environment.NewLine, lines.Select(static line => $"{line.Name}: {line.Value}")),
+        };
+    }
+
+    private string? GetDashboardWidgetContentKindForNode(string nodeId)
+    {
+        var widget = getDashboardDocuments()
+            .SelectMany(static dashboard => dashboard.Widgets)
+            .FirstOrDefault(candidate => IsDashboardWidgetForNode(candidate, nodeId));
+        return ReadDashboardWidgetContentKind(widget?.SettingsJson);
     }
 
     private static string FormatTextOutputTSFrame(FastStreamFrame frame, long runStartedUnixNanoseconds)

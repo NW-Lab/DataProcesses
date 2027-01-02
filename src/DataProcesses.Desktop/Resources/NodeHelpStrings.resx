@@ -86,7 +86,7 @@
   <data name="MovieFileOutputDescription" xml:space="preserve"><value>Records incoming image frames to one video file with OpenCV VideoWriter and closes the file when recording stops or the Flow stops.</value></data>
   <data name="MovieFileOutputImagePort" xml:space="preserve"><value>Required Gray8, RGB24, or RGBA32 ImageFrame input. The first frame fixes the movie dimensions; later frames must match.</value></data>
   <data name="MovieFileOutputPayloadPort" xml:space="preserve"><value>Optional JSON Message object. Configure filePath, framesPerSecond (0-240 exclusive of 0), fourCc (four printable characters), and overwriteExisting; command accepts Start or Stop. Settings cannot change while the writer is open.</value></data>
-  <data name="TextOutputDescription" xml:space="preserve"><value>Displays bounded diagnostic text for numeric frames on the Dashboard.</value></data>
+  <data name="TextOutputDescription" xml:space="preserve"><value>Shows the current value of numeric frames on the Dashboard, overwritten on each update. Turn on Debug mode in the Inspector to show the received-frame log instead.</value></data>
   <data name="TextFileOutputDescription" xml:space="preserve"><value>Appends or writes numeric frames to a UTF-8 text file. New overwrites an existing file.</value></data>
   <data name="TextOutputDataPort" xml:space="preserve"><value>Receives TS, fixed-rate FS or numeric Vector frames. Each frame counts as one output.</value></data>
   <data name="TextOutputPayloadPort" xml:space="preserve"><value>Set command to Start or Stop, maxFrames to a count, and durationSeconds to seconds. Zero means unlimited. TextFileOut also accepts filePath and writeMode (Append/New).</value></data>
